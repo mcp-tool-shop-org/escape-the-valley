@@ -6,13 +6,13 @@ import os
 import sys
 
 from rich import box
-from rich.console import Console
+from rich.console import Console, Group
 from rich.panel import Panel
 from rich.table import Table
 from rich.text import Text
 
 from .models import Condition, JournalEntry, Pace, RunState
-from .resources import RESOURCE_CATALOG
+from .resources import LEGACY_KEYS, RESOURCE_CATALOG
 
 
 def _ensure_utf8_stdio() -> None:
@@ -37,9 +37,13 @@ def _no_color() -> bool:
     return os.environ.get("NO_COLOR") is not None
 
 
-_ensure_utf8_stdio()
-# Rich already auto-detects NO_COLOR, but we pin it explicitly so the behavior
-# is deterministic and testable regardless of Rich version.
+# Issue #27: _ensure_utf8_stdio() must NOT run at import time -- importing
+# this module as a library (e.g. from a test, or from another tool) must
+# never mutate the process's sys.stdout/sys.stderr. It is called only from
+# the CLI entrypoint (cli.main_callback) once a real CLI invocation starts.
+#
+# Rich already auto-detects NO_COLOR, but we pin it explicitly so the
+# behavior is deterministic and testable regardless of Rich version.
 console = Console(no_color=_no_color())
 
 
@@ -94,6 +98,28 @@ def show_title_screen() -> None:
     title.append("Ledger Trail", style="dim")
     console.print(Panel(title, border_style="dim", box=box.DOUBLE))
     console.print()
+
+
+def _gear_line(supplies) -> str:
+    """One-line extended-gear readout for the Supplies panel (#22).
+
+    The five core supplies (food/water/meds/ammo/parts) get their own rows
+    above; every OTHER entry in RESOURCE_CATALOG (firewood, salt, rope,
+    tools, lantern_oil, cloth, boots) only ever showed up when an event
+    outcome printed a delta like "-1 tools" — the status panel never
+    listed them, so players had no way to see current tools/rope/etc or
+    confirm the delta actually landed. Keys are reported verbatim (e.g.
+    "tools", "lantern_oil") so they read identically to the delta text in
+    show_outcome's "+1 rope" / "-1 tools" callouts.
+    """
+    parts = []
+    for key, rdef in RESOURCE_CATALOG.items():
+        if key in LEGACY_KEYS:
+            continue
+        val = supplies.get(key)
+        cue = _supply_cue(val, rdef.warning_low)
+        parts.append(f"{key}{cue}: {val}")
+    return "Gear: " + ", ".join(parts)
 
 
 def show_status(state: RunState) -> None:
@@ -202,11 +228,19 @@ def show_status(state: RunState) -> None:
         f"Animals:   {_bar(state.wagon.animals_health)}"
     )
 
+    # #22: a compact "Gear: ..." row under the five core supplies so an
+    # event outcome's "-1 tools" / "+1 rope" has somewhere to be seen and
+    # confirmed, instead of only ever flashing by in the outcome callout.
+    supplies_content = Group(supplies_table, Text(_gear_line(s), style="dim"))
+
     cols = Table(show_header=False, box=None, padding=(0, 3))
     cols.add_column(width=25)
     cols.add_column(width=35)
     cols.add_row(
-        Panel(supplies_table, title="[bold]Supplies[/bold]", box=box.ROUNDED, border_style="cyan"),
+        Panel(
+            supplies_content, title="[bold]Supplies[/bold]",
+            box=box.ROUNDED, border_style="cyan",
+        ),
         Panel(wagon_text, title="[bold]Wagon[/bold]", box=box.ROUNDED, border_style="cyan"),
     )
     console.print(cols)
@@ -299,6 +333,87 @@ def show_outcome(title: str, narration: str, callout: str, deltas: dict) -> None
     console.print(Panel(text, title=f"[bold]{title}[/bold]", border_style="dim", box=box.ROUNDED))
 
 
+# ── Camp action resolution (#23) ──────────────────────────────────────
+
+# Natural keywords a player might type for an action instead of its menu
+# key or exact label. Most are redundant with the label's own first word
+# (which a plain prefix check already covers for free, e.g. "check
+# supplies" already matches "che") -- they are still listed explicitly so
+# this table stays the single, auditable source of truth for every word
+# this module treats as meaning that action. Keywords that name a LATER
+# word in the label ("supplies", "pace", "ration") are the ones that
+# actually need to be here, since a label-prefix check alone cannot reach
+# them.
+_ACTION_ALIASES: dict[str, tuple[str, ...]] = {
+    "Travel": ("travel",),
+    "Rest": ("rest",),
+    "Hunt": ("hunt",),
+    "Repair wagon": ("repair",),
+    "Check supplies": ("check", "supplies"),
+    "Change pace": ("pace",),
+    "View journal": ("journal",),
+    "Quit and save": ("quit",),
+    "Abandon cargo": ("abandon",),
+    "Desperate repair": ("desperate",),
+    "Hard ration": ("ration",),
+}
+
+
+def resolve_action_choice(
+    raw: str, actions: list[tuple[str, str]],
+) -> str | None:
+    """Resolve free-form camp input against the active action menu (#23).
+
+    ``actions`` is the exact (key, label) list currently on offer -- the
+    numbered menu stays the primary, displayed prompt; this just widens
+    what counts as a valid answer to it so "travel", "Repair wagon", and
+    unique abbreviations like "tr" or "che" all work alongside "1".
+
+    Accepted, in priority order:
+      1. The exact menu key, case-insensitive ("q" -> "Q"). Keys are
+         unique by construction, so this can never be ambiguous.
+      2. The exact full label, or a known natural keyword for it,
+         case-insensitive ("travel", "repair wagon", "pace", "ration").
+      3. Any case-insensitive prefix that is unique across every label
+         and keyword of every *active* action ("tr" -> "1", "che" -> "5").
+
+    Returns ``None`` -- never a guess -- when the input matches nothing,
+    or matches two or more active actions ambiguously ("re" matches both
+    "rest" and "repair wagon"; "c" matches both "check supplies" and
+    "change pace"). The caller is expected to re-prompt.
+    """
+    text = raw.strip().lower()
+    if not text:
+        return None
+
+    # 1. Exact key match.
+    for key, _label in actions:
+        if text == key.lower():
+            return key
+
+    words_by_key: dict[str, set[str]] = {}
+    for key, label in actions:
+        words = {label.lower()}
+        words.update(_ACTION_ALIASES.get(label, ()))
+        words_by_key[key] = words
+
+    # 2. Exact label/keyword match.
+    exact = {key for key, words in words_by_key.items() if text in words}
+    if len(exact) == 1:
+        return next(iter(exact))
+    if len(exact) > 1:
+        return None
+
+    # 3. Unique prefix match across every label/keyword word.
+    prefixed = {
+        key for key, words in words_by_key.items()
+        if any(word.startswith(text) for word in words)
+    }
+    if len(prefixed) == 1:
+        return next(iter(prefixed))
+    return None
+
+
 def show_action_menu() -> str:
     """Show the main action menu and get choice."""
     console.print()
@@ -317,12 +432,13 @@ def show_action_menu() -> str:
         console.print(f"  [bold]{key}[/bold]. {label}")
 
     console.print()
-    valid = {a[0] for a in actions}
+    valid_keys = sorted(a[0] for a in actions)
     while True:
-        answer = console.input("[bold]What do you do? [/bold]").strip().upper()
-        if answer in valid:
-            return answer
-        console.print(f"  [dim]Choose: {', '.join(sorted(valid))}[/dim]")
+        raw = console.input("[bold]What do you do? [/bold]").strip()
+        resolved = resolve_action_choice(raw, actions)
+        if resolved is not None:
+            return resolved
+        console.print(f"  [dim]Choose: {', '.join(valid_keys)}[/dim]")
 
 
 def show_pace_menu(current: Pace) -> Pace:

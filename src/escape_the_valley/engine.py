@@ -56,6 +56,7 @@ from .save import save_game
 from .step_engine import compute_ending
 from .ui import (
     console,
+    resolve_action_choice,
     show_action_menu,
     show_event_scene,
     show_game_over,
@@ -387,7 +388,11 @@ class GameEngine:
 
         F-20fa3769: show_action_menu is 1-7/Q only. Extra keys (8/9/0)
         dispatch abandon cargo / desperate repair / hard ration without
-        merging this loop with StepEngine.
+        merging this loop with StepEngine. #23: resolves free-form input
+        (full label, natural keyword, unique prefix) through the same
+        ui.resolve_action_choice show_action_menu uses, so "abandon",
+        "9"/"desperate", and "0"/"hard ration" work here too -- and only
+        when the corresponding extra is actually active this turn.
         """
         extras: list[tuple[str, str]] = []
         if can_abandon_cargo(self.state):
@@ -414,12 +419,13 @@ class GameEngine:
         for key, label in actions:
             console.print(f"  [bold]{key}[/bold]. {label}")
         console.print()
-        valid = {a[0] for a in actions}
+        valid_keys = sorted(a[0] for a in actions)
         while True:
-            answer = console.input("[bold]What do you do? [/bold]").strip().upper()
-            if answer in valid:
-                return answer
-            console.print(f"  [dim]Choose: {', '.join(sorted(valid))}[/dim]")
+            raw = console.input("[bold]What do you do? [/bold]").strip()
+            resolved = resolve_action_choice(raw, actions)
+            if resolved is not None:
+                return resolved
+            console.print(f"  [dim]Choose: {', '.join(valid_keys)}[/dim]")
 
     def _do_abandon_cargo(self) -> None:
         self.state.last_action = "ABANDON_CARGO"

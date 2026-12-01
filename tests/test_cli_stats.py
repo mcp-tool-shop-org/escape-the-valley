@@ -1033,6 +1033,78 @@ class TestV131CliFixes:
         assert "What do you do?" in proc.stdout
 
 
+class TestStdioReconfigureOnlyAtCliEntrypoint:
+    """Issue #27 follow-up: `_ensure_utf8_stdio()` must reconfigure
+    stdout/stderr only from a real CLI entrypoint (cli.main_callback via
+    __main__.main), never as a side effect of importing a module as a
+    library. Each test spawns a fresh subprocess so no earlier import in
+    this same test session can taint the result.
+    """
+
+    @staticmethod
+    def _spy_preamble() -> str:
+        return (
+            "import sys\n"
+            "calls = []\n"
+            "orig_out = sys.stdout.reconfigure\n"
+            "orig_err = sys.stderr.reconfigure\n"
+            "def _spy_out(*a, **k):\n"
+            "    calls.append(('stdout', a, tuple(sorted(k.items()))))\n"
+            "    return orig_out(*a, **k)\n"
+            "def _spy_err(*a, **k):\n"
+            "    calls.append(('stderr', a, tuple(sorted(k.items()))))\n"
+            "    return orig_err(*a, **k)\n"
+            "sys.stdout.reconfigure = _spy_out\n"
+            "sys.stderr.reconfigure = _spy_err\n"
+        )
+
+    def test_importing_library_modules_never_reconfigures_stdio(self, tmp_path):
+        """Importing ui/engine/adapter/step_engine/tui_app/cli as a library
+        must never touch sys.stdout/sys.stderr (no reconfigure() calls)."""
+        import subprocess
+        import sys
+
+        probe = self._spy_preamble() + (
+            "import escape_the_valley.ui\n"
+            "import escape_the_valley.engine\n"
+            "import escape_the_valley.adapter\n"
+            "import escape_the_valley.step_engine\n"
+            "import escape_the_valley.tui_app\n"
+            "import escape_the_valley.cli\n"
+            "print('CALLS=' + repr(calls))\n"
+        )
+        proc = subprocess.run(
+            [sys.executable, "-c", probe],
+            capture_output=True, text=True, cwd=str(tmp_path), timeout=30,
+        )
+        assert proc.returncode == 0, f"stderr:\n{proc.stderr}\nstdout:\n{proc.stdout}"
+        assert "CALLS=[]" in proc.stdout, proc.stdout
+
+    def test_cli_entrypoint_reconfigures_stdio(self, tmp_path):
+        """A real `python -m escape_the_valley` invocation runs
+        cli.main_callback, which DOES reconfigure stdout and stderr to
+        UTF-8 (errors='replace') before the subcommand body runs."""
+        import subprocess
+        import sys
+
+        probe = self._spy_preamble() + (
+            "import atexit\n"
+            "atexit.register(lambda: print('CALLS=' + repr(calls), file=sys.stderr))\n"
+            "import escape_the_valley.__main__\n"  # runs cli.app() for real
+        )
+        proc = subprocess.run(
+            [sys.executable, "-c", probe, "status"],
+            capture_output=True, text=True, cwd=str(tmp_path), timeout=30,
+        )
+        # No saved game in this fresh tmp_path -- `status` exits 1 with a
+        # message, but main_callback (and _ensure_utf8_stdio) runs first.
+        assert proc.returncode == 1, f"stderr:\n{proc.stderr}\nstdout:\n{proc.stdout}"
+        assert "No saved game found." in proc.stdout
+        reconfigure_kwargs = (("encoding", "utf-8"), ("errors", "replace"))
+        assert f"('stdout', (), {reconfigure_kwargs!r})" in proc.stderr
+        assert f"('stderr', (), {reconfigure_kwargs!r})" in proc.stderr
+
+
 class _FakeMeta:
     def __init__(self, data: dict, multi: dict | None = None):
         self._data = data
