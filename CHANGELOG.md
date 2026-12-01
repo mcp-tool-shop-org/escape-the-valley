@@ -4,6 +4,12 @@ All notable changes to Escape the Valley are documented here.
 
 ## [Unreleased]
 
+## [1.3.4] - 2026-12-01
+
+- fix(cli,ui): remove import-time stdio reconfigure and widen engine parity tests (#27) (#105)
+- feat(ui): accept camp action names/prefixes and show extended gear row (#22, #23) (#106)
+- fix(deps): resolve all 8 npm audit vulnerabilities in site/ (lockfile-only) (#107)
+
 ### Fixed
 
 - **A Testnet reset no longer turns an honest save into a FAIL.** The XRPL Testnet is wiped from time to time (next on 2026-11-25), which deletes every account. The backpack read the server's "account not found" reply as an empty wallet, so after a reset the backpack screen showed an empty pack and `trail ledger proof` reported **FAIL** (drift) on every older save. Every ledger read now checks the reply:
