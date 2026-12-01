@@ -37,9 +37,13 @@ def _no_color() -> bool:
     return os.environ.get("NO_COLOR") is not None
 
 
-_ensure_utf8_stdio()
-# Rich already auto-detects NO_COLOR, but we pin it explicitly so the behavior
-# is deterministic and testable regardless of Rich version.
+# Issue #27: _ensure_utf8_stdio() must NOT run at import time -- importing
+# this module as a library (e.g. from a test, or from another tool) must
+# never mutate the process's sys.stdout/sys.stderr. It is called only from
+# the CLI entrypoint (cli.main_callback) once a real CLI invocation starts.
+#
+# Rich already auto-detects NO_COLOR, but we pin it explicitly so the
+# behavior is deterministic and testable regardless of Rich version.
 console = Console(no_color=_no_color())
 
 
