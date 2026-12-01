@@ -176,7 +176,9 @@ app = typer.Typer(
     help="Escape the Valley: Ledger Trail — Oregon Trail-style survival game",
     no_args_is_help=True,
 )
-_ensure_utf8_stdio()
+# Issue #27: _ensure_utf8_stdio() must NOT run at import time (importing
+# this module as a library must never mutate sys.stdout/sys.stderr). It runs
+# only from main_callback below, which Typer invokes once per actual CLI run.
 console = Console()
 
 

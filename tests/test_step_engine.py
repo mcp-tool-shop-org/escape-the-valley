@@ -3703,3 +3703,195 @@ def test_gameengine_stepengine_memory_milestone_and_death_cause_parity(monkeypat
     ]
     assert cli_milestones == step_milestones
     assert any(e.event_id.startswith("death:") for e in state_cli.journal)
+
+
+def test_gameengine_stepengine_desperate_repair_parity(monkeypatch):
+    """Companion to the parity test above (#27): Desperate Repair must emit the
+    identical escape-valve memory card -- and, on the failure/injury branch,
+    the identical death-cause milestone and death memory card -- in both
+    engines when driven by identically seeded, identically patched RNG."""
+    from escape_the_valley.engine import GameEngine
+
+    _stub_gameengine_ui(monkeypatch)
+
+    seed = 7
+    state_step = create_new_run(seed=seed)
+    state_cli = create_new_run(seed=seed)
+    for st in (state_step, state_cli):
+        st.wagon.condition = 10
+        st.supplies.parts = 0
+        st.escape_valve_cooldown = 0
+        for m in st.party.members:
+            m.health = 8  # low enough that a failed repair's injury kills
+
+    eng_step = StepEngine(state_step, GMConfig(enabled=False), autosave=False)
+    eng_cli = GameEngine(state_cli, GMConfig(enabled=False))
+
+    # Force the failure/injury branch deterministically and identically in
+    # both engines: random() stays above the 0.50-0.80 success_chance band,
+    # the same party member is unlucky, and the injury roll is pinned.
+    for eng in (eng_step, eng_cli):
+        monkeypatch.setattr(eng.rng, "random", lambda: 0.99)
+        monkeypatch.setattr(eng.rng, "choice", lambda seq: seq[0])
+        monkeypatch.setattr(eng.rng, "randint", lambda a, b: b)
+
+    eng_step.step(PlayerIntent(IntentAction.DESPERATE_REPAIR))
+    eng_cli._do_desperate_repair()
+
+    assert state_cli.wagon.condition == state_step.wagon.condition
+
+    step_cards = [(c.id, c.kind, c.title, c.text) for c in state_step.memory_cards]
+    cli_cards = [(c.id, c.kind, c.title, c.text) for c in state_cli.memory_cards]
+    assert cli_cards == step_cards
+    assert any(c[0].startswith("eng_valve_desperate_repair_") for c in cli_cards)
+
+    step_milestones = [
+        (e.day, e.event_id, e.scene_title, e.outcome)
+        for e in state_step.journal
+    ]
+    cli_milestones = [
+        (e.day, e.event_id, e.scene_title, e.outcome)
+        for e in state_cli.journal
+    ]
+    assert cli_milestones == step_milestones
+    assert any(e.event_id.startswith("death:") for e in state_cli.journal)
+
+
+def test_gameengine_stepengine_hard_ration_parity(monkeypatch):
+    """Companion to the parity test above (#27): Hard Ration must emit the
+    identical escape-valve memory card and the identical death-cause
+    milestone/memory card in both engines on identically seeded state (the
+    health hit is deterministic -- no RNG draws -- so no patching is needed)."""
+    from escape_the_valley.engine import GameEngine
+
+    _stub_gameengine_ui(monkeypatch)
+
+    seed = 11
+    state_step = create_new_run(seed=seed)
+    state_cli = create_new_run(seed=seed)
+    for st in (state_step, state_cli):
+        st.supplies.food = 0
+        st.escape_valve_cooldown = 0
+        st.rationing_steps = 0
+        for m in st.party.members:
+            m.health = 3  # hard_ration's flat -5 health hit kills everyone
+
+    eng_step = StepEngine(state_step, GMConfig(enabled=False), autosave=False)
+    eng_cli = GameEngine(state_cli, GMConfig(enabled=False))
+
+    eng_step.step(PlayerIntent(IntentAction.HARD_RATION))
+    eng_cli._do_hard_ration()
+
+    assert state_cli.rationing_steps == state_step.rationing_steps == 2
+
+    step_cards = [(c.id, c.kind, c.title, c.text) for c in state_step.memory_cards]
+    cli_cards = [(c.id, c.kind, c.title, c.text) for c in state_cli.memory_cards]
+    assert cli_cards == step_cards
+    assert any(c[0].startswith("eng_valve_hard_ration_") for c in cli_cards)
+
+    step_milestones = [
+        (e.day, e.event_id, e.scene_title, e.outcome)
+        for e in state_step.journal
+    ]
+    cli_milestones = [
+        (e.day, e.event_id, e.scene_title, e.outcome)
+        for e in state_cli.journal
+    ]
+    assert cli_milestones == step_milestones
+    assert any(e.event_id.startswith("death:") for e in state_cli.journal)
+
+
+def test_gameengine_stepengine_gm_memory_proposal_parity(monkeypatch):
+    """Companion to the parity test above (#27): GM-proposed memory cards
+    (scene AND outcome proposals) must be validated and committed identically
+    by both engines. The GM client is fully stubbed -- no live Ollama/LLM
+    network call is made -- so this only exercises the shared
+    validate_gm_cards()/_apply_memory_proposals() path each engine owns."""
+    import escape_the_valley.engine as engine_mod
+    from escape_the_valley.engine import GameEngine
+    from escape_the_valley.gm import GMClient, OutcomeResponse, SceneResponse
+
+    _stub_gameengine_ui(monkeypatch)
+    monkeypatch.setattr(
+        engine_mod, "show_event_scene", lambda title, narr, choices: choices[0]["id"]
+    )
+    monkeypatch.setattr(engine_mod, "show_route_choice", lambda conns: conns[0][0])
+
+    scene_proposal = {
+        "kind": "npc",
+        "title": "A Quiet Stranger",
+        "text": "A quiet traveler shared a fire and moved on by morning.",
+    }
+    outcome_proposal = {
+        "kind": "omen",
+        "title": "A Bad Feeling",
+        "text": "The party felt watched long after the stranger had gone.",
+    }
+
+    def _fake_generate_scene(self, state, event, weather_str, brief=None):
+        return SceneResponse(
+            scene_id="gm-scene-1",
+            title="A Figure at the Treeline",
+            narration="Someone is watching from the edge of the firelight.",
+            profile="fireside",
+            uncanny_intensity="none",
+            choices=[
+                {"label": "Approach", "risk_hint": "", "cost_hint": ""},
+                {"label": "Ignore", "risk_hint": "", "cost_hint": ""},
+                {"label": "Call out", "risk_hint": "", "cost_hint": ""},
+            ],
+            tags=[],
+            gm_aside="",
+            raw_json={},
+            memory_proposals=[scene_proposal],
+        )
+
+    def _fake_generate_outcome(
+        self, state, event, title, choice_id, choice_label, outcome_facts,
+        brief=None,
+    ):
+        return OutcomeResponse(
+            scene_id="gm-scene-1",
+            outcome_title="A Long Silence",
+            outcome_narration="The stranger said nothing more and was gone by dawn.",
+            callout="",
+            oregon_nod="",
+            memory_proposals=[outcome_proposal],
+        )
+
+    monkeypatch.setattr(GMClient, "generate_scene", _fake_generate_scene)
+    monkeypatch.setattr(GMClient, "generate_outcome", _fake_generate_outcome)
+
+    seed = 41
+    gm_config = GMConfig(enabled=True)
+    state_step = create_new_run(seed=seed)
+    state_cli = create_new_run(seed=seed)
+
+    eng_step = StepEngine(state_step, gm_config, autosave=False)
+    eng_cli = GameEngine(state_cli, gm_config)
+
+    for _ in range(40):
+        if any(c.source == "gm" for c in state_step.memory_cards):
+            break
+        eng_step.step(PlayerIntent(IntentAction.TRAVEL))
+        if eng_step.phase == GamePhase.ROUTE:
+            eng_step.step(PlayerIntent(IntentAction.CHOOSE, choice_id="A"))
+            eng_step.step(PlayerIntent(IntentAction.TRAVEL))
+        if eng_step.phase == GamePhase.EVENT:
+            eng_step.step(PlayerIntent(IntentAction.CHOOSE, choice_id="A"))
+
+    for _ in range(40):
+        if any(c.source == "gm" for c in state_cli.memory_cards):
+            break
+        eng_cli._do_travel()
+
+    step_gm_cards = [
+        (c.kind, c.title, c.text) for c in state_step.memory_cards if c.source == "gm"
+    ]
+    cli_gm_cards = [
+        (c.kind, c.title, c.text) for c in state_cli.memory_cards if c.source == "gm"
+    ]
+    assert step_gm_cards, "StepEngine never committed a GM-proposed memory card"
+    assert cli_gm_cards, "GameEngine never committed a GM-proposed memory card"
+    assert cli_gm_cards == step_gm_cards
+    assert {"npc", "omen"}.issubset({c[0] for c in cli_gm_cards})
