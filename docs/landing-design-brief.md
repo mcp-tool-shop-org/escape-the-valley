@@ -34,7 +34,7 @@ An Oregon-Trail-style **survival game for adults** who grew up on the genre. Thr
 3. **Real stakes, graded endings** — events can wound and kill; deaths are attributed (injury, dysentery, exposure). Runs no longer just "win or lose" — they end *triumphant / weathered / pyrrhic / lost*, with a narrated epilogue read from who survived, how long it took, and what you sacrificed.
 4. **The ledger is the receipt book** — optional on-chain inventory on the XRP Ledger testnet: supply tokens, settlement receipts, parcels you trade with other travelers. A **reconciliation proof** verifies the on-chain memos themselves — the engine cannot fake the ledger.
 5. **A terminal that never freezes** — a full-screen Textual TUI with async narration ("the storyteller is thinking…"), reachable last-resort escape valves, an end-of-run postcard, and honest signals when the AI or network is degraded.
-6. **Hardened** — 1,194 tests, **0 critical / 0 high**, crash-safe atomic saves, testnet-only-in-code. Forged by a full dogfood-swarm hardening pass.
+6. **Hardened** — 1,194 automated tests, **0 critical / 0 high**, crash-safe atomic saves, and XRP Ledger testnet only (no real funds). Verified end-to-end before release.
 
 **Quick Start (3 terminal cards):** Install (`pip install escape-the-valley` for default Ollama text narration; `pip install "escape-the-valley[voice]"` for `--voice` spoken Kokoro TTS; `pip install "escape-the-valley[xrpl]"` for XRPL testnet ledger commands (`trail ledger enable`); or `-e ".[dev,xrpl,voice]"`), Play (`trail tui --seed 42` / `--voice` / `--gm-off`), Commands (`trail tui --continue`, `trail status`, `trail journal -n 5`, `trail ledger enable`, `trail self-check`).
 
