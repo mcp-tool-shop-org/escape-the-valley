@@ -263,3 +263,61 @@ def test_cli_postcard_and_ledger_settle_failure_persist_and_escape(
     assert reloaded.backpack.last_settle_failed is True
     assert len(reloaded.backpack.pending_settlements) == 1
 
+
+def test_partial_minted_initial_roundtrips_and_omits_when_empty(tmp_path: Path) -> None:
+    """Partial Step 4 minted_initial persists on save while empty default omits the key."""
+    state = create_new_run(seed=53)
+    assert "minted_initial" not in _state_to_dict(state)["backpack"]
+
+    state.backpack.minted_initial = {"food": 50, "water": 50}
+    save_game(state, base_path=tmp_path)
+
+    loaded = load_game(base_path=tmp_path)
+    assert loaded is not None
+    assert loaded.backpack.minted_initial == {"food": 50, "water": 50}
+
+
+def test_event_choice_preserves_pending_title_and_narration_in_journal() -> None:
+    """_handle_event_choice records _pending_event_title/narration rather than blank msgs."""
+    from escape_the_valley.gm import GMConfig
+    from escape_the_valley.intent import GamePhase, IntentAction, PlayerIntent
+    from escape_the_valley.step_engine import StepEngine
+
+    state = create_new_run(seed=42)
+    eng = StepEngine(state, GMConfig(enabled=False), autosave=False)
+    for _ in range(30):
+        eng.step(PlayerIntent(IntentAction.TRAVEL))
+        if eng.phase == GamePhase.EVENT:
+            break
+    assert eng.phase == GamePhase.EVENT
+    eng._pending_event_title = "Custom Scene Title"
+    eng._pending_event_narration = "Custom scene narration before choice."
+
+    eng.step(PlayerIntent(IntentAction.CHOOSE, choice_id="A"))
+
+    event_entries = [e for e in eng.state.journal if e.choice_made]
+    assert event_entries
+    assert event_entries[-1].scene_title == "Custom Scene Title"
+    assert event_entries[-1].narration == "Custom scene narration before choice."
+
+
+def test_lethal_travel_does_not_open_post_defeat_event() -> None:
+    """When travel kills the entire party, StepEngine goes straight to GAME_OVER with no event."""
+    from escape_the_valley.gm import GMConfig
+    from escape_the_valley.intent import GamePhase, IntentAction, PlayerIntent
+    from escape_the_valley.step_engine import StepEngine
+
+    state = create_new_run(seed=1)
+    state.supplies.food = 0
+    state.supplies.water = 0
+    for m in state.party.members:
+        m.health = 1
+
+    eng = StepEngine(state, GMConfig(enabled=False), autosave=False)
+    eng.step(PlayerIntent(IntentAction.TRAVEL))
+
+    assert eng.phase == GamePhase.GAME_OVER
+    assert eng.msgs.event_choices == []
+    assert eng.state.pending_event is None
+
+

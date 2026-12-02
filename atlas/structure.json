@@ -3494,72 +3494,67 @@
             {
               "in": "enable",
               "kind": "except",
-              "line": 645
+              "line": 651
             },
             {
               "in": "settle",
               "kind": "except",
-              "line": 729
+              "line": 735
             },
             {
               "in": "settle",
               "kind": "except",
-              "line": 761
+              "line": 767
             },
             {
               "in": "_find_missing_account",
               "kind": "except",
-              "line": 887
+              "line": 893
             },
             {
               "in": "_retry_pending",
               "kind": "except",
-              "line": 957
+              "line": 963
             },
             {
               "in": "_retry_pending",
               "kind": "except",
-              "line": 995
+              "line": 1001
             },
             {
               "in": "_retry_pending",
               "kind": "except",
-              "line": 1029
+              "line": 1035
             },
             {
               "in": "send_parcel",
               "kind": "except",
-              "line": 1220
+              "line": 1226
             },
             {
               "in": "check_parcels",
               "kind": "except",
-              "line": 1306
+              "line": 1312
             },
             {
               "in": "check_parcels",
               "kind": "except",
-              "line": 1338
+              "line": 1344
             },
             {
               "in": "fetch_onchain_memos",
               "kind": "except",
-              "line": 1461
+              "line": 1467
             },
             {
               "in": "fetch_onchain_memos",
               "kind": "except",
-              "line": 1486
+              "line": 1492
             },
             {
               "in": "wallet_info",
               "kind": "raise",
-              "line": 1528
-            },
-            {
-              "in": "wallet_info",
-              "kind": "except",
-              "line": 1541
+              "line": 1534
             },
             {
               "in": "wallet_info",
@@ -3569,15 +3564,20 @@
             {
               "in": "wallet_info",
               "kind": "except",
-              "line": 1554
+              "line": 1553
+            },
+            {
+              "in": "wallet_info",
+              "kind": "except",
+              "line": 1560
             },
             {
               "in": "close",
               "kind": "except",
-              "line": 1613
+              "line": 1619
             }
           ],
-          "hash": "1571406d27c89b98c98e37c0ff3c59cd767975a6a8b5b9b1ef7483b84beadd29",
+          "hash": "08168fc3af8435fcc0d776059464c4f5c42a52b950f3a9ef4f481b7960832a0f",
           "importOrder": [
             "src/escape_the_valley/backpack_models.py",
             "src/escape_the_valley/models.py",
@@ -6120,25 +6120,25 @@
             {
               "in": "_apply_memory_proposals",
               "kind": "except",
-              "line": 618
+              "line": 622
             },
             {
               "in": "_apply_memory_proposals",
               "kind": "except",
-              "line": 625
+              "line": 629
             },
             {
               "in": "_settle_checkpoint",
               "kind": "except",
-              "line": 669
+              "line": 673
             },
             {
               "in": "_check_parcels",
               "kind": "except",
-              "line": 714
+              "line": 718
             }
           ],
-          "hash": "9ac5256348ad045658046f1d34b4753640cc058cf4b365abaa8533a81da5998b",
+          "hash": "68d088f25e235140bc9572f64d5b657adda187c569b3f97e881029a0f989b665",
           "importOrder": [
             "src/escape_the_valley/backpack_models.py",
             "src/escape_the_valley/events.py",
@@ -7483,10 +7483,15 @@
             {
               "in": "_load_backpack",
               "kind": "raise",
-              "line": 758
+              "line": 760
+            },
+            {
+              "in": "_load_backpack",
+              "kind": "except",
+              "line": 769
             }
           ],
-          "hash": "aac6d7a89687d8e10f8a39b2667d10aefb5785df01a46b40c76808d2da895d7a",
+          "hash": "d7dd26e9f8d7007c34d55ed60b32295737cb7a3e0ad934e0e29a53e8b5cd43f6",
           "importsFiles": [
             "src/escape_the_valley/backpack_models.py",
             "src/escape_the_valley/models.py",
@@ -7729,7 +7734,7 @@
                 },
                 {
                   "branch": "not data",
-                  "line": 756,
+                  "line": 758,
                   "name": "BackpackState",
                   "target": {
                     "file": "src/escape_the_valley/backpack_models.py"
@@ -7737,7 +7742,7 @@
                   "via": "_load_backpack"
                 },
                 {
-                  "line": 770,
+                  "line": 783,
                   "name": "SettlementRecord",
                   "target": {
                     "file": "src/escape_the_valley/backpack_models.py"
@@ -7745,7 +7750,7 @@
                   "via": "_load_backpack"
                 },
                 {
-                  "line": 794,
+                  "line": 807,
                   "name": "ParcelRecord",
                   "target": {
                     "file": "src/escape_the_valley/backpack_models.py"
@@ -7753,7 +7758,7 @@
                   "via": "_load_backpack"
                 },
                 {
-                  "line": 805,
+                  "line": 818,
                   "name": "SentParcelRecord",
                   "target": {
                     "file": "src/escape_the_valley/backpack_models.py"
@@ -7927,7 +7932,7 @@
                 },
                 {
                   "branch": "not data",
-                  "line": 756,
+                  "line": 758,
                   "name": "BackpackState",
                   "target": {
                     "file": "src/escape_the_valley/backpack_models.py"
@@ -7935,7 +7940,7 @@
                   "via": "_load_backpack"
                 },
                 {
-                  "line": 770,
+                  "line": 783,
                   "name": "SettlementRecord",
                   "target": {
                     "file": "src/escape_the_valley/backpack_models.py"
@@ -7943,7 +7948,7 @@
                   "via": "_load_backpack"
                 },
                 {
-                  "line": 794,
+                  "line": 807,
                   "name": "ParcelRecord",
                   "target": {
                     "file": "src/escape_the_valley/backpack_models.py"
@@ -7951,7 +7956,7 @@
                   "via": "_load_backpack"
                 },
                 {
-                  "line": 805,
+                  "line": 818,
                   "name": "SentParcelRecord",
                   "target": {
                     "file": "src/escape_the_valley/backpack_models.py"
@@ -8094,7 +8099,7 @@
                 },
                 {
                   "branch": "not data",
-                  "line": 756,
+                  "line": 758,
                   "name": "BackpackState",
                   "target": {
                     "file": "src/escape_the_valley/backpack_models.py"
@@ -8102,7 +8107,7 @@
                   "via": "_load_backpack"
                 },
                 {
-                  "line": 770,
+                  "line": 783,
                   "name": "SettlementRecord",
                   "target": {
                     "file": "src/escape_the_valley/backpack_models.py"
@@ -8110,7 +8115,7 @@
                   "via": "_load_backpack"
                 },
                 {
-                  "line": 794,
+                  "line": 807,
                   "name": "ParcelRecord",
                   "target": {
                     "file": "src/escape_the_valley/backpack_models.py"
@@ -8118,7 +8123,7 @@
                   "via": "_load_backpack"
                 },
                 {
-                  "line": 805,
+                  "line": 818,
                   "name": "SentParcelRecord",
                   "target": {
                     "file": "src/escape_the_valley/backpack_models.py"
@@ -8126,7 +8131,7 @@
                   "via": "_load_backpack"
                 },
                 {
-                  "line": 816,
+                  "line": 829,
                   "name": "PermitRecord",
                   "target": {
                     "file": "src/escape_the_valley/backpack_models.py"
@@ -8134,7 +8139,7 @@
                   "via": "_load_backpack"
                 },
                 {
-                  "line": 760,
+                  "line": 772,
                   "name": "BackpackState",
                   "target": {
                     "file": "src/escape_the_valley/backpack_models.py"
@@ -8204,42 +8209,42 @@
               "calls": [
                 {
                   "branch": "not data",
-                  "line": 756,
+                  "line": 758,
                   "name": "BackpackState",
                   "target": {
                     "file": "src/escape_the_valley/backpack_models.py"
                   }
                 },
                 {
-                  "line": 770,
+                  "line": 783,
                   "name": "SettlementRecord",
                   "target": {
                     "file": "src/escape_the_valley/backpack_models.py"
                   }
                 },
                 {
-                  "line": 794,
+                  "line": 807,
                   "name": "ParcelRecord",
                   "target": {
                     "file": "src/escape_the_valley/backpack_models.py"
                   }
                 },
                 {
-                  "line": 805,
+                  "line": 818,
                   "name": "SentParcelRecord",
                   "target": {
                     "file": "src/escape_the_valley/backpack_models.py"
                   }
                 },
                 {
-                  "line": 816,
+                  "line": 829,
                   "name": "PermitRecord",
                   "target": {
                     "file": "src/escape_the_valley/backpack_models.py"
                   }
                 },
                 {
-                  "line": 760,
+                  "line": 772,
                   "name": "BackpackState",
                   "target": {
                     "file": "src/escape_the_valley/backpack_models.py"
@@ -8274,30 +8279,30 @@
             {
               "in": "_do_change_pace",
               "kind": "except",
-              "line": 767
+              "line": 772
             },
             {
               "in": "_apply_memory_proposals",
               "kind": "except",
-              "line": 989
+              "line": 994
             },
             {
               "in": "_apply_memory_proposals",
               "kind": "except",
-              "line": 997
+              "line": 1002
             },
             {
               "in": "_settle_checkpoint",
               "kind": "except",
-              "line": 1546
+              "line": 1551
             },
             {
               "in": "_check_parcels",
               "kind": "except",
-              "line": 1596
+              "line": 1601
             }
           ],
-          "hash": "36e8add48e629e75fdb78c120ada27ca19878ba68ef04a4f707c51e161e8488e",
+          "hash": "e248f54ee6050a5104c3c6ed8ad7ba7f51ee6d57c03bf146415d35dc3ed63d0c",
           "importsFiles": [
             "src/escape_the_valley/backpack.py",
             "src/escape_the_valley/backpack_models.py",
@@ -8316,7 +8321,7 @@
             {
               "calls": [
                 {
-                  "line": 1694,
+                  "line": 1699,
                   "name": "build_gm_brief",
                   "target": {
                     "file": "src/escape_the_valley/memory.py"
@@ -8331,7 +8336,7 @@
             {
               "calls": [
                 {
-                  "line": 1875,
+                  "line": 1880,
                   "name": "EndingResult",
                   "target": {
                     "file": "src/escape_the_valley/models.py"
@@ -9620,15 +9625,18 @@
             "test_accept_parcel_rejects_refused_or_already_accepted_parcel",
             "test_cli_postcard_and_ledger_settle_failure_persist_and_escape",
             "test_dead_from_starvation_does_not_burn_healer_meds",
+            "test_event_choice_preserves_pending_title_and_narration_in_journal",
             "test_extract_first_memo_data_handles_malformed_shapes",
+            "test_lethal_travel_does_not_open_post_defeat_event",
             "test_outcome_response_normalizes_non_string_callout",
+            "test_partial_minted_initial_roundtrips_and_omits_when_empty",
             "test_save_roundtrip_last_settle_failed_and_default_omission",
             "test_step_engine_pending_event_roundtrip_reload",
             "test_ui_escapes_unbalanced_rich_markup_in_dynamic_text",
             "test_unsettled_supply_deltas_excludes_queued_pending_settlements",
             "test_write_postcard_file_sanitizes_traversal_run_id"
           ],
-          "hash": "b3c3deb1750ab2398ac972e3ce0252fd1d539cd5d0c79df0ad1ef65f8f46098e",
+          "hash": "96ad15fc6cc309deb54d69c4fe589bed8e382398b75818ea9c521ecce87b1d15",
           "importOrder": [
             "src/escape_the_valley/__init__.py",
             "src/escape_the_valley/ui.py",
@@ -9640,7 +9648,8 @@
             "src/escape_the_valley/save.py",
             "src/escape_the_valley/worldgen.py",
             "src/escape_the_valley/gm.py",
-            "src/escape_the_valley/step_engine.py"
+            "src/escape_the_valley/step_engine.py",
+            "src/escape_the_valley/intent.py"
           ],
           "importsFiles": [
             "src/escape_the_valley/__init__.py",
@@ -9648,6 +9657,7 @@
             "src/escape_the_valley/backpack_models.py",
             "src/escape_the_valley/cli.py",
             "src/escape_the_valley/gm.py",
+            "src/escape_the_valley/intent.py",
             "src/escape_the_valley/models.py",
             "src/escape_the_valley/physics.py",
             "src/escape_the_valley/save.py",
@@ -11308,7 +11318,7 @@
   ],
   "engine": "1.27.0",
   "generatedFrom": {
-    "commit": "b6ad97189d7b1461a6e6e9fc8070a35f88b7a65a",
+    "commit": "d660b8b80b6ef121bda1c254b4d813703c0135ad",
     "tracked": 719
   },
   "landings": [
