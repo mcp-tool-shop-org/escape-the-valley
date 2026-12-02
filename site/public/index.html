@@ -440,6 +440,13 @@
   }
   .ev-nav { max-width: 1160px; margin: 0 auto; padding: 14px 28px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; }
   .ev-nav-links { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; font-family: 'IBM Plex Mono', monospace; font-size: 13px; letter-spacing: 0.3px; }
+  .ev-skip { position: absolute; left: -9999px; top: 10px; z-index: 100; padding: 10px 16px; border-radius: 5px; background: #f3ac3c; color: #1a1208; font-family: 'Zilla Slab', serif; font-weight: 700; font-size: 14px; text-decoration: none; }
+  .ev-skip:focus { left: 16px; outline: 2px solid #fdf3e0; outline-offset: 2px; }
+  .ev-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+  .ev-prompt { color: var(--ember); user-select: none; -webkit-user-select: none; }
+  .ev-cmd { font-family: inherit; font-size: inherit; color: inherit; }
+  a:focus-visible, button:focus-visible { outline: 2px solid #f3ac3c; outline-offset: 3px; border-radius: 4px; }
+  #main-content, #top, #features, #quickstart, #profiles { scroll-margin-top: 84px; }
   @media (max-width: 520px) {
     .ev-nav, .ev-sec { padding-left: 16px !important; padding-right: 16px !important; }
     .ev-cta-box { padding: 32px 20px !important; }
@@ -447,8 +454,9 @@
 </style>
 </head>
 <body>
+<a class="ev-skip" href="#main-content">Skip to main content</a>
 
-<div style="--ember: #d97706; --cold: #6fa6a0; position: relative; min-height: 100vh; background: radial-gradient(120% 80% at 78% -8%, rgba(217,119,6,0.10) 0%, rgba(217,119,6,0.02) 34%, rgba(0,0,0,0) 60%), linear-gradient(180deg, #0d0b09 0%, #0b0a09 40%, #080706 100%); color: #ece1cb; font-family: 'Spectral', Georgia, serif; overflow-x: hidden;">
+<div style="--ember: #d97706; --cold: #6fa6a0; position: relative; min-height: 100vh; background: radial-gradient(120% 80% at 78% -8%, rgba(217,119,6,0.10) 0%, rgba(217,119,6,0.02) 34%, rgba(0,0,0,0) 60%), linear-gradient(180deg, #0d0b09 0%, #0b0a09 40%, #080706 100%); color: #ece1cb; font-family: 'Spectral', Georgia, serif; overflow-x: clip;">
 
   
     <div aria-hidden="true" style="position: fixed; inset: 0; pointer-events: none; z-index: 60; opacity: 0.05; mix-blend-mode: overlay; background-image: url('data:image/svg+xml;utf8,&lt;svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22160%22 height=%22160%22&gt;&lt;filter id=%22n%22&gt;&lt;feTurbulence type=%22fractalNoise%22 baseFrequency=%220.9%22 numOctaves=%222%22 stitchTiles=%22stitch%22/&gt;&lt;/filter&gt;&lt;rect width=%22100%25%22 height=%22100%25%22 filter=%22url(%23n)%22/&gt;&lt;/svg&gt;');"></div>
@@ -469,7 +477,7 @@
         <a class="ev-link" href="#quickstart">Quick Start</a>
         <a class="ev-link" href="#profiles">GM Profiles</a>
         <a class="ev-link" href="handbook/">Handbook</a>
-        <a class="ev-link" href="https://github.com/mcp-tool-shop-org/escape-the-valley" target="_blank" rel="noopener">GitHub</a>
+        <a class="ev-link" href="https://github.com/mcp-tool-shop-org/escape-the-valley" target="_blank" rel="noopener">GitHub<span class="ev-sr"> (opens in new tab)</span></a>
         <a class="ev-cta" href="#quickstart" style="font-family: 'Zilla Slab', serif; font-weight: 600; font-size: 14px; letter-spacing: 0.4px; color: #1a1208; background: linear-gradient(180deg, #f0a83a, var(--ember)); padding: 9px 18px; border-radius: 5px; text-decoration: none; box-shadow: 0 1px 0 rgba(255,255,255,0.18) inset, 0 8px 20px rgba(217,119,6,0.22);">Get started</a>
       </div>
     </nav>
@@ -515,18 +523,18 @@
         </div>
 
         <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 32px; font-family: 'IBM Plex Mono', monospace; font-size: 13px;">
-          <div style="display: flex; align-items: center; gap: 10px; color: #9b9079;"><span style="color: var(--ember);">$</span> pip install escape-the-valley</div>
-          <div style="display: flex; align-items: center; gap: 10px; color: #9b9079;"><span style="color: var(--ember);">$</span> trail tui --seed 42</div>
-          <div style="display: flex; align-items: center; gap: 10px; color: #9b9079;"><span style="color: var(--ember);">$</span> trail tui --continue</div>
+          <div style="display: flex; align-items: center; gap: 10px; color: #9b9079;"><span class="ev-prompt" aria-hidden="true">$</span><code class="ev-cmd">pip install escape-the-valley</code></div>
+          <div style="display: flex; align-items: center; gap: 10px; color: #9b9079;"><span class="ev-prompt" aria-hidden="true">$</span><code class="ev-cmd">trail tui --seed 42</code></div>
+          <div style="display: flex; align-items: center; gap: 10px; color: #9b9079;"><span class="ev-prompt" aria-hidden="true">$</span><code class="ev-cmd">trail tui --continue</code></div>
         </div>
       </div>
 
       <!-- right: terminal hero -->
-      <div style="flex: 1 1 452px; min-width: min(100%, 320px);">
+      <div role="region" aria-label="Static preview of the trail tui terminal interface" style="flex: 1 1 452px; min-width: min(100%, 320px);">
         <div style="border-radius: 9px; border: 1px solid #34281c; background: linear-gradient(180deg, #100d0a, #0a0807); box-shadow: 0 40px 90px -30px rgba(0,0,0,0.85), 0 0 0 1px rgba(217,119,6,0.05), 0 0 70px -20px rgba(217,119,6,0.16); overflow: hidden;">
           <!-- title bar -->
           <div style="display: flex; align-items: center; gap: 10px; padding: 11px 15px; border-bottom: 1px solid #241c14; background: rgba(217,119,6,0.05);">
-            <span style="width: 9px; height: 9px; border-radius: 50%; background: var(--ember); box-shadow: 0 0 8px var(--ember);"></span>
+            <span aria-hidden="true" style="width: 9px; height: 9px; border-radius: 50%; background: var(--ember); box-shadow: 0 0 8px var(--ember);"></span>
             <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 1px; color: #c9bda3;">trail tui — seed 42</span>
             <span style="flex: 1;"></span>
             <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #8f8470;">day 14 · steady</span>
@@ -540,7 +548,7 @@
 
               <span style="color: #8f8470; letter-spacing: 0.5px;">WAGON</span>
               <span style="display: flex; align-items: center; gap: 10px;">
-                <span style="display: inline-flex; gap: 2px;">
+                <span aria-hidden="true" style="display: inline-flex; gap: 2px;">
                   <span style="width: 12px; height: 9px; background: var(--ember);"></span><span style="width: 12px; height: 9px; background: var(--ember);"></span><span style="width: 12px; height: 9px; background: var(--ember);"></span><span style="width: 12px; height: 9px; background: var(--ember);"></span><span style="width: 12px; height: 9px; background: var(--ember);"></span><span style="width: 12px; height: 9px; background: var(--ember);"></span><span style="width: 12px; height: 9px; background: var(--ember); opacity: 0.55;"></span><span style="width: 12px; height: 9px; background: #2c2417;"></span><span style="width: 12px; height: 9px; background: #2c2417;"></span><span style="width: 12px; height: 9px; background: #2c2417;"></span>
                 </span>
                 <span style="color: #d8cbb2;">68%</span>
@@ -557,7 +565,7 @@
 
             <!-- narration -->
             <div style="color: #9b9079; font-size: 11px; letter-spacing: 1px; margin-bottom: 7px;">~ FIRESIDE ~</div>
-            <div style="min-height: 92px; color: #d8cbb2; font-size: 13.5px; line-height: 1.62;"><span id="ev-narration"><span class="ev-tok" data-i="0" style="color: #d8cbb2;">The </span><span class="ev-tok" data-i="1" style="color: #6fa6a0;">fog </span><span class="ev-tok" data-i="2" style="color: #d8cbb2;">came </span><span class="ev-tok" data-i="3" style="color: #d8cbb2;">up </span><span class="ev-tok" data-i="4" style="color: #d8cbb2;">off </span><span class="ev-tok" data-i="5" style="color: #d8cbb2;">the </span><span class="ev-tok" data-i="6" style="color: #d8cbb2;">river </span><span class="ev-tok" data-i="7" style="color: #d8cbb2;">before </span><span class="ev-tok" data-i="8" style="color: #d8cbb2;">dusk </span><span class="ev-tok" data-i="9" style="color: #d8cbb2;">and </span><span class="ev-tok" data-i="10" style="color: #d8cbb2;">did </span><span class="ev-tok" data-i="11" style="color: #d8cbb2;">not </span><span class="ev-tok" data-i="12" style="color: #d8cbb2;">lift. </span><span class="ev-tok" data-i="13" style="color: #d8cbb2;">Wren </span><span class="ev-tok" data-i="14" style="color: #d8cbb2;">swears </span><span class="ev-tok" data-i="15" style="color: #d8cbb2;">she </span><span class="ev-tok" data-i="16" style="color: #d8cbb2;">heard </span><span class="ev-tok" data-i="17" style="color: #d8cbb2;">a </span><span class="ev-tok" data-i="18" style="color: #6fa6a0;">second </span><span class="ev-tok" data-i="19" style="color: #6fa6a0;">axe </span><span class="ev-tok" data-i="20" style="color: #d8cbb2;">in </span><span class="ev-tok" data-i="21" style="color: #d8cbb2;">the </span><span class="ev-tok" data-i="22" style="color: #d8cbb2;">treeline, </span><span class="ev-tok" data-i="23" style="color: #d8cbb2;">keeping </span><span class="ev-tok" data-i="24" style="color: #d8cbb2;">time </span><span class="ev-tok" data-i="25" style="color: #d8cbb2;">with </span><span class="ev-tok" data-i="26" style="color: #d8cbb2;">Samuel&#x27;s. </span><span class="ev-tok" data-i="27" style="color: #d8cbb2;">He </span><span class="ev-tok" data-i="28" style="color: #d8cbb2;">says </span><span class="ev-tok" data-i="29" style="color: #d8cbb2;">it </span><span class="ev-tok" data-i="30" style="color: #d8cbb2;">was </span><span class="ev-tok" data-i="31" style="color: #d8cbb2;">the </span><span class="ev-tok" data-i="32" style="color: #6fa6a0;">echo. </span><span class="ev-cursor" style="color: #d97706; font-weight: 600;">▋</span></span></div>
+            <div style="min-height: 92px; color: #d8cbb2; font-size: 13.5px; line-height: 1.62;"><span id="ev-narration"><span class="ev-sr">The fog came up off the river before dusk and did not lift. Wren swears she heard a second axe in the treeline, keeping time with Samuel&#x27;s. He says it was the echo.</span><span aria-hidden="true"><span class="ev-tok" data-i="0" style="color: #d8cbb2;">The </span><span class="ev-tok" data-i="1" style="color: #6fa6a0;">fog </span><span class="ev-tok" data-i="2" style="color: #d8cbb2;">came </span><span class="ev-tok" data-i="3" style="color: #d8cbb2;">up </span><span class="ev-tok" data-i="4" style="color: #d8cbb2;">off </span><span class="ev-tok" data-i="5" style="color: #d8cbb2;">the </span><span class="ev-tok" data-i="6" style="color: #d8cbb2;">river </span><span class="ev-tok" data-i="7" style="color: #d8cbb2;">before </span><span class="ev-tok" data-i="8" style="color: #d8cbb2;">dusk </span><span class="ev-tok" data-i="9" style="color: #d8cbb2;">and </span><span class="ev-tok" data-i="10" style="color: #d8cbb2;">did </span><span class="ev-tok" data-i="11" style="color: #d8cbb2;">not </span><span class="ev-tok" data-i="12" style="color: #d8cbb2;">lift. </span><span class="ev-tok" data-i="13" style="color: #d8cbb2;">Wren </span><span class="ev-tok" data-i="14" style="color: #d8cbb2;">swears </span><span class="ev-tok" data-i="15" style="color: #d8cbb2;">she </span><span class="ev-tok" data-i="16" style="color: #d8cbb2;">heard </span><span class="ev-tok" data-i="17" style="color: #d8cbb2;">a </span><span class="ev-tok" data-i="18" style="color: #6fa6a0;">second </span><span class="ev-tok" data-i="19" style="color: #6fa6a0;">axe </span><span class="ev-tok" data-i="20" style="color: #d8cbb2;">in </span><span class="ev-tok" data-i="21" style="color: #d8cbb2;">the </span><span class="ev-tok" data-i="22" style="color: #d8cbb2;">treeline, </span><span class="ev-tok" data-i="23" style="color: #d8cbb2;">keeping </span><span class="ev-tok" data-i="24" style="color: #d8cbb2;">time </span><span class="ev-tok" data-i="25" style="color: #d8cbb2;">with </span><span class="ev-tok" data-i="26" style="color: #d8cbb2;">Samuel&#x27;s. </span><span class="ev-tok" data-i="27" style="color: #d8cbb2;">He </span><span class="ev-tok" data-i="28" style="color: #d8cbb2;">says </span><span class="ev-tok" data-i="29" style="color: #d8cbb2;">it </span><span class="ev-tok" data-i="30" style="color: #d8cbb2;">was </span><span class="ev-tok" data-i="31" style="color: #d8cbb2;">the </span><span class="ev-tok" data-i="32" style="color: #6fa6a0;">echo. </span><span class="ev-cursor" style="color: #d97706; font-weight: 600;">▋</span></span></span></div>
 
             <div style="height: 1px; background: #241c14; margin: 15px 0;"></div>
 
@@ -570,8 +578,8 @@
 
             <div style="display: flex; flex-wrap: wrap; gap: 16px; margin-top: 14px; font-size: 11px; color: #8f8470;">
               <span>GM <span style="color: #9b9079;">Fireside</span></span>
-              <span>Ollama <span style="color: var(--cold);">✓</span></span>
-              <span>ledger <span style="color: #c47a4a;">◐ syncing</span></span>
+              <span>Ollama <span style="color: var(--cold);"><span aria-hidden="true">✓</span><span class="ev-sr">ready</span></span></span>
+              <span>ledger <span style="color: #c47a4a;"><span aria-hidden="true">◐</span> syncing</span></span>
             </div>
           </div>
         </div>
@@ -661,12 +669,12 @@
           <span style="font-family: 'Zilla Slab', serif; font-weight: 600; font-size: 14px; letter-spacing: 0.5px; color: #d8cbb2;">Install</span>
         </div>
         <div style="padding: 16px; font-family: 'IBM Plex Mono', monospace; font-size: 13px; line-height: 1.95; color: #b9ad93;">
-          <div><span style="color: var(--ember);">$</span> pip install escape-the-valley</div>
+          <div><span class="ev-prompt" aria-hidden="true">$</span> <code class="ev-cmd">pip install escape-the-valley</code></div>
           <div style="color: #8f8470;"># optional: on-chain ledger or spoken TTS</div>
-          <div><span style="color: var(--ember);">$</span> pip install <span style="color: #cdbf9f;">"escape-the-valley[xrpl]"</span></div>
-          <div><span style="color: var(--ember);">$</span> pip install <span style="color: #cdbf9f;">"escape-the-valley[voice]"</span></div>
+          <div><span class="ev-prompt" aria-hidden="true">$</span> <code class="ev-cmd">pip install <span style="color: #cdbf9f;">"escape-the-valley[xrpl]"</span></code></div>
+          <div><span class="ev-prompt" aria-hidden="true">$</span> <code class="ev-cmd">pip install <span style="color: #cdbf9f;">"escape-the-valley[voice]"</span></code></div>
           <div style="color: #8f8470;"># from source, for hacking</div>
-          <div><span style="color: var(--ember);">$</span> pip install -e <span style="color: #cdbf9f;">".[dev,xrpl]"</span></div>
+          <div><span class="ev-prompt" aria-hidden="true">$</span> <code class="ev-cmd">pip install -e <span style="color: #cdbf9f;">".[dev,xrpl]"</span></code></div>
         </div>
       </div>
       <!-- play -->
@@ -677,11 +685,11 @@
         </div>
         <div style="padding: 16px; font-family: 'IBM Plex Mono', monospace; font-size: 13px; line-height: 1.95; color: #b9ad93;">
           <div style="color: #8f8470;"># launch TUI (Ollama GM on by default)</div>
-          <div><span style="color: var(--ember);">$</span> trail tui --seed 42</div>
+          <div><span class="ev-prompt" aria-hidden="true">$</span> <code class="ev-cmd">trail tui --seed 42</code></div>
           <div style="color: #8f8470;"># add spoken TTS audio ([voice] extra)</div>
-          <div><span style="color: var(--ember);">$</span> trail tui --seed 42 --voice</div>
+          <div><span class="ev-prompt" aria-hidden="true">$</span> <code class="ev-cmd">trail tui --seed 42 --voice</code></div>
           <div style="color: #8f8470;"># deterministic, GM off</div>
-          <div><span style="color: var(--ember);">$</span> trail tui --gm-off</div>
+          <div><span class="ev-prompt" aria-hidden="true">$</span> <code class="ev-cmd">trail tui --gm-off</code></div>
         </div>
       </div>
       <!-- commands -->
@@ -691,11 +699,11 @@
           <span style="font-family: 'Zilla Slab', serif; font-weight: 600; font-size: 14px; letter-spacing: 0.5px; color: #d8cbb2;">Commands</span>
         </div>
         <div style="padding: 16px; font-family: 'IBM Plex Mono', monospace; font-size: 13px; line-height: 1.95; color: #b9ad93;">
-          <div><span style="color: var(--ember);">$</span> trail tui --continue</div>
-          <div><span style="color: var(--ember);">$</span> trail status</div>
-          <div><span style="color: var(--ember);">$</span> trail postcard --save</div>
-          <div><span style="color: var(--ember);">$</span> trail ledger enable</div>
-          <div><span style="color: var(--ember);">$</span> trail self-check</div>
+          <div><span class="ev-prompt" aria-hidden="true">$</span> <code class="ev-cmd">trail tui --continue</code></div>
+          <div><span class="ev-prompt" aria-hidden="true">$</span> <code class="ev-cmd">trail status</code></div>
+          <div><span class="ev-prompt" aria-hidden="true">$</span> <code class="ev-cmd">trail postcard --save</code></div>
+          <div><span class="ev-prompt" aria-hidden="true">$</span> <code class="ev-cmd">trail ledger enable</code></div>
+          <div><span class="ev-prompt" aria-hidden="true">$</span> <code class="ev-cmd">trail self-check</code></div>
         </div>
       </div>
     </div>
@@ -775,7 +783,7 @@
       <p style="font-size: 17px; color: #b8ab90; margin: 14px auto 0; max-width: 520px; line-height: 1.6;">Seed a run, light the lantern, and see how far west your party gets before the trail decides for you.</p>
       <div style="display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; margin-top: 28px;">
         <a class="ev-cta" href="#quickstart" style="font-family: 'Zilla Slab', serif; font-weight: 600; font-size: 16px; color: #1a1208; background: linear-gradient(180deg, #f3ac3c, var(--ember)); padding: 13px 28px; border-radius: 6px; text-decoration: none; box-shadow: 0 1px 0 rgba(255,255,255,0.2) inset, 0 10px 26px rgba(217,119,6,0.26);">Get started</a>
-        <a class="ev-cta" href="https://github.com/mcp-tool-shop-org/escape-the-valley" target="_blank" rel="noopener" style="font-family: 'Zilla Slab', serif; font-weight: 600; font-size: 16px; color: #ece1cb; background: rgba(236,225,203,0.02); padding: 13px 26px; border-radius: 6px; text-decoration: none; border: 1px solid #3a2f21; white-space: nowrap;">View on GitHub</a>
+        <a class="ev-cta" href="https://github.com/mcp-tool-shop-org/escape-the-valley" target="_blank" rel="noopener" style="font-family: 'Zilla Slab', serif; font-weight: 600; font-size: 16px; color: #ece1cb; background: rgba(236,225,203,0.02); padding: 13px 26px; border-radius: 6px; text-decoration: none; border: 1px solid #3a2f21; white-space: nowrap;">View on GitHub<span class="ev-sr"> (opens in new tab)</span></a>
       </div>
     </div>
   </section>
@@ -799,7 +807,7 @@
       <div style="display: flex; flex-direction: column; gap: 10px; font-family: 'IBM Plex Mono', monospace; font-size: 13px;">
         <a class="ev-link" href="https://github.com/mcp-tool-shop-org/escape-the-valley" target="_blank" rel="noopener" style="display: flex; align-items: center; gap: 9px;">
           <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0016 8c0-4.42-3.58-8-8-8z"></path></svg>
-          mcp-tool-shop-org/escape-the-valley
+          mcp-tool-shop-org/escape-the-valley<span class="ev-sr"> (opens in new tab)</span>
         </a>
         <a class="ev-link" href="handbook/" style="display: flex; align-items: center; gap: 9px;"><span style="color: var(--ember);">→</span> Read the Handbook</a>
       </div>

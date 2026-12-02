@@ -2,7 +2,7 @@
 title: Game Mechanics
 description: Actions, physics, events, escape valves, and how the engine works.
 sidebar:
-  order: 3
+  order: 4
 ---
 
 ## Camp Actions

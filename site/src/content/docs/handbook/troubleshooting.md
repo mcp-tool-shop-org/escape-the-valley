@@ -1,8 +1,8 @@
 ---
 title: Troubleshooting
-description: The three things that go wrong, and the one command to run first.
+description: Common issues on the trail, and the one command to run first.
 sidebar:
-  order: 7
+  order: 8
 ---
 
 Most problems fall into three buckets. **When anything looks wrong, run `trail self-check` first** -- it tells you whether Ollama is reachable, whether your save loads, which model is installed, and whether optional `[xrpl]` / `[voice]` extras are present, so you don't have to guess.
@@ -45,11 +45,12 @@ This retries the queued settlements against the Testnet once the network recover
 
 **Symptom:** `trail tui --continue` reports no saved game, or `trail self-check` says the save "exists but could not be loaded."
 
-**Cause:** `.trail/run.json` was truncated or corrupted (or came from an incompatible future `save_version`). To keep one bad write from costing you the file forever, the engine **quarantines a corrupt file before refusing it**, renaming `.trail/run.json` to `.trail/run.json.corrupt-<timestamp>` (and `.trail/secrets.json` to `.trail/secrets.json.corrupt-<timestamp>` if the local ledger key sidecar was damaged) so your next save can't overwrite the evidence.
+**Cause:** either `trail` was launched from a different working directory than where you started the run (saves are stored per-directory in `.trail/run.json`), or `.trail/run.json` was truncated/corrupted (or came from an incompatible future `save_version`). To keep one bad write from costing you the file forever, the engine **quarantines a corrupt file before refusing it**, renaming `.trail/run.json` to `.trail/run.json.corrupt-<timestamp>` (and `.trail/secrets.json` to `.trail/secrets.json.corrupt-<timestamp>` if the local ledger key sidecar was damaged) so your next save can't overwrite the evidence.
 
 **Fix:**
 
-- **Check `trail self-check`** -- it reports whether `.trail/run.json` (and `.trail/secrets.json` when the backpack is enabled) loaded cleanly.
+- **Check your working directory first** -- `cd` back to the folder where you originally started the run before calling `trail tui --continue` or `trail play`.
+- **Check `trail self-check`** -- it reports whether `.trail/run.json` (and `.trail/secrets.json` when the backpack is enabled) loaded cleanly in the current directory.
 - **Inspect `.trail/`:** look in the `.trail/` directory inside the folder where you run `trail` for `run.json.corrupt-<timestamp>`. If you have tooling to repair a truncated JSON file, the most recent backup is your recovery candidate; otherwise it preserves a record of what was lost.
 - **Start fresh** if no backup is recoverable: `trail tui --seed <number>` begins a new run. Within one version, the same seed and the same choices play the same run, and reloading a save -- including at a route fork or mid-event -- picks up right where you left off.
 

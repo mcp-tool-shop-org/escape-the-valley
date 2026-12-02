@@ -1,15 +1,16 @@
 # escape-the-valley: how it works
 
-Mapped at 2026-12-02 from commit 8a4e9a6 by Atlas 1.27.0.
+Mapped at 2026-12-02 from commit b804332 by Atlas 1.27.0.
 
 ## What this is
 
-10 parts, mostly Python (72 files), shell (13), CSS (2), JavaScript (2), TypeScript (2) and HTML (1). Work enters through 8 doors; CI and Release each reach 4 parts, and CI is followed because a pull request goes through it. It publishes to npm and PyPI. It deploys a site to GitHub Pages. People run escape-the-valley and trail.
+10 parts, mostly Python (73 files), shell (13), CSS (2), JavaScript (2), TypeScript (2) and HTML (1). Work enters through 8 doors; CI and Release each reach 4 parts, and CI is followed because a pull request goes through it. It publishes to npm and PyPI. It deploys a site to GitHub Pages. People run escape-the-valley and trail.
 
-## What changed since 2026-12-02 (ab610b9)
+## What changed since 2026-12-02 (8a4e9a6)
 
-- CI's push trigger now also names `agents/**`, `bin/**`, `package.json` and `scripts/**`.
-- 1 file added and 25 changed content, across 6 parts.
+- scripts/ledger_proof.py is now read by tests/test_smoke_test_binary.py.
+- scripts/yaml_to_json.py is now read by tests/test_smoke_test_binary.py.
+- 1 file added and 33 changed content, across 7 parts.
 
 ## What comes in
 
@@ -58,17 +59,17 @@ CI writes nothing this map can see.
 
 ## What tends to change together
 
-- **src/escape_the_valley/tui_app.py** and **tests/test_tui_smoke.py** changed together in 13 of 18 commits, and the tests part imports the src part.
-- **src/escape_the_valley/engine.py** and **src/escape_the_valley/step_engine.py** changed together in 15 of 22 commits, inside the src part.
-- **src/escape_the_valley/backpack_ui.py** and **tests/test_backpack.py** changed together in 11 of 18 commits, and the tests part imports the src part.
-- **src/escape_the_valley/engine.py** and **tests/test_step_engine.py** changed together in 14 of 25 commits, and the tests part imports the src part.
+- **src/escape_the_valley/engine.py** and **src/escape_the_valley/step_engine.py** changed together in 16 of 23 commits, inside the src part.
+- **src/escape_the_valley/tui_app.py** and **tests/test_tui_smoke.py** changed together in 13 of 19 commits, and the tests part imports the src part.
+- **src/escape_the_valley/backpack_ui.py** and **tests/test_backpack.py** changed together in 11 of 20 commits, and the tests part imports the src part.
+- **src/escape_the_valley/engine.py** and **tests/test_step_engine.py** changed together in 14 of 26 commits, and the tests part imports the src part.
 - **tests/test_adapter.py** and **tests/test_tui_smoke.py** changed together in 8 of 15 commits, inside the tests part.
 
-8 files changed together with their own tests, as expected.
+7 files changed together with their own tests, as expected.
 
 Confidence is low: fewer than 25 source files reach 10 revisions in the window.
 
-Window: 180 days; a pair counts from 3 shared commits, since 13 source files reach 10 revisions; the floor rises to 10 when 25 do.
+Window: 180 days; a pair counts from 3 shared commits, since 14 source files reach 10 revisions; the floor rises to 10 when 25 do.
 
 ## What no test touches
 

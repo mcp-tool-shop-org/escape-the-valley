@@ -69,7 +69,7 @@ trail tui --seed 42 --model mistral
 # Without AI narration (pure deterministic mode)
 trail tui --seed 42 --gm-off
 
-# Resume a saved game
+# Resume a saved game (run from the same folder — saves live in .trail/run.json)
 trail tui --continue
 
 # Classic CLI mode (no full-screen TUI)

@@ -173,22 +173,22 @@ trail new --callouts minimal
 
 ## Troubleshooting
 
-**If anything looks wrong, run `trail self-check` first.** It reports whether Ollama is reachable, whether your save loads, and which model is installed. The three things that go wrong:
+**If anything looks wrong, run `trail self-check` first.** It reports whether Ollama is reachable, whether your save loads, and which model is installed. Common issues and how to recover:
 
 | Symptom | Cause | Fix |
 |---------|-------|-----|
 | **Generic / no narration** | Ollama isn't running (the GM is optional and falls back, never bricks) | Start Ollama (`ollama serve`), or play deterministically with `--gm-off`. Run `trail self-check` to confirm. |
 | **Ledger pending / settlement failed** | XRPL Testnet is a public test network and is sometimes flaky | `trail ledger reconcile` retries the failed settlements; run it again when the network recovers. Supplies are correct locally either way. |
 | **"Not on the XRPL Testnet"** | The Testnet was reset, which deletes every account on it | Nothing is wrong with your save, and supplies are correct locally. The proof reads INCONCLUSIVE, and reconcile can't settle on the old accounts. |
-| **Save won't resume** | `run.json` was truncated or corrupted mid-write | The engine quarantines it as `run.json.corrupt-<timestamp>` before refusing it, so your next save can't clobber the evidence. Recover from that backup, or start a fresh run from a seed. |
+| **Save won't resume** | Launched from a different working directory, or `.trail/run.json` was truncated mid-write | Confirm you are in the folder where you started the run (saves live in `.trail/run.json`). If corrupt, the engine quarantines `.trail/run.json.corrupt-<timestamp>` before refusing it; recover from that backup or start a fresh run from a seed. |
 
 The first narrated turn loads the model and can take 10-30s — that's normal, not a hang. Full details: [Troubleshooting handbook](https://mcp-tool-shop-org.github.io/escape-the-valley/handbook/troubleshooting/).
 
 ## Requirements
 
-- Python 3.11+
-- Ollama (optional, for AI narration)
-- xrpl-py (optional, for ledger backpack on `pip` installs; bundled in the `npx` / GitHub Release binary)
+- **PyPI (`pip install escape-the-valley`):** Python 3.11+ (plus optional `[xrpl]` or `[voice]` extras)
+- **Standalone / npm launcher (`npx @mcptoolshop/escape-the-valley`):** Node.js 18+ (downloads the prebuilt GitHub Release binary with `xrpl-py` bundled; no Python install needed, while `--voice` requires a `pip` install)
+- **Ollama** (optional, local AI narration)
 
 ## Security
 

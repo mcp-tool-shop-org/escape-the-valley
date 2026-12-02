@@ -2,7 +2,7 @@
 title: Beginners
 description: First-timer walkthrough for Escape the Valley, with worked examples and common mistakes.
 sidebar:
-  order: 99
+  order: 2
 ---
 
 This page is for players who have never played Escape the Valley before. It walks through your first run step by step, explains what to watch for, and helps you avoid the mistakes that kill most first-timers.
@@ -131,7 +131,7 @@ Press **?** for the in-game help overlay -- that list matches the live bindings 
 
 Warning callouts appear when resources hit critical levels. In verbose mode (default), you get early warnings and cliff-edge alerts. In minimal mode (`--callouts minimal`), you only see last-moment alerts.
 
-The game autosaves after every action. Press q to save and quit. Resume with `trail tui --continue`.
+The game autosaves to `.trail/run.json` in your current working directory after every action. Press q to save and quit, then resume from that same folder with `trail tui --continue`.
 
 ## 7. Next steps
 

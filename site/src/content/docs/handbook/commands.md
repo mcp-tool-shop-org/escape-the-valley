@@ -2,7 +2,7 @@
 title: Commands
 description: Full CLI reference for Escape the Valley.
 sidebar:
-  order: 6
+  order: 7
 ---
 
 ## Global flags
@@ -19,7 +19,7 @@ sidebar:
 |---------|-------------|
 | `trail tui` | Launch the full-screen Textual UI (Ollama text narration is on by default when Ollama is running). `L` opens the ledger menu; with the backpack on, `R` proofs this save (does not Rest). `c` cycles pace. |
 | `trail tui --seed <n>` | Start with a specific seed (`-s`; same seed and choices play the same run within one version) |
-| `trail tui --continue` | Resume a saved game |
+| `trail tui --continue` | Resume a saved game from `.trail/run.json` in the current working directory |
 | `trail tui --gm-profile <name>` | Set GM profile (`-p`): `chronicler`, `fireside` (default), `lantern` |
 | `trail tui --weirdness <0-3>` | Weirdness level (`-w`, default: `2`; `0`–`1` keeps folklore grounded) |
 | `trail tui --gm-off` | Disable local Ollama AI narration (pure deterministic text) |
@@ -37,7 +37,7 @@ sidebar:
 | `trail status` | Show current party, wagon, extended gear, and supplies |
 | `trail journal` | Show recent journal entries |
 | `trail journal -n <count>` | Show last `N` journal entries (`--limit`, default: `10`) |
-| `trail stats` | Show run statistics and memory card counts |
+| `trail stats` | Show run statistics and recorded story-memory card counts (notable events & crises remembered by the GM) |
 | `trail stats --json` | Output run statistics as JSON |
 | `trail stats --gm [--model <name>]` | Include local Ollama reachability and session GM reliability counters |
 | `trail postcard` | Print the end-of-run postcard (Trail Ledger or XRPL settlement receipts) |

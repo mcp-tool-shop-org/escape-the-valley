@@ -149,13 +149,17 @@ TOKENS = [
     ("was", False), ("the", False), ("echo.", True),
 ]
 EMBER, COLD = TVARS["ember"], TVARS["cold"]
+sr_sentence = html_mod.escape(" ".join(t for t, _ in TOKENS))
 spans = [
     f'<span class="ev-tok" data-i="{i}" style="color: {COLD if cold else "#d8cbb2"};">'
     f"{html_mod.escape(t)} </span>"
     for i, (t, cold) in enumerate(TOKENS)
 ]
 cursor = f'<span class="ev-cursor" style="color: {EMBER}; font-weight: 600;">▋</span>'
-narration_html = f'<span id="ev-narration">{"".join(spans)}{cursor}</span>'
+narration_html = (
+    f'<span id="ev-narration"><span class="ev-sr">{sr_sentence}</span>'
+    f'<span aria-hidden="true">{"".join(spans)}{cursor}</span></span>'
+)
 page = re.sub(r"\{\{\s*narrationEl\s*\}\}", narration_html, page)
 
 for k, v in TVARS.items():
@@ -175,7 +179,33 @@ page = page.replace("min-width: 340px", "min-width: min(100%, 320px)")
 page = page.replace("min-width: 320px", "min-width: min(100%, 320px)")
 page = page.replace("minmax(320px, 1fr)", "minmax(min(100%, 300px), 1fr)")
 page = page.replace("minmax(260px, 1fr)", "minmax(min(100%, 240px), 1fr)")
+page = page.replace("overflow-x: hidden;", "overflow-x: clip;")
+page = page.replace(
+    '<span style="color: var(--ember);">$</span>',
+    '<span class="ev-prompt" aria-hidden="true">$</span>',
+)
+page = re.sub(
+    r'(<a [^>]*target="_blank"[^>]*>)(.*?)(</a>)',
+    r'\1\2<span class="ev-sr"> (opens in new tab)</span>\3',
+    page,
+)
 page = re.sub(r'\s*<link rel="preconnect" href="https://fonts\.[^"]+"[^>]*>', "", page)
+
+A11Y_CSS = (
+    "<style>\n"
+    "  .ev-skip { position: absolute; left: -9999px; top: 10px; z-index: 100; padding: 10px 16px;"
+    " border-radius: 5px; background: #f3ac3c; color: #1a1208;"
+    " font-family: 'Zilla Slab', serif; font-weight: 700; font-size: 14px;"
+    " text-decoration: none; }\n"
+    "  .ev-skip:focus { left: 16px; outline: 2px solid #fdf3e0; outline-offset: 2px; }\n"
+    "  .ev-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;"
+    " overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }\n"
+    "  .ev-prompt { color: var(--ember); user-select: none; -webkit-user-select: none; }\n"
+    "  a:focus-visible, button:focus-visible { outline: 2px solid #f3ac3c;"
+    " outline-offset: 3px; border-radius: 4px; }\n"
+    "  #main-content, #top, #features, #quickstart, #profiles { scroll-margin-top: 84px; }\n"
+    "</style>"
+)
 
 body_match = re.search(r"<body>(.*)</body>", page, re.DOTALL)
 if body_match is None:
@@ -235,8 +265,10 @@ doc = f"""<!DOCTYPE html>
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="{SITE_ORIGIN}{logo_path}">
 {style_blocks}
+{A11Y_CSS}
 </head>
 <body>
+<a class="ev-skip" href="#main-content">Skip to main content</a>
 {body_inner}
 {PE_SCRIPT.strip()}
 </body>

@@ -2,7 +2,7 @@
 title: GM Profiles
 description: The three AI narrators and how they shape the story.
 sidebar:
-  order: 4
+  order: 5
 ---
 
 The AI Game Master narrates your journey but never changes the mechanics. All three profiles play the same game — only the storytelling voice differs.
