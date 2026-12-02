@@ -420,22 +420,24 @@
 <style>
   :root { --ember: #d97706; --cold: #6fa6a0; }
   * { box-sizing: border-box; }
-  html { scroll-behavior: smooth; }
   body { margin: 0; background: #0b0a09; }
   ::selection { background: rgba(217,119,6,0.30); color: #fdf3e0; }
+  .ev-link { color: #b8ab90; text-decoration: none; }
+  .ev-link:hover { color: #ece1cb; }
+  .ev-choice:hover { background: rgba(217,119,6,0.08); border-color: rgba(217,119,6,0.45); }
+  .ev-card:hover { border-color: rgba(217,119,6,0.38); }
   @media (prefers-reduced-motion: no-preference) {
+    html { scroll-behavior: smooth; }
     @keyframes evBlink { 0%,49% { opacity: 1; } 50%,100% { opacity: 0; } }
     .ev-cursor { animation: evBlink 1.05s steps(1) infinite; }
     @keyframes evDrift { 0% { transform: translateY(0); } 100% { transform: translateY(-10px); } }
+    .ev-link { transition: color .18s ease; }
+    .ev-choice { transition: background .18s ease, border-color .18s ease; }
+    .ev-cta { transition: transform .18s ease, box-shadow .18s ease, background .18s ease; }
+    .ev-cta:hover { transform: translateY(-1px); }
+    .ev-card { transition: border-color .2s ease, transform .2s ease, background .2s ease; }
+    .ev-card:hover { transform: translateY(-2px); }
   }
-  .ev-link { color: #b8ab90; text-decoration: none; transition: color .18s ease; }
-  .ev-link:hover { color: #ece1cb; }
-  .ev-choice { transition: background .18s ease, border-color .18s ease; }
-  .ev-choice:hover { background: rgba(217,119,6,0.08); border-color: rgba(217,119,6,0.45); }
-  .ev-cta { transition: transform .18s ease, box-shadow .18s ease, background .18s ease; }
-  .ev-cta:hover { transform: translateY(-1px); }
-  .ev-card { transition: border-color .2s ease, transform .2s ease, background .2s ease; }
-  .ev-card:hover { border-color: rgba(217,119,6,0.38); transform: translateY(-2px); }
   .ev-nav { max-width: 1160px; margin: 0 auto; padding: 14px 28px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; }
   .ev-nav-links { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; font-family: 'IBM Plex Mono', monospace; font-size: 13px; letter-spacing: 0.3px; }
   @media (max-width: 520px) {
@@ -783,8 +785,8 @@
   <footer style="border-top: 1px solid #1c160f; background: #080706;">
     <div class="ev-sec" style="max-width: 1160px; margin: 0 auto; padding: 44px 28px; display: flex; flex-wrap: wrap; gap: 32px; align-items: center; justify-content: space-between;">
       <div style="display: flex; align-items: center; gap: 18px;">
-        <div style="width: 84px; height: 84px; border-radius: 8px; overflow: hidden; border: 1px solid #2a2118; box-shadow: inset 0 0 30px rgba(0,0,0,0.5); flex-shrink: 0;">
-          <img src="/escape-the-valley/ev-logo.png" alt="Ledger Trail: Escape the Valley" style="width: 100%; height: 100%; object-fit: cover; display: block;">
+        <div style="width: 84px; height: 84px; border-radius: 8px; overflow: hidden; border: 1px solid #2a2118; background: #14110c; box-shadow: inset 0 0 30px rgba(0,0,0,0.5); flex-shrink: 0;">
+          <img src="/escape-the-valley/ev-logo.png" alt="Ledger Trail: Escape the Valley" width="84" height="84" loading="lazy" decoding="async" style="width: 100%; height: 100%; object-fit: cover; display: block; font-family: 'IBM Plex Mono', monospace; font-size: 10px; line-height: 1.2; color: #8f8470; padding: 6px;">
         </div>
         <div style="display: flex; flex-direction: column; gap: 5px;">
           <div style="display: flex; align-items: center; gap: 10px;">

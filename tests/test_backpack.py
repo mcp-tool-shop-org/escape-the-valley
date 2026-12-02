@@ -1804,26 +1804,21 @@ class TestSettleSetupDegrades:
 
     @requires_xrpl
     def test_settle_empty_secret_degrades_not_crash(self, monkeypatch):
-        """Live Wallet.from_seed on a missing sidecar seed is ValueError, not
-        an uncaught crash — queue remaining as pending, set last_settle_failed.
+        """Missing local secrets abort settle cleanly without claiming network failure
+        or queueing an unsignable pending settlement (F-b2b0003d).
         """
         state = _enabled_state()
         state.backpack.wallet_secret = ""
         state.supplies.set("food", 40)  # -10, would have submitted FOD
         mgr = BackpackManager()
         monkeypatch.setattr(mgr, "_get_client", lambda: _FakeClient())
-        # Intentionally do NOT mock from_seed: the real xrpl Wallet.from_seed
-        # raises ValueError('Invalid checksum') on an empty seed.
 
         res = mgr.settle(state, "Town")
         assert res.success is False
-        assert len(state.backpack.pending_settlements) == 1
-        pending = state.backpack.pending_settlements[0]
-        assert pending.status == "pending"
-        assert pending.deltas == {"food": -10}
-        assert state.backpack.last_settle_failed is True
+        assert "secret" in res.message.lower()
+        assert state.backpack.pending_settlements == []
+        assert state.backpack.last_settle_failed is False
         assert state.backpack.last_settled_supplies["food"] == 50
-        assert res.record is pending
 
     @requires_xrpl
     def test_settle_from_seed_boom_degrades(self, monkeypatch):

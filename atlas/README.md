@@ -1,18 +1,19 @@
 # escape-the-valley: how it works
 
-Mapped at 2026-12-02 from commit ab610b9 by Atlas 1.27.0.
+Mapped at 2026-12-02 from commit 8a4e9a6 by Atlas 1.27.0.
 
 ## What this is
 
-10 parts, mostly Python (71 files), shell (13), CSS (2), JavaScript (2), TypeScript (2) and HTML (1). Work enters through 8 doors; CI and Release each reach 4 parts, and CI is followed because a pull request goes through it. It publishes to npm and PyPI. It deploys a site to GitHub Pages. People run escape-the-valley and trail.
+10 parts, mostly Python (72 files), shell (13), CSS (2), JavaScript (2), TypeScript (2) and HTML (1). Work enters through 8 doors; CI and Release each reach 4 parts, and CI is followed because a pull request goes through it. It publishes to npm and PyPI. It deploys a site to GitHub Pages. People run escape-the-valley and trail.
 
-## What changed since 2026-12-02 (d660b8b)
+## What changed since 2026-12-02 (ab610b9)
 
-Nothing structural changed since 2026-12-02; 1 file changed content.
+- CI's push trigger now also names `agents/**`, `bin/**`, `package.json` and `scripts/**`.
+- 1 file added and 25 changed content, across 6 parts.
 
 ## What comes in
 
-1. **CI.** On a pull request; on a push touching 9 paths; on a `workflow_call` event; or by hand. Runs scripts/gen_third_party_notices.py and tests/; checks scripts/ and src/.
+1. **CI.** On a pull request; on a push touching 13 paths; on a `workflow_call` event; or by hand. Runs scripts/gen_third_party_notices.py and tests/; checks scripts/ and src/.
 2. **Release.** When a tag matching `v*` is pushed; or by hand. Runs scripts/gen_third_party_notices.py and tests/; checks scripts/ and src/.
 3. **Release Binaries.** When a release is published; when the workflow Release completes; or by hand. Runs scripts/check_glibc_floor.py, scripts/gen_third_party_notices.py and scripts/smoke_test_binary.py; builds src/escape_the_valley/__main__.py.
 4. **Deploy site to GitHub Pages.** On a push to main touching 2 paths; or by hand. Runs site/astro.config.mjs and site/src/.
@@ -57,11 +58,11 @@ CI writes nothing this map can see.
 
 ## What tends to change together
 
-- **src/escape_the_valley/tui_app.py** and **tests/test_tui_smoke.py** changed together in 13 of 17 commits, and the tests part imports the src part.
-- **src/escape_the_valley/engine.py** and **src/escape_the_valley/step_engine.py** changed together in 15 of 21 commits, inside the src part.
+- **src/escape_the_valley/tui_app.py** and **tests/test_tui_smoke.py** changed together in 13 of 18 commits, and the tests part imports the src part.
+- **src/escape_the_valley/engine.py** and **src/escape_the_valley/step_engine.py** changed together in 15 of 22 commits, inside the src part.
 - **src/escape_the_valley/backpack_ui.py** and **tests/test_backpack.py** changed together in 11 of 18 commits, and the tests part imports the src part.
-- **src/escape_the_valley/engine.py** and **tests/test_step_engine.py** changed together in 14 of 24 commits, and the tests part imports the src part.
-- **src/escape_the_valley/ui.py** and **tests/test_adapter.py** changed together in 7 of 13 commits, and the tests part imports the src part.
+- **src/escape_the_valley/engine.py** and **tests/test_step_engine.py** changed together in 14 of 25 commits, and the tests part imports the src part.
+- **tests/test_adapter.py** and **tests/test_tui_smoke.py** changed together in 8 of 15 commits, inside the tests part.
 
 8 files changed together with their own tests, as expected.
 
@@ -87,7 +88,7 @@ Every tracked place code writes here is edited by people too; see Hand-authored.
 
 ## Hand-authored
 
-People write .github/, docs/, the repository root and site/. The data in assets/ is written by no code this map names; 2 writes with paths built at run time may land here.
+People write .github/, docs/, the repository root and site/. The data in assets/ is written by no code this map names; 3 writes with paths built at run time may land here.
 
 - **src/escape_the_valley/data/event_skeletons.json** is written by scripts/yaml_to_json.py from inputs this repository does not keep, and by people.
 
@@ -100,7 +101,7 @@ Read those in order to follow one pull request end to end.
 ## What this map cannot see
 
 - 2 imports could not be resolved: `src/escape_the_valley/notices.py` imports a path built at run time; `tests/test_smoke_test_binary.py` imports a path built at run time.
-- 2 writes and 6 reads use paths built at run time and are not named here.
+- 3 writes and 7 reads use paths built at run time and are not named here.
 - 3 writes and 21 reads go to a path their caller passes, not to this repository.
 - 5 writes go to the directory the command is run in (.trail/) or a path their caller passes, not to this repository.
 - Statistics confidence is low: fewer than 25 source files reach 10 revisions in the window.

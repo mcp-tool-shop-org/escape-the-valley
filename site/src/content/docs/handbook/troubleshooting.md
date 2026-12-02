@@ -5,7 +5,7 @@ sidebar:
   order: 7
 ---
 
-Most problems fall into three buckets. **When anything looks wrong, run `trail self-check` first** -- it tells you whether Ollama is reachable, whether your save loads, and which model is installed, so you don't have to guess.
+Most problems fall into three buckets. **When anything looks wrong, run `trail self-check` first** -- it tells you whether Ollama is reachable, whether your save loads, which model is installed, and whether optional `[xrpl]` / `[voice]` extras are present, so you don't have to guess.
 
 ```bash
 trail self-check
@@ -27,30 +27,32 @@ The first narrated turn loads the model and can take 10-30 seconds -- see [What 
 
 ## 2. The ledger says "pending" or a settlement failed
 
-**Symptom:** a town checkpoint shows as pending, `trail ledger status` lists unsettled checkpoints, or the status line reports a failed settlement. With the audit/reconciliation proof, you may see an INCONCLUSIVE banner.
+**Symptom:** a town checkpoint shows as pending, `trail ledger status` lists unsettled checkpoints, or the status line reports a failed settlement. With `trail ledger proof`, you may see an `INCONCLUSIVE` verdict.
 
-**Cause:** the XRPL **Testnet** is a public test network and is sometimes flaky -- requests time out, faucets stall, or settlements don't confirm. The game treats this as recoverable: your supplies are correct locally, and the unsettled receipt is queued, not lost. **The ledger is optional and never blocks play.**
+**Cause:** usually the XRPL **Testnet** is temporarily slow or unreachable -- requests time out, faucets stall, or settlements don't confirm. Your supplies stay accurate locally, and the unsettled receipt is queued in `.trail/run.json`, not lost. **The ledger is optional and never blocks play.**
 
-**Fix:**
+**Fix (transient outage):**
 
 ```bash
 trail ledger reconcile
 ```
 
-This retries the failed settlements against the Testnet. Run it again when the network recovers -- the queued checkpoints settle without affecting your supply counts. `trail ledger status` shows what's still outstanding. (All ledger operations are Testnet-only and opt-in; see [XRPL Ledger](/escape-the-valley/handbook/xrpl-ledger/).)
+This retries the queued settlements against the Testnet once the network recovers. `trail ledger status` shows what's still outstanding.
+
+**When the XRPL Testnet has been reset:** the public XRPL Testnet is wiped periodically, which deletes every Testnet account. After a reset, `trail ledger reconcile` stops before sending anything and reports that the save's account is no longer on the Testnet (retrying will not recreate the old account), and `trail ledger proof` reports `INCONCLUSIVE` rather than `FAIL` so long as your save's own math agrees with itself. Your local run and supplies remain completely playable -- see [When the Testnet is reset](/escape-the-valley/handbook/xrpl-ledger/#when-the-testnet-is-reset).
 
 ## 3. A saved game won't resume
 
-**Symptom:** `trail tui --continue` reports no saved game, or the save "exists but could not be loaded."
+**Symptom:** `trail tui --continue` reports no saved game, or `trail self-check` says the save "exists but could not be loaded."
 
-**Cause:** the save file (`run.json`) was truncated or corrupted -- usually a crash or kill mid-write. To keep one bad write from costing you the file forever, the engine **backs the corrupt file up before refusing it**: it renames `run.json` to `run.json.corrupt-<timestamp>` so your next save can't clobber the evidence.
+**Cause:** `.trail/run.json` was truncated or corrupted (or came from an incompatible future `save_version`). To keep one bad write from costing you the file forever, the engine **quarantines a corrupt file before refusing it**, renaming `.trail/run.json` to `.trail/run.json.corrupt-<timestamp>` (and `.trail/secrets.json` to `.trail/secrets.json.corrupt-<timestamp>` if the local ledger key sidecar was damaged) so your next save can't overwrite the evidence.
 
 **Fix:**
 
-- **Check `trail self-check`** -- it reports whether a save was found and whether it loaded.
-- **Look for a backup:** in your save directory you'll find `run.json.corrupt-<timestamp>`. That is the file the engine quarantined. If you have tooling to repair JSON, the most recent backup is your best recovery candidate; otherwise it's a record of what was lost.
-- **Start fresh** if no backup is recoverable: `trail tui --seed <number>` begins a new run. Within one version, the same seed and the same choices play the same run. Reloading a save at a fork can change the run until #41 is fixed.
+- **Check `trail self-check`** -- it reports whether `.trail/run.json` (and `.trail/secrets.json` when the backpack is enabled) loaded cleanly.
+- **Inspect `.trail/`:** look in the `.trail/` directory inside the folder where you run `trail` for `run.json.corrupt-<timestamp>`. If you have tooling to repair a truncated JSON file, the most recent backup is your recovery candidate; otherwise it preserves a record of what was lost.
+- **Start fresh** if no backup is recoverable: `trail tui --seed <number>` begins a new run. Within one version, the same seed and the same choices play the same run, and reloading a save -- including at a route fork or mid-event -- picks up right where you left off.
 
 ## Still stuck?
 
-`trail self-check` is the single best first step for all three cases above -- it surfaces the GM, save, and model state in one place. Beyond that, the game is fully playable offline with `--gm-off` and with the ledger disabled (the default), so you can always fall back to the deterministic core game.
+`trail self-check` is the single best first step for all three cases above -- it surfaces the GM, save, secrets sidecar, optional extras, and model state in one place. Beyond that, the game is fully playable offline with `--gm-off` and with the ledger disabled (the default), so you can always fall back to the deterministic core game.
