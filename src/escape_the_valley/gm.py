@@ -99,6 +99,16 @@ BANNED_WORDS = {
 }
 
 
+def _normalize_ollama_host(host: str) -> str:
+    """Normalize an Ollama base URL (strip trailing '/', default 'http://')."""
+    cleaned = (host or "").strip().rstrip("/")
+    if not cleaned:
+        return "http://localhost:11434"
+    if "://" not in cleaned:
+        cleaned = f"http://{cleaned}"
+    return cleaned
+
+
 @dataclass
 class GMConfig:
     host: str = "http://localhost:11434"
@@ -113,9 +123,23 @@ class GMConfig:
     max_retries: int = 1
     enabled: bool = True
 
+    def __post_init__(self) -> None:
+        self.host = _normalize_ollama_host(self.host)
+
     @property
     def generate_url(self) -> str:
-        return f"{self.host}/api/generate"
+        return f"{_normalize_ollama_host(self.host)}/api/generate"
+
+
+def _normalize_choice_hints(choice: dict) -> None:
+    """Coerce optional risk_hint/cost_hint fields on a scene choice dict to str."""
+    for hint_key in ("risk_hint", "cost_hint"):
+        raw_hint = choice.get(hint_key)
+        if raw_hint is None or raw_hint == "":
+            choice[hint_key] = ""
+        else:
+            coerced = _as_prose(raw_hint)
+            choice[hint_key] = coerced if coerced is not None else ""
 
 
 @dataclass
@@ -154,13 +178,22 @@ class SceneResponse:
         # provided". Where that would NOT hold (a falsy-but-meaningful
         # value), an explicit `is None` check would be required instead;
         # no field here needs that.
+        raw_choices = data.get("choices") or []
+        choices: list[dict] = []
+        if isinstance(raw_choices, list):
+            for c in raw_choices:
+                if not isinstance(c, dict):
+                    continue
+                item = dict(c)
+                _normalize_choice_hints(item)
+                choices.append(item)
         return cls(
             scene_id=data.get("scene_id") or "",
             title=data.get("title") or "",
             narration=data.get("narration") or "",
             profile=data.get("profile") or "",
             uncanny_intensity=data.get("uncanny_intensity") or "none",
-            choices=data.get("choices") or [],
+            choices=choices,
             tags=data.get("tags") or [],
             gm_aside=data.get("gm_aside") or "",
             raw_json=data,
@@ -334,8 +367,9 @@ class GMClient:
             self._available = False
             return False
         try:
+            host = _normalize_ollama_host(self.config.host)
             resp = self._client.get(
-                f"{self.config.host}/api/tags",
+                f"{host}/api/tags",
                 timeout=self.config.probe_timeout,
             )
             if resp.status_code != 200:
@@ -1001,6 +1035,7 @@ def _validate_scene(data: dict) -> bool:
         if not label:
             return False
         choice["label"] = label
+        _normalize_choice_hints(choice)
     return True
 
 

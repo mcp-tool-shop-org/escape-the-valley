@@ -246,3 +246,27 @@ def minted_snapshot_of(bp: BackpackState) -> dict[str, int]:
             }
             return dict(bp.minted_initial)
     return {}
+
+
+def unsettled_supply_deltas(state) -> dict[str, int]:
+    """Compute supply deltas not yet settled OR queued in pending_settlements.
+
+    F-68705a7d: subtracting queued pending deltas from (current - last_settled)
+    prevents consecutive offline checkpoints from double-counting earlier
+    unsettled deltas.
+    """
+    bp = state.backpack
+    pending_totals: dict[str, int] = {}
+    for rec in bp.pending_settlements:
+        for key, val in rec.deltas.items():
+            if key in XRPL_RESOURCES:
+                pending_totals[key] = pending_totals.get(key, 0) + val
+
+    deltas: dict[str, int] = {}
+    for key in XRPL_RESOURCES:
+        current = state.supplies.get(key)
+        accounted = bp.last_settled_supplies.get(key, 0) + pending_totals.get(key, 0)
+        diff = current - accounted
+        if diff != 0:
+            deltas[key] = diff
+    return deltas

@@ -375,6 +375,9 @@ class VoiceBridge:
 
                 result = self._speak_with_timeout(event)
 
+                if self._stop.is_set():
+                    break
+
                 self._playing.set()
                 self._play_audio(result.audio_path)
                 self._playing.clear()
@@ -383,7 +386,8 @@ class VoiceBridge:
                 # trouble (missing player, broken engine). Surface it and flip
                 # voice off rather than logging into the void every turn.
                 self._playing.clear()
-                self._fail_runtime(f"voice playback failed: {exc}")
+                if not self._stop.is_set():
+                    self._fail_runtime(f"voice playback failed: {exc}")
                 break
 
     def _speak_with_timeout(self, event: NarrationEvent):
@@ -400,12 +404,15 @@ class VoiceBridge:
         (daemon, so it can't block process exit) rather than actually
         stopped.
         """
+        engine = self._engine
+        if engine is None:
+            raise RuntimeError("voice engine is stopped")
         result_box = []
         error_box: list[Exception] = []
 
         def _run() -> None:
             try:
-                result_box.append(self._engine.speak(
+                result_box.append(engine.speak(
                     event.voice_text,
                     voice=self.config.voice_id,
                     speed=self.config.speed,

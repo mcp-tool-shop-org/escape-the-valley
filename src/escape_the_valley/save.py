@@ -170,7 +170,7 @@ def _write_secrets_sidecar(save_dir: Path, state: RunState) -> None:
         # Nothing to persist for this run — drop any stale entry.
         store.pop(state.run_id, None)
 
-    secrets_path.write_text(json.dumps(store, indent=2), encoding="utf-8")
+    _atomic_write_text(secrets_path, json.dumps(store, indent=2))
     # Restrictive intent — local-only file (best-effort; no-op on Windows ACLs).
     try:
         secrets_path.chmod(0o600)
@@ -184,11 +184,11 @@ def _read_secrets_sidecar(save_dir: Path, run_id: str) -> dict:
     Returns an empty dict if the sidecar or entry is absent/unreadable.
     """
     secrets_path = save_dir / SECRETS_FILE
-    if not secrets_path.exists():
-        return {}
     try:
+        if not secrets_path.exists():
+            return {}
         store = json.loads(secrets_path.read_text(encoding="utf-8"))
-    except (json.JSONDecodeError, UnicodeDecodeError):
+    except (json.JSONDecodeError, UnicodeDecodeError, OSError):
         return {}
     if not isinstance(store, dict):
         return {}
@@ -268,7 +268,7 @@ def load_game_result(base_path: Path | None = None) -> LoadResult:
 
     try:
         state = _dict_to_state(data)
-    except (KeyError, TypeError, ValueError) as e:
+    except (KeyError, TypeError, ValueError, AttributeError) as e:
         log.warning("save could not be reconstructed (%s); backing up as corrupt", e)
         _backup_corrupt_save(save_path)
         return LoadResult(ok=False, reason="corrupt")
@@ -429,16 +429,16 @@ def _dict_to_state(data: dict) -> RunState:
             name=m["name"],
             health=m["health"],
             condition=Condition(m["condition"]),
-            traits=[Trait(t) for t in m["traits"]],
-            death_cause=m.get("death_cause", ""),
+            traits=[Trait(t) for t in (m["traits"] or [])],
+            death_cause=m.get("death_cause") or "",
         )
         for m in party_data["members"]
     ]
 
     wagon_data = data["wagon"]
     supplies_data = data["supplies"]
-    map_data = data.get("map_nodes", [])
-    journal_data = data.get("journal", [])
+    map_data = data.get("map_nodes") or []
+    journal_data = data.get("journal") or []
 
     # F-e86c2e71: destination_id is loaded with NO referential check against
     # map_data, on purpose -- considered and deliberately rejected, not an
@@ -469,7 +469,7 @@ def _dict_to_state(data: dict) -> RunState:
         day=data["day"],
         time_of_day=TimeOfDay(data.get("time_of_day", "morning")),
         location_id=data["location_id"],
-        destination_id=data.get("destination_id", ""),
+        destination_id=data.get("destination_id") or "",
         distance_remaining=data["distance_remaining"],
         total_distance=data.get("total_distance", 0),
         distance_traveled=data.get("distance_traveled", 0),
@@ -477,17 +477,17 @@ def _dict_to_state(data: dict) -> RunState:
         weirdness_level=data.get("weirdness_level", 2),
         uncanny_tokens=data.get("uncanny_tokens", 2),
         gm_profile=GMProfile(data.get("gm_profile", "fireside")),
-        twists=[TwistModifier(t) for t in data.get("twists", [])],
+        twists=[TwistModifier(t) for t in (data.get("twists") or [])],
         game_over=data.get("game_over", False),
         victory=data.get("victory", False),
-        cause_of_death=data.get("cause_of_death", ""),
+        cause_of_death=data.get("cause_of_death") or "",
         rng_counter=data.get("rng_counter", 0),
         # Legacy saves predate rng_state → None triggers counter-replay fallback
         # in the engine (no regression: those runs were already non-deterministic).
         # F-76bab66d: a parseable-but-malformed rng_state must not survive into
         # engine construction (SeededRNG.setstate would raise). Same fallback.
         rng_state=_coerce_rng_state(data.get("rng_state")),
-        recent_event_tags=data.get("recent_event_tags", []),
+        recent_event_tags=data.get("recent_event_tags") or [],
         party=PartyState(members=members, morale=party_data.get("morale", 70)),
         wagon=WagonState(
             condition=wagon_data["condition"],
@@ -501,12 +501,12 @@ def _dict_to_state(data: dict) -> RunState:
                 day=e["day"],
                 location=e["location"],
                 event_id=e["event_id"],
-                scene_title=e.get("scene_title", ""),
-                narration=e.get("narration", ""),
-                choice_made=e.get("choice_made", ""),
-                outcome=e.get("outcome", ""),
-                deltas=e.get("deltas", {}),
-                tags=e.get("tags", []),
+                scene_title=e.get("scene_title") or "",
+                narration=e.get("narration") or "",
+                choice_made=e.get("choice_made") or "",
+                outcome=e.get("outcome") or "",
+                deltas=e.get("deltas") or {},
+                tags=e.get("tags") or [],
             )
             for e in journal_data
         ],
@@ -519,8 +519,8 @@ def _dict_to_state(data: dict) -> RunState:
                 water_available=n.get("water_available", True),
                 temperature=n.get("temperature", 15),
                 is_town=n.get("is_town", False),
-                connections=n.get("connections", []),
-                distance_to=n.get("distance_to", {}),
+                connections=n.get("connections") or [],
+                distance_to=n.get("distance_to") or {},
                 cache_supplies=n.get("cache_supplies"),
             )
             for n in map_data
@@ -531,22 +531,22 @@ def _dict_to_state(data: dict) -> RunState:
                 kind=mc["kind"],
                 title=mc["title"],
                 text=mc["text"],
-                tags=mc.get("tags", []),
+                tags=mc.get("tags") or [],
                 day_created=mc.get("day_created", 1),
                 day_last_seen=mc.get("day_last_seen", 1),
-                entities=mc.get("entities", []),
+                entities=mc.get("entities") or [],
                 salience=mc.get("salience", 0.5),
                 cooldown_until=mc.get("cooldown_until", 0),
                 source=mc.get("source", "engine"),
             )
-            for mc in data.get("memory_cards", [])
+            for mc in (data.get("memory_cards") or [])
         ],
-        resource_crises_seen=data.get("resource_crises_seen", []),
-        doctrine=data.get("doctrine", ""),
-        taboo=data.get("taboo", ""),
+        resource_crises_seen=data.get("resource_crises_seen") or [],
+        doctrine=data.get("doctrine") or "",
+        taboo=data.get("taboo") or "",
         rationing_steps=data.get("rationing_steps", 0),
         escape_valve_cooldown=data.get("escape_valve_cooldown", 0),
-        last_action=data.get("last_action", ""),
+        last_action=data.get("last_action") or "",
         maintained_turns_remaining=data.get(
             "maintained_turns_remaining", 0,
         ),
@@ -555,7 +555,7 @@ def _dict_to_state(data: dict) -> RunState:
         # spoilage roll on the very next qualifying day, not a regression.
         last_spoilage_day=data.get("last_spoilage_day", 0),
         backpack=_load_backpack(data.get("backpack", {})),
-        callout_level=data.get("callout_level", "verbose"),
+        callout_level=data.get("callout_level") or "verbose",
     )
 
 
@@ -615,7 +615,7 @@ def _backpack_to_dict(bp: BackpackState) -> dict:
     they are persisted to a local, gitignored sidecar (.trail/secrets.json)
     by save_game(), never to run.json (ledger-001 / ENG-A-04).
     """
-    return {
+    data = {
         "enabled": bp.enabled,
         "wallet_address": bp.wallet_address,
         "issuer_address": bp.issuer_address,
@@ -681,78 +681,85 @@ def _backpack_to_dict(bp: BackpackState) -> dict:
         "nudge_shown": bp.nudge_shown,
         "nudge_dismissed": bp.nudge_dismissed,
     }
+    # Preserve byte-for-byte state hash on default/healthy runs (only emit when True).
+    if bp.last_settle_failed:
+        data["last_settle_failed"] = True
+    return data
 
 
 def _load_backpack(data: dict) -> BackpackState:
     """Load BackpackState with full backward compat."""
     if not data:
         return BackpackState()
+    if not isinstance(data, dict):
+        raise TypeError(f"backpack must be a dict, got {type(data).__name__}")
 
     return BackpackState(
         enabled=data.get("enabled", False),
-        wallet_address=data.get("wallet_address", ""),
-        wallet_secret=data.get("wallet_secret", ""),
-        issuer_address=data.get("issuer_address", ""),
-        issuer_secret=data.get("issuer_secret", ""),
+        wallet_address=data.get("wallet_address") or "",
+        wallet_secret=data.get("wallet_secret") or "",
+        issuer_address=data.get("issuer_address") or "",
+        issuer_secret=data.get("issuer_secret") or "",
         trust_lines_ready=data.get("trust_lines_ready", False),
-        last_settled_supplies=data.get("last_settled_supplies", {}),
+        last_settled_supplies=data.get("last_settled_supplies") or {},
         last_settlement_day=data.get("last_settlement_day", 0),
         settlements=[
             SettlementRecord(
                 day=s.get("day", 0),
-                location=s.get("location", ""),
-                deltas=s.get("deltas", {}),
-                txids=s.get("txids", []),
+                location=s.get("location") or "",
+                deltas=s.get("deltas") or {},
+                txids=s.get("txids") or [],
                 status=s.get("status", "pending"),
-                memo=s.get("memo", ""),
-                timestamp=s.get("timestamp", ""),
+                memo=s.get("memo") or "",
+                timestamp=s.get("timestamp") or "",
             )
-            for s in data.get("settlements", [])
+            for s in (data.get("settlements") or [])
         ],
         pending_settlements=[
             SettlementRecord(
                 day=s.get("day", 0),
-                location=s.get("location", ""),
-                deltas=s.get("deltas", {}),
-                txids=s.get("txids", []),
+                location=s.get("location") or "",
+                deltas=s.get("deltas") or {},
+                txids=s.get("txids") or [],
                 status=s.get("status", "pending"),
-                memo=s.get("memo", ""),
-                timestamp=s.get("timestamp", ""),
+                memo=s.get("memo") or "",
+                timestamp=s.get("timestamp") or "",
             )
-            for s in data.get("pending_settlements", [])
+            for s in (data.get("pending_settlements") or [])
         ],
         parcels=[
             ParcelRecord(
-                parcel_id=p.get("parcel_id", ""),
-                sender=p.get("sender", ""),
-                contents=p.get("contents", {}),
-                txid=p.get("txid", ""),
+                parcel_id=p.get("parcel_id") or "",
+                sender=p.get("sender") or "",
+                contents=p.get("contents") or {},
+                txid=p.get("txid") or "",
                 accepted=p.get("accepted", False),
                 day_received=p.get("day_received", 0),
             )
-            for p in data.get("parcels", [])
+            for p in (data.get("parcels") or [])
         ],
         sent_parcels=[
             SentParcelRecord(
-                recipient=sp.get("recipient", ""),
-                supply=sp.get("supply", ""),
+                recipient=sp.get("recipient") or "",
+                supply=sp.get("supply") or "",
                 amount=sp.get("amount", 0),
-                txid=sp.get("txid", ""),
+                txid=sp.get("txid") or "",
                 day_sent=sp.get("day_sent", 0),
-                memo=sp.get("memo", ""),
+                memo=sp.get("memo") or "",
             )
-            for sp in data.get("sent_parcels", [])
+            for sp in (data.get("sent_parcels") or [])
         ],
         permits=[
             PermitRecord(
-                permit_id=p.get("permit_id", ""),
-                txid=p.get("txid", ""),
+                permit_id=p.get("permit_id") or "",
+                txid=p.get("txid") or "",
                 used=p.get("used", False),
                 day_earned=p.get("day_earned", 0),
                 day_used=p.get("day_used", 0),
             )
-            for p in data.get("permits", [])
+            for p in (data.get("permits") or [])
         ],
         nudge_shown=data.get("nudge_shown", False),
         nudge_dismissed=data.get("nudge_dismissed", False),
+        last_settle_failed=bool(data.get("last_settle_failed", False)),
     )

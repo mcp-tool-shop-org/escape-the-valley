@@ -108,6 +108,11 @@ class ReconcileReport:
     onchain_memo_ok: bool | None = None
 
 
+def _memo_matches_prefix(memo: str, prefix: str) -> bool:
+    """True when memo equals the run/day header or continues with a '|' field."""
+    return memo == prefix or memo.startswith(f"{prefix}|")
+
+
 def reconcile(
     *,
     run_id: str,
@@ -188,7 +193,7 @@ def reconcile(
     memo_local_ok = True
     for rec in settlements:
         prefix = f"TRAIL|RUN:{run_id}|DAY:{rec.day}"
-        if not (rec.memo or "").startswith(prefix):
+        if not _memo_matches_prefix(rec.memo or "", prefix):
             memo_local_ok = False
             notes.append(
                 f"settlement day {rec.day}: stored memo {rec.memo!r} "
@@ -229,7 +234,7 @@ def reconcile(
                         f"settlement day {rec.day}: no on-chain memo for txid "
                         f"{txid!r} (external integrity)"
                     )
-                elif not actual.startswith(prefix):
+                elif not _memo_matches_prefix(actual, prefix):
                     onchain_memo_ok = False
                     notes.append(
                         f"settlement day {rec.day}: on-chain memo {actual!r} "

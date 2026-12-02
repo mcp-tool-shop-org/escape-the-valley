@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 
+from .backpack_models import unsettled_supply_deltas
 from .events import (
     EventOutcome,
     apply_outcome,
@@ -53,7 +54,7 @@ from .physics import (
     update_morale,
 )
 from .save import save_game
-from .step_engine import compute_ending
+from .step_engine import _outcome_brief_with_scene_callbacks, compute_ending
 from .ui import (
     console,
     resolve_action_choice,
@@ -110,56 +111,67 @@ class GameEngine:
         self.event_library = build_event_library()
         self.gm = GMClient(gm_config)
 
+    def close(self) -> None:
+        """Release engine resources (e.g. GM HTTP client)."""
+        gm = getattr(self, "gm", None)
+        close_fn = getattr(gm, "close", None)
+        if callable(close_fn):
+            try:
+                close_fn()
+            except Exception:
+                pass
+
     def run(self) -> None:
         """Main game loop."""
-        show_status(self.state)
+        try:
+            show_status(self.state)
 
-        while not self.state.game_over:
-            action = self._prompt_camp_action()
+            while not self.state.game_over:
+                action = self._prompt_camp_action()
 
-            if action == "1":
-                self._do_travel()
-            elif action == "2":
-                self._do_rest()
-            elif action == "3":
-                self._do_hunt()
-            elif action == "4":
-                self._do_repair()
-            elif action == "5":
-                show_status(self.state)
-            elif action == "6":
-                self._do_change_pace()
-            elif action == "7":
-                show_journal(self.state.journal)
-            elif action == "8":
-                self._do_abandon_cargo()
-            elif action == "9":
-                self._do_desperate_repair()
-            elif action == "0":
-                self._do_hard_ration()
-            elif action == "Q":
+                if action == "1":
+                    self._do_travel()
+                elif action == "2":
+                    self._do_rest()
+                elif action == "3":
+                    self._do_hunt()
+                elif action == "4":
+                    self._do_repair()
+                elif action == "5":
+                    show_status(self.state)
+                elif action == "6":
+                    self._do_change_pace()
+                elif action == "7":
+                    show_journal(self.state.journal)
+                elif action == "8":
+                    self._do_abandon_cargo()
+                elif action == "9":
+                    self._do_desperate_repair()
+                elif action == "0":
+                    self._do_hard_ration()
+                elif action == "Q":
+                    self._save()
+                    show_message("Game saved.", "bold green")
+                    return
+
+                self._check_game_over()
+
+                # Autosave after each action
                 self._save()
-                show_message("Game saved.", "bold green")
-                return
 
-            self._check_game_over()
-
-            # Autosave after each action
+            if self.state.ending is not None:
+                style = "bold green" if self.state.victory else "bold red"
+                show_message(
+                    f"{self.state.ending.tier}: {self.state.ending.headline}",
+                    style,
+                )
+            show_game_over(self.state)
             self._save()
-
-        if self.state.ending is not None:
-            style = "bold green" if self.state.victory else "bold red"
-            show_message(
-                f"{self.state.ending.tier}: {self.state.ending.headline}",
-                style,
-            )
-        show_game_over(self.state)
-        self._save()
+        finally:
+            self.close()
 
     def _do_travel(self) -> None:
         """Process a travel action — move, consume, events, advance time."""
-        self.state.last_action = "TRAVEL"
-
         # Check for route choice at branching nodes. False means the fork
         # has no legitimate route to advance along this action
         # (F-dd6869ca/F-0877c51a: every raw connection is dangling, a
@@ -171,6 +183,8 @@ class GameEngine:
         # happen against a fabricated destination.
         if not self._check_route_choice():
             return
+
+        self.state.last_action = "TRAVEL"
 
         if self.state.maintained_turns_remaining > 0:
             self.state.maintained_turns_remaining -= 1
@@ -197,6 +211,15 @@ class GameEngine:
         # Check for arrival
         if self.state.distance_remaining <= 0:
             self._arrive_at_next_node()
+            if (
+                self.state.map_nodes
+                and self.state.location_id == self.state.map_nodes[-1].node_id
+                and self.state.distance_remaining <= 0
+            ):
+                check_resource_crises(self.state)
+                update_morale(self.state)
+                show_status(self.state)
+                return
         else:
             rem = self.state.distance_remaining
             unit = "mile" if rem == 1 else "miles"
@@ -306,15 +329,16 @@ class GameEngine:
                 show_message(f"  {eff['member']} has recovered.", "green")
         self._emit_unreported_deaths(alive_before)
 
+        check_resource_crises(self.state)
         update_morale(self.state)
         show_status(self.state)
 
     def _do_hunt(self) -> None:
         """Process a hunt action."""
-        self.state.last_action = "HUNT"
         if self.state.supplies.ammo <= 0:
             show_message("No ammunition for hunting.", "red")
             return
+        self.state.last_action = "HUNT"
 
         alive_before = {id(m) for m in self.state.party.members if m.is_alive()}
         result = dict(attempt_hunt(self.state, self.rng))
@@ -334,6 +358,7 @@ class GameEngine:
         half_consumption = halve_consumption(compute_daily_consumption(self.state))
         self.state.supplies.apply_delta(half_consumption)
 
+        check_resource_crises(self.state)
         update_morale(self.state)
         show_status(self.state)
 
@@ -374,6 +399,7 @@ class GameEngine:
         # physics.halve_consumption)
         half_consumption = halve_consumption(compute_daily_consumption(self.state))
         self.state.supplies.apply_delta(half_consumption)
+        check_resource_crises(self.state)
 
         show_status(self.state)
 
@@ -428,16 +454,17 @@ class GameEngine:
             console.print(f"  [dim]Choose: {', '.join(valid_keys)}[/dim]")
 
     def _do_abandon_cargo(self) -> None:
-        self.state.last_action = "ABANDON_CARGO"
         if not can_abandon_cargo(self.state):
             show_message(
                 "Wagon is not damaged enough to justify abandoning cargo.",
                 "dim",
             )
             return
+        self.state.last_action = "ABANDON_CARGO"
 
         self.state.escape_valve_cooldown = 3
         result = abandon_cargo(self.state)
+        check_resource_crises(self.state)
         dropped_items = [
             f"-{abs(v)} {k}" for k, v in result.items() if v < 0
         ]
@@ -455,7 +482,6 @@ class GameEngine:
         )
 
     def _do_desperate_repair(self) -> None:
-        self.state.last_action = "DESPERATE_REPAIR"
         if not can_desperate_repair(self.state):
             show_message(
                 "Desperate repair requires a badly damaged wagon "
@@ -463,10 +489,12 @@ class GameEngine:
                 "dim",
             )
             return
+        self.state.last_action = "DESPERATE_REPAIR"
 
         alive_before = {id(m) for m in self.state.party.members if m.is_alive()}
         self.state.escape_valve_cooldown = 3
         result = desperate_repair(self.state, self.rng)
+        check_resource_crises(self.state)
         if result.get("success"):
             show_message(
                 f"Desperate repair succeeded! "
@@ -504,10 +532,10 @@ class GameEngine:
         return "Cannot ration further right now."
 
     def _do_hard_ration(self) -> None:
-        self.state.last_action = "HARD_RATION"
         if not can_hard_ration(self.state):
             show_message(self._hard_ration_refusal_line(), "dim")
             return
+        self.state.last_action = "HARD_RATION"
 
         alive_before = {id(m) for m in self.state.party.members if m.is_alive()}
         self.state.escape_valve_cooldown = 3
@@ -605,6 +633,7 @@ class GameEngine:
         result = check_game_over(self.state)
         if not result:
             return
+        check_resource_crises(self.state)
         if result == "VICTORY":
             self.state.victory = True
             self.state.game_over = True
@@ -645,17 +674,13 @@ class GameEngine:
         """Record the current unsettled delta as a pending SettlementRecord."""
         from datetime import UTC, datetime
 
-        from .backpack_models import XRPL_RESOURCES, SettlementRecord
+        from .backpack_models import SettlementRecord
 
         bp = self.state.backpack
-        deltas: dict[str, int] = {}
-        for key in XRPL_RESOURCES:
-            diff = self.state.supplies.get(key) - bp.last_settled_supplies.get(key, 0)
-            if diff != 0:
-                deltas[key] = diff
-        if not deltas:
-            return
         if any(r.day == self.state.day for r in bp.pending_settlements):
+            return
+        deltas = unsettled_supply_deltas(self.state)
+        if not deltas:
             return
         bp.pending_settlements.append(SettlementRecord(
             day=self.state.day,
@@ -703,6 +728,7 @@ class GameEngine:
 
         # Try GM narration first
         scene = None
+        brief = None
         if self.gm.config.enabled:
             weather_str = weather.value if weather else "unknown"
             # gm-A-101: pass the GM brief so the D2 weirdness gate
@@ -726,9 +752,9 @@ class GameEngine:
             choices = [
                 {
                     "id": letter,
-                    "label": c.get("label", "?"),
-                    "risk_hint": c.get("risk_hint", ""),
-                    "cost_hint": c.get("cost_hint", ""),
+                    "label": str(c.get("label") or "?"),
+                    "risk_hint": str(c.get("risk_hint") or ""),
+                    "cost_hint": str(c.get("cost_hint") or ""),
                 }
                 for letter, c in zip(letters, scene.choices, strict=False)
             ]
@@ -812,7 +838,7 @@ class GameEngine:
             }
             # gm-A-101: rebuild the brief against post-outcome state so the
             # D2 weirdness gate is enforced on the outcome prompt too.
-            outcome_brief = build_gm_brief(self.state)
+            outcome_brief = _outcome_brief_with_scene_callbacks(self.state, brief)
             gm_outcome = self.gm.generate_outcome(
                 self.state,
                 event,

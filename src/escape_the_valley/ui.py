@@ -7,6 +7,7 @@ import sys
 
 from rich import box
 from rich.console import Console, Group
+from rich.markup import escape
 from rich.panel import Panel
 from rich.table import Table
 from rich.text import Text
@@ -136,8 +137,8 @@ def show_status(state: RunState) -> None:
 
     header.add_row(
         f"Day {state.day}  |  {state.time_of_day.value.title()}",
-        f"Location: {location_name}",
-        f"Biome: {biome}",
+        f"Location: {escape(location_name)}",
+        f"Biome: {escape(biome)}",
     )
     header.add_row(
         f"Pace: {state.wagon.pace.value}",
@@ -173,8 +174,9 @@ def show_status(state: RunState) -> None:
         else:
             health_cell = "[dim]dead[/]"
 
+        safe_name = escape(member.name)
         party_table.add_row(
-            member.name if member.is_alive() else f"[dim strikethrough]{member.name}[/]",
+            safe_name if member.is_alive() else f"[dim strikethrough]{safe_name}[/]",
             health_cell,
             f"[{cond_style}]{member.condition.value}[/]" if member.is_alive() else "",
             ", ".join(t.value for t in member.traits) if member.is_alive() else "",
@@ -250,37 +252,39 @@ def show_event_scene(title: str, narration: str, choices: list[dict]) -> str:
     """Display an event scene and get player choice."""
     console.print()
     console.print(Panel(
-        narration,
-        title=f"[bold yellow]{title}[/bold yellow]",
+        Text(narration or ""),
+        title=f"[bold yellow]{escape(title or '')}[/bold yellow]",
         border_style="yellow",
         box=box.DOUBLE,
     ))
 
     for i, choice in enumerate(choices):
-        choice_id = choice.get("id", chr(65 + i))
-        label = choice.get("label", f"Option {choice_id}")
-        risk = choice.get("risk_hint", "").rstrip(".")
-        cost = choice.get("cost_hint", "").rstrip(".")
+        choice_id = str(choice.get("id") or chr(65 + i))
+        label = str(choice.get("label") or f"Option {choice_id}")
+        risk = str(choice.get("risk_hint") or "").rstrip(".")
+        cost = str(choice.get("cost_hint") or "").rstrip(".")
 
         hint = ""
         if risk or cost:
             parts = []
             if risk:
-                parts.append(risk)
+                parts.append(escape(risk))
             if cost:
-                parts.append(cost)
+                parts.append(escape(cost))
             hint = f" [dim]({'; '.join(parts)})[/dim]"
 
-        console.print(f"  [bold]{choice_id}[/bold]. {label}{hint}")
+        console.print(f"  [bold]{escape(choice_id)}[/bold]. {escape(label)}{hint}")
 
     console.print()
 
-    valid_ids = [c.get("id", chr(65 + i)) for i, c in enumerate(choices)]
+    valid_ids = [str(c.get("id") or chr(65 + i)) for i, c in enumerate(choices)]
     while True:
         answer = console.input("[bold]Your choice: [/bold]").strip().upper()
         if answer in valid_ids:
             return answer
-        console.print(f"  [dim]Choose one of: {', '.join(valid_ids)}[/dim]")
+        console.print(
+            f"  [dim]Choose one of: {', '.join(escape(vid) for vid in valid_ids)}[/dim]"
+        )
 
 
 def _is_numeric_delta(val: object) -> bool:
@@ -311,9 +315,9 @@ def _delta_magnitude(deltas: dict) -> float:
 
 def show_outcome(title: str, narration: str, callout: str, deltas: dict) -> None:
     """Display the outcome of a choice."""
-    text = narration
+    text = escape(narration or "")
     if callout and callout != narration:
-        text += f"\n\n[bold]{callout}[/bold]"
+        text += f"\n\n[bold]{escape(callout)}[/bold]"
 
     if deltas:
         delta_parts = []
@@ -323,14 +327,20 @@ def show_outcome(title: str, narration: str, callout: str, deltas: dict) -> None
             # (cli-tui-008).
             if not _is_numeric_delta(val):
                 continue
+            safe_key = escape(str(key))
             if val > 0:
-                delta_parts.append(f"[green]+{val} {key}[/green]")
+                delta_parts.append(f"[green]+{val} {safe_key}[/green]")
             elif val < 0:
-                delta_parts.append(f"[red]{val} {key}[/red]")
+                delta_parts.append(f"[red]{val} {safe_key}[/red]")
         if delta_parts:
             text += f"\n\n{' | '.join(delta_parts)}"
 
-    console.print(Panel(text, title=f"[bold]{title}[/bold]", border_style="dim", box=box.ROUNDED))
+    console.print(Panel(
+        text,
+        title=f"[bold]{escape(title or '')}[/bold]",
+        border_style="dim",
+        box=box.ROUNDED,
+    ))
 
 
 # ── Camp action resolution (#23) ──────────────────────────────────────
@@ -469,14 +479,16 @@ def show_journal(entries: list[JournalEntry], limit: int = 10) -> None:
 
     recent = entries[-limit:]
     for entry in recent:
-        console.print(f"\n  [bold]Day {entry.day}[/bold] — {entry.location}")
-        console.print(f"  [yellow]{entry.scene_title}[/yellow]")
+        console.print(f"\n  [bold]Day {entry.day}[/bold] — {escape(entry.location)}")
+        console.print(f"  [yellow]{escape(entry.scene_title)}[/yellow]")
         if entry.narration:
-            console.print(f"  {entry.narration[:200]}{'...' if len(entry.narration) > 200 else ''}")
+            snip = entry.narration[:200] + ("..." if len(entry.narration) > 200 else "")
+            console.print(f"  {escape(snip)}")
         if entry.choice_made:
-            console.print(f"  [dim]Choice: {entry.choice_made}[/dim]")
+            console.print(f"  [dim]Choice: {escape(entry.choice_made)}[/dim]")
         if entry.outcome:
-            console.print(f"  {entry.outcome[:200]}{'...' if len(entry.outcome) > 200 else ''}")
+            snip = entry.outcome[:200] + ("..." if len(entry.outcome) > 200 else "")
+            console.print(f"  {escape(snip)}")
     console.print()
 
 
@@ -528,7 +540,7 @@ def show_game_over(state: RunState) -> None:
         if best.scene_title:
             summary += f"\n\nMost notable event: {best.scene_title}"
 
-    console.print(Panel(summary, title=title_text, border_style="bold", box=box.DOUBLE))
+    console.print(Panel(Text(summary), title=title_text, border_style="bold", box=box.DOUBLE))
 
 
 def show_route_choice(connections: list[tuple[str, str, int]]) -> str:
@@ -545,7 +557,7 @@ def show_route_choice(connections: list[tuple[str, str, int]]) -> str:
         letter = chr(65 + i)  # A, B, C, ...
         letters.append(letter)
         by_key[letter] = node_id
-        console.print(f"  [bold]{letter}[/bold]. {name} ({dist} miles)")
+        console.print(f"  [bold]{letter}[/bold]. {escape(name)} ({dist} miles)")
 
     while True:
         answer = console.input("\n[bold]Which way? [/bold]").strip().upper()
@@ -557,9 +569,9 @@ def show_route_choice(connections: list[tuple[str, str, int]]) -> str:
 def show_message(msg: str, style: str = "") -> None:
     """Show a simple message."""
     if style:
-        console.print(f"  [{style}]{msg}[/{style}]")
+        console.print(f"  [{style}]{escape(msg)}[/{style}]")
     else:
-        console.print(f"  {msg}")
+        console.print(f"  {escape(msg)}")
 
 
 def _bar(value: int, width: int = 20) -> str:

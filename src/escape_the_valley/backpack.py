@@ -31,6 +31,7 @@ from .backpack_models import (
     SettlementRecord,
     minted_snapshot_of,
     stamp_minted_snapshot,
+    unsettled_supply_deltas,
 )
 
 if TYPE_CHECKING:
@@ -187,6 +188,21 @@ def _shorten_address(addr: str) -> str:
 def _hex_decode(hex_str: str) -> str:
     """Decode a hex string from XRPL memo fields."""
     return bytes.fromhex(hex_str).decode("utf-8")
+
+
+def _extract_first_memo_data(tx: dict) -> str | None:
+    """Safely extract Memos[0].Memo.MemoData as str from an XRPL tx dict."""
+    memos = tx.get("Memos")
+    if not isinstance(memos, list) or not memos:
+        return None
+    first = memos[0]
+    if not isinstance(first, dict):
+        return None
+    memo_obj = first.get("Memo")
+    if not isinstance(memo_obj, dict):
+        return None
+    memo_data = memo_obj.get("MemoData")
+    return memo_data if isinstance(memo_data, str) else None
 
 
 def _build_parcel_memo(run_id: str, day: int, supply: str, amount: int) -> list:
@@ -681,14 +697,8 @@ class BackpackManager:
         # Retry any pending settlements first
         self._retry_pending(state)
 
-        # Compute deltas since last settlement
-        deltas: dict[str, int] = {}
-        for key in XRPL_RESOURCES:
-            current = state.supplies.get(key)
-            previous = bp.last_settled_supplies.get(key, 0)
-            diff = current - previous
-            if diff != 0:
-                deltas[key] = diff
+        # Compute deltas since last settlement (excluding already-queued pending deltas)
+        deltas = unsettled_supply_deltas(state)
 
         if not deltas:
             return SettlementResult(
@@ -1253,9 +1263,20 @@ class BackpackManager:
                 pages += 1
                 result = _ledger_result(resp, bp.wallet_address)
 
-                for tx_entry in result.get("transactions", []):
-                    tx = tx_entry.get("tx", tx_entry.get("tx_json", {}))
-                    meta = tx_entry.get("meta", {})
+                transactions = result.get("transactions")
+                if not isinstance(transactions, list):
+                    transactions = []
+                for tx_entry in transactions:
+                    if not isinstance(tx_entry, dict):
+                        continue
+                    tx = tx_entry.get("tx")
+                    if not isinstance(tx, dict):
+                        tx = tx_entry.get("tx_json")
+                    if not isinstance(tx, dict):
+                        continue
+                    meta = tx_entry.get("meta")
+                    if not isinstance(meta, dict):
+                        meta = {}
 
                     # Only incoming XRP payments
                     if tx.get("TransactionType") != "Payment":
@@ -1264,7 +1285,7 @@ class BackpackManager:
                         continue
 
                     sender = tx.get("Account", "")
-                    if not sender or sender == bp.wallet_address:
+                    if not isinstance(sender, str) or not sender or sender == bp.wallet_address:
                         continue
 
                     # tx-hash location varies by AccountTx api_version
@@ -1273,16 +1294,17 @@ class BackpackManager:
                     # inside `tx`. Read the wrapper first, fall back to the
                     # inner object.
                     tx_hash = tx_entry.get("hash") or tx.get("hash", "")
-                    if not tx_hash or tx_hash in known_txids:
+                    if not isinstance(tx_hash, str) or not tx_hash or tx_hash in known_txids:
                         continue
 
                     # Check for PARCEL memo
-                    memos = tx.get("Memos", [])
-                    if not memos:
+                    memo_data = _extract_first_memo_data(tx)
+                    if not memo_data:
                         continue
-
-                    memo_data = memos[0].get("Memo", {}).get("MemoData", "")
-                    parsed = _decode_parcel_memo(memo_data)
+                    try:
+                        parsed = _decode_parcel_memo(memo_data)
+                    except (TypeError, ValueError, UnicodeDecodeError):
+                        continue
                     if parsed is None:
                         continue
 
@@ -1352,7 +1374,7 @@ class BackpackManager:
         from any caller (the TUI path does not guard) cannot double the supplies
         and break conservation. Mirrors refuse_parcel's `accepted` guard.
         """
-        if parcel.accepted:
+        if parcel.accepted or parcel.parcel_id.startswith("refused:"):
             return False
 
         for key, amount in parcel.contents.items():
@@ -1367,7 +1389,7 @@ class BackpackManager:
 
     def refuse_parcel(self, parcel: ParcelRecord) -> bool:
         """Refuse a parcel. Marks it refused without applying supplies."""
-        if parcel.accepted:
+        if parcel.accepted or parcel.parcel_id.startswith("refused:"):
             return False
         parcel.accepted = False
         parcel.parcel_id = f"refused:{parcel.parcel_id}"
@@ -1416,19 +1438,27 @@ class BackpackManager:
                     ))
                     pages += 1
                     result = _ledger_result(resp, account)
-                    seen += len(result.get("transactions", []))
-                    for tx_entry in result.get("transactions", []):
-                        tx = tx_entry.get("tx", tx_entry.get("tx_json", {}))
+                    transactions = result.get("transactions")
+                    if not isinstance(transactions, list):
+                        transactions = []
+                    seen += len(transactions)
+                    for tx_entry in transactions:
+                        if not isinstance(tx_entry, dict):
+                            continue
+                        tx = tx_entry.get("tx")
+                        if not isinstance(tx, dict):
+                            tx = tx_entry.get("tx_json")
+                        if not isinstance(tx, dict):
+                            continue
                         tx_hash = tx_entry.get("hash") or tx.get("hash", "")
-                        if not tx_hash or tx_hash in memos:
+                        if not isinstance(tx_hash, str) or not tx_hash or tx_hash in memos:
                             continue
-                        tx_memos = tx.get("Memos", [])
-                        if not tx_memos:
+                        memo_data = _extract_first_memo_data(tx)
+                        if memo_data is None:
                             continue
-                        memo_data = tx_memos[0].get("Memo", {}).get("MemoData", "")
                         try:
                             decoded = _hex_decode(memo_data)
-                        except (ValueError, UnicodeDecodeError):
+                        except (TypeError, ValueError, UnicodeDecodeError):
                             continue
                         memos[tx_hash] = decoded
                     # No marker → this account is fully paged.
