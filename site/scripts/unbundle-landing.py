@@ -264,6 +264,8 @@ doc = f"""<!DOCTYPE html>
 <meta property="og:image" content="{SITE_ORIGIN}{logo_path}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="{SITE_ORIGIN}{logo_path}">
+<link rel="icon" type="image/svg+xml" href="{BASE}/favicon.svg">
+<link rel="apple-touch-icon" href="{logo_path}">
 {style_blocks}
 {A11Y_CSS}
 </head>

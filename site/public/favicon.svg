@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Escape the Valley">
+  <rect x="2" y="2" width="60" height="60" rx="12" fill="#0b0a09" stroke="#d97706" stroke-width="3"/>
+  <rect x="7" y="7" width="50" height="50" rx="8" fill="none" stroke="#2a2118" stroke-width="1.5"/>
+  <path d="M15 19h16v5H20.5v6.5h9v4.8h-9V42H31v5H15V19z" fill="#f4ead4"/>
+  <path d="M33.5 19h5.8l5.2 19.2L49.7 19h5.8L47.3 47h-5.6L33.5 19z" fill="#f59e0b"/>
+</svg>

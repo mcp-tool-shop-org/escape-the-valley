@@ -35,7 +35,7 @@ Fireside is the default profile. It tells the story like someone recounting thei
 
 **Tone:** Uncanny and liminal, but grounded in consequences.
 
-The Lantern-Bearer narrates the same events but frames them through a stranger lens. The valley feels alive. Coincidences feel deliberate. Once the uncanny is unlocked (weirdness >= 2, see below), it leans into it harder than Fireside — but a Lantern-Bearer run at weirdness 0-1 is still plain grounded survival. The profile sets the voice; the weirdness gate decides whether the uncanny is on the table at all. Still grounded either way — no magic, no supernatural mechanics — but the tone is distinctly eerie when the gate is open.
+The Lantern-Bearer narrates the same events but frames them through a stranger lens. The valley feels alive. Coincidences feel deliberate. Once the uncanny is unlocked (weirdness >= 2, see below), it leans into it harder than Fireside — but a Lantern-Bearer run at weirdness 0–1 is still plain grounded survival. The profile sets the voice; the weirdness gate decides whether the uncanny is on the table at all. Still grounded either way — no magic, no supernatural mechanics — but the tone is distinctly eerie when the gate is open.
 
 **Best for:** Experienced players who want a different feel. Players who enjoy atmospheric tension.
 
@@ -56,11 +56,11 @@ trail tui --seed 42 --gm-profile lantern
 
 ## Weirdness level
 
-The `--weirdness` flag (0-3) sets the band the GM is allowed to play in. The default is 2. The uncanny is **gated** — it is not a smooth gradient that turns on a little at every level:
+The `--weirdness` flag (0–3) sets the band the GM is allowed to play in. The default is 2. The uncanny is **gated** — it is not a smooth gradient that turns on a little at every level:
 
 | Weirdness | Band | What the GM may do |
 |-----------|------|--------------------|
-| **0-1** | Grounded survival | Folklore stays rumor, omen, or coincidence. **No uncanny-token spend** — the run is plain survival. |
+| **0–1** | Grounded survival | Folklore stays rumor, omen, or coincidence. **No uncanny-token spend** — the run is plain survival. |
 | **2** | Uncanny enabled | The GM may inject an uncanny *hint* (default). Spends an uncanny token. |
 | **3** | Uncanny strong | The GM may inject a *strong* uncanny detail. |
 
@@ -106,7 +106,7 @@ Run without AI narration entirely:
 trail tui --seed 42 --gm-off
 ```
 
-The game plays identically -- you just see fallback text instead of GM narration. Useful for speed runs or systems without Ollama.
+The game plays identically — you just see fallback text instead of GM narration. Useful for speed runs or systems without Ollama.
 
 ## Requirements
 

@@ -11,6 +11,7 @@ export default defineConfig({
     starlight({
       title: 'Escape the Valley',
       description: 'Oregon Trail-style survival game handbook',
+      favicon: '/favicon.svg',
       social: [
         { icon: 'github', label: 'GitHub', href: 'https://github.com/mcp-tool-shop-org/escape-the-valley' },
       ],

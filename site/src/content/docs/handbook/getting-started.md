@@ -45,7 +45,7 @@ Before your first run, confirm the game can see everything it needs:
 trail self-check
 ```
 
-This is the first thing to run if anything ever looks wrong. It reports whether Ollama is reachable, whether a save loads, which model is installed, and whether optional `[xrpl]` / `[voice]` extras are present -- so you never have to guess. See [Troubleshooting](/escape-the-valley/handbook/troubleshooting/) for what each result means.
+This is the first thing to run if anything ever looks wrong. It reports whether Ollama is reachable, whether a save loads, which model is installed, and whether optional `[xrpl]` / `[voice]` extras are present — so you never have to guess. See [Troubleshooting](/escape-the-valley/handbook/troubleshooting/) for what each result means.
 
 ## Play your first game
 
@@ -79,7 +79,7 @@ trail play
 
 ## What you'll see
 
-The TUI shows your party status, supplies, wagon condition, and morale. Each turn you pick an action from camp: travel, rest, hunt, or repair (`c` cycles travel pace). Events interrupt travel with choices (A/B/C). Towns offer safe harbor and trading.
+The TUI shows your party status, supplies, wagon condition, and morale. Each turn you pick an action from camp: travel, rest, hunt, or repair (`c` cycles travel pace). Events interrupt travel with choices (`A` / `B` / `C`). Towns offer safe harbor and trading.
 
 Your goal: reach the valley exit before your supplies run out or your wagon breaks beyond repair.
 
