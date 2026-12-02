@@ -8,8 +8,9 @@ sidebar:
 ## Requirements
 
 - Python 3.11+
-- Ollama (optional, for AI narration)
-- xrpl-py (optional, for ledger backpack)
+- Ollama (optional, for local AI text narration — on by default when Ollama is running)
+- `xrpl-py` (optional, for XRPL Testnet ledger backpack; bundled in GitHub Release / `npx` binaries)
+- `voice-soundboard` via `[voice]` extra (optional, for spoken TTS audio with `--voice`)
 
 ## Install
 
@@ -17,20 +18,23 @@ sidebar:
 pip install escape-the-valley
 ```
 
-Zero-prerequisite npm launcher (downloads the v1.3.3 GitHub binary):
+Zero-prerequisite npm launcher (downloads the v1.3.4 GitHub binary):
 
 ```bash
 npx @mcptoolshop/escape-the-valley tui --seed 42
 ```
 
-For development or optional features:
+For optional extras or local development:
 
 ```bash
-# With dev tools
-pip install -e ".[dev]"
+# Optional: XRPL Testnet ledger backpack (for pip installs)
+pip install "escape-the-valley[xrpl]"
 
-# With XRPL ledger backpack
-pip install -e ".[xrpl]"
+# Optional: spoken voice narration (--voice)
+pip install "escape-the-valley[voice]"
+
+# Development (editable + test/lint tooling)
+pip install -e ".[dev,xrpl]"
 ```
 
 ## First, check your environment
@@ -41,11 +45,11 @@ Before your first run, confirm the game can see everything it needs:
 trail self-check
 ```
 
-This is the first thing to run if anything ever looks wrong. It reports whether Ollama is reachable, whether a save loads, and which model is installed -- so you never have to guess. See [Troubleshooting](/escape-the-valley/handbook/troubleshooting/) for what each result means.
+This is the first thing to run if anything ever looks wrong. It reports whether Ollama is reachable, whether a save loads, which model is installed, and whether optional `[xrpl]` / `[voice]` extras are present -- so you never have to guess. See [Troubleshooting](/escape-the-valley/handbook/troubleshooting/) for what each result means.
 
 ## Play your first game
 
-The full-screen TUI is the recommended way to play:
+The full-screen TUI is the recommended way to play (AI text narration is active automatically when local Ollama is running):
 
 ```bash
 trail tui --seed 42
@@ -56,12 +60,10 @@ With `--seed`, within one version, the same seed and the same choices play the s
 ### Other launch options
 
 ```bash
-# With AI narration (requires Ollama running locally)
+# Add spoken TTS audio (opt-in; requires pip install "escape-the-valley[voice]")
 trail tui --seed 42 --voice
-# Spoken voice narration also needs the voice extra:
-#   pip install "escape-the-valley[voice]"
 
-# With a specific Ollama model
+# With a specific local Ollama model
 trail tui --seed 42 --model mistral
 
 # Without AI narration (pure deterministic mode)
@@ -77,7 +79,7 @@ trail play
 
 ## What you'll see
 
-The TUI shows your party status, supplies, wagon condition, and morale. Each turn you pick an action from camp: travel, rest, hunt, or repair. Events interrupt travel with choices (A/B/C). Towns offer safe harbor and trading.
+The TUI shows your party status, supplies, wagon condition, and morale. Each turn you pick an action from camp: travel, rest, hunt, or repair (`c` cycles travel pace). Events interrupt travel with choices (A/B/C). Towns offer safe harbor and trading.
 
 Your goal: reach the valley exit before your supplies run out or your wagon breaks beyond repair.
 

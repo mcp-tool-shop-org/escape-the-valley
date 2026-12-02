@@ -9,23 +9,23 @@
       "externals": 0,
       "files": [
         {
-          "hash": "63fa11c336fe590d4cbaa2165211e0f52891d2bc5a0ecc54a368b45bbd0add2d",
+          "hash": "e596ce051ee2360685f6bff9956e29ac3cdfb03f49a0ba7a142484d24d99f9ba",
           "path": ".github/workflows/ci.yml"
         },
         {
-          "hash": "93dc62c74dfddae3a1dc3291b236a3e266cc0f9963100f2967357b3f3833b310",
+          "hash": "27b0fd5adcc5bc3ede52aa37c024322397e0416b5dafc727a9bc8c43fb50ab57",
           "path": ".github/workflows/pages.yml"
         },
         {
-          "hash": "629c49c5c673e32b39251f1256fecd43b49963fe245da9814638393cdd7fe30c",
+          "hash": "72ad5b34f96e4b43282f29f7a7cd97d8f5f04814698719a6299ae46fbd9c5748",
           "path": ".github/workflows/publish.yml"
         },
         {
-          "hash": "03f846925e20b15aa0f4206dc69a52e049de3f2e0f942e74c3d98a5e54174684",
+          "hash": "9555d53f58184bbf029c72faf805271700b14bc697e2ecaa6294ec2213fce00a",
           "path": ".github/workflows/release-binaries.yml"
         },
         {
-          "hash": "2600fc9d944d4b3d4fb889b119a322ac57df94142e96c284491ecefb4367cbf4",
+          "hash": "0a279a57f3e8f6d5054df04fdcf6c79cec6b8d4d58a356ed2a8f6fe8bb00654d",
           "path": ".github/workflows/release.yml"
         }
       ],
@@ -52,7 +52,14 @@
             "choose_intent",
             "reset_step_counter"
           ],
-          "hash": "e9eb6f99a4fe067e7d977b256afeb13bdc4045640f273e510bf5018c761b1096",
+          "failurePaths": [
+            {
+              "in": "choose_intent",
+              "kind": "except",
+              "line": 94
+            }
+          ],
+          "hash": "b1a098b3bb648947efd30ec792e5b1c8dba6396e0f7a6730e86255ae3e489a06",
           "importsFiles": [
             "src/escape_the_valley/intent.py",
             "src/escape_the_valley/models.py",
@@ -67,11 +74,21 @@
       "importConfidence": "full",
       "name": "agents",
       "origin": "authored",
+      "outsidePlaces": [
+        {
+          "reads": 1,
+          "where": [
+            "caller"
+          ],
+          "writes": 0
+        }
+      ],
+      "outsideReads": 1,
       "role": "code",
       "testRunners": [
         "pytest"
       ],
-      "testedBy": 1,
+      "testedBy": 2,
       "unresolvedSites": 0
     },
     {
@@ -108,7 +125,27 @@
       "externals": 0,
       "files": [
         {
-          "hash": "28141cdb744daa7bf51543875dbdc7802bdb4148dd591b90ff172a15d1cf37cc",
+          "hash": "e0182a153cff611d5cfb3a86352958aa48fc0f3692a73722c7e83cce426672d6",
+          "importNames": [
+            {
+              "form": "require",
+              "line": 14,
+              "names": [
+                {
+                  "name": "*"
+                }
+              ],
+              "purl": "pkg:npm/%40mcptoolshop/npm-launcher",
+              "specifier": "@mcptoolshop/npm-launcher/bin/mcptoolshop-launch.js",
+              "typeOnly": false
+            }
+          ],
+          "packages": [
+            {
+              "manifest": "package.json",
+              "purl": "pkg:npm/%40mcptoolshop/npm-launcher"
+            }
+          ],
           "path": "bin/escape-the-valley.js"
         }
       ],
@@ -135,7 +172,7 @@
           "path": "docs/LEGACY-PYTHON.md"
         },
         {
-          "hash": "e226752a0d785525913750cd291a43d3c31c6d8af6c07e9948a3a7f3aee22308",
+          "hash": "7340206c543ff66cdd632b4dc74e1f462c950c6b990566678f3a7ee669573a15",
           "path": "docs/landing-design-brief.md"
         },
         {
@@ -2222,7 +2259,7 @@
           "path": ".polyglot-terms.json"
         },
         {
-          "hash": "cd4439da880f69291758b7b574cf00e5d8662a170924c9155d05b0398715b376",
+          "hash": "770fbe83e1bd67c52c8e0b42d25147f46e66f230cc9dcd23cfc96619029ec416",
           "path": "CHANGELOG.md"
         },
         {
@@ -2230,39 +2267,39 @@
           "path": "LICENSE"
         },
         {
-          "hash": "20aa3d6c4f57da4e642c5de880166469d2ee304b2a44ac2b78814b793d1aa4a4",
+          "hash": "985f7a5d59c0805eef4838df63b3ab1ac6692c0ce546788b357320059a1a14df",
           "path": "README.es.md"
         },
         {
-          "hash": "7c7cbe050e79eeaf40247c0c4d7a3c68569c91beca7c99b7027b3f7e66ebef3e",
+          "hash": "cace295972a2213f55a2b934276b7da05f74a2de73f2c3ec933f24eba3c6d9ff",
           "path": "README.fr.md"
         },
         {
-          "hash": "ebc181415408ab0e3f10b46d4e08b52366a44ff33b08e33007bc937e71729c39",
+          "hash": "2ce1968412edd29f6e6c95f858a410289b0b24d302a545f55ccf35fd8f47e3d2",
           "path": "README.hi.md"
         },
         {
-          "hash": "928ac0b2b74fac34fb603006a88ff16edbd643915ce91b896b8e599f9a152879",
+          "hash": "998f65bcda6b4a9f72a28e651a603f24aa9905e4a642c824e7d1298a1593fe56",
           "path": "README.it.md"
         },
         {
-          "hash": "bfd6f60a327830939c366bdec5d85ce95cf0a79711843bbd46baa91a807d9826",
+          "hash": "179ce0499e08a9150fe52a481134c7ae56967fb6c614d075733de5f1f2559f93",
           "path": "README.ja.md"
         },
         {
-          "hash": "6b3ee6419de87fec48ce3ba7c45091f9d72f96cba47b0a657153ef01b7ff9139",
+          "hash": "e930bf7ac5c81e0ed012866deae7c878612c4f4addfa5ce194fe3cbea55b4784",
           "path": "README.md"
         },
         {
-          "hash": "effeb1a06a34fb74b289adf15cf8c599a650590a0e5d3f6ba0189a2f95f3a880",
+          "hash": "d28bf9ca12076fcb2dd4ef0a26b1a798432586e59f3c6574257565ffeb84bab3",
           "path": "README.pt-BR.md"
         },
         {
-          "hash": "d31003c601f31c615242e37aa4d3c264f69f49119919b2b9bcd5ba9650edd25a",
+          "hash": "e3d1dcf2f665822070ac9f526927b6443aaf4f4ca3f17914229c0592f5ba78a2",
           "path": "README.zh.md"
         },
         {
-          "hash": "b00fe74cf255d8d6944fb5374a73f2502e777569e36e2d5f52656be9af010c32",
+          "hash": "9b14ab1f28119b9a2b464b303e38e1451f17d1edef57ff701899a9f8019a52bb",
           "path": "SCORECARD.md"
         },
         {
@@ -2270,7 +2307,7 @@
           "path": "SECURITY.md"
         },
         {
-          "hash": "86d222168bd56fda0eba28fcd66a99f4872afb9453b2678a89ac28e69b98b184",
+          "hash": "3d00a68a09f818fdc9698df1c78f2227674e29a2d2db871d5f3eaa5b1645ae4a",
           "path": "SHIP_GATE.md"
         },
         {
@@ -2278,11 +2315,11 @@
           "path": "codecov.yml"
         },
         {
-          "hash": "40d0d410a385dc432b9098fed63b07f5296541f0904afc781d8dbc31df1c9820",
+          "hash": "db849e7aea738d4568dac3beffcbf932faa1261d7b6bdcd92e8522bed653f3a8",
           "path": "package.json"
         },
         {
-          "hash": "57bd3d22e225c53f326209e7d7e1d7ec0705c000b8b2d2fd9f70b3cee9fa2096",
+          "hash": "2b5e56f4d6b5c1b0d751992678e561093c2752e6a63d9fe7cbcc44fde90e9d2b",
           "path": "pyproject.toml"
         }
       ],
@@ -2312,6 +2349,7 @@
             "format_floor_report",
             "format_glibc",
             "inspect_binary_glibc_floor",
+            "is_elf_bytes",
             "is_so_entry_name",
             "main",
             "max_glibc_version",
@@ -2322,64 +2360,89 @@
             {
               "in": "parse_version_arg",
               "kind": "raise",
-              "line": 43
+              "line": 56
             },
             {
               "in": "check_objdump_floor",
               "kind": "raise",
-              "line": 85
+              "line": 112
+            },
+            {
+              "in": "_default_objdump_runner",
+              "kind": "except",
+              "line": 131
             },
             {
               "in": "_default_objdump_runner",
               "kind": "raise",
-              "line": 104
+              "line": 132
+            },
+            {
+              "in": "_default_objdump_runner",
+              "kind": "raise",
+              "line": 136
             },
             {
               "in": "inspect_binary_glibc_floor",
               "kind": "raise",
-              "line": 130
+              "line": 170
             },
             {
               "in": "inspect_binary_glibc_floor",
               "kind": "raise",
-              "line": 138
+              "line": 175
             },
             {
               "in": "inspect_binary_glibc_floor",
               "kind": "raise",
-              "line": 149
+              "line": 209
+            },
+            {
+              "in": "inspect_binary_glibc_floor",
+              "kind": "raise",
+              "line": 218
+            },
+            {
+              "in": "inspect_binary_glibc_floor",
+              "kind": "raise",
+              "line": 244
             },
             {
               "in": "inspect_binary_glibc_floor",
               "kind": "except",
-              "line": 160
+              "line": 261
             },
             {
               "in": "inspect_binary_glibc_floor",
               "kind": "except",
-              "line": 181
+              "line": 277
             },
             {
               "in": "inspect_binary_glibc_floor",
               "kind": "raise",
-              "line": 186
+              "line": 282
+            },
+            {
+              "in": "inspect_binary_glibc_floor",
+              "kind": "raise",
+              "line": 289
             },
             {
               "in": "main",
               "kind": "except",
-              "line": 249
+              "line": 372
             },
             {
               "in": "main",
               "kind": "except",
-              "line": 257
+              "line": 383
             },
             {
               "kind": "raise",
-              "line": 266
+              "line": 398
             }
           ],
-          "hash": "6e118a2fdb9f4e05c45488992dd6b59de9c6d73e4d945752f7c3611f8b46de02",
+          "hash": "eecc1cc4eeb245ebfe61a7dd03f626774d956d2027d8728b41cd7bf7d3c67212",
           "path": "scripts/check_glibc_floor.py",
           "sequences": []
         },
@@ -2393,29 +2456,34 @@
             {
               "in": "main",
               "kind": "except",
-              "line": 58
+              "line": 102
             },
             {
               "in": "main",
               "kind": "except",
-              "line": 84
+              "line": 128
             },
             {
               "in": "main",
               "kind": "except",
-              "line": 106
+              "line": 150
             },
             {
               "in": "main",
               "kind": "except",
-              "line": 126
+              "line": 170
+            },
+            {
+              "in": "main",
+              "kind": "except",
+              "line": 192
             },
             {
               "kind": "raise",
-              "line": 145
+              "line": 200
             }
           ],
-          "hash": "405ca336b367d59f9a25dfde1386939517a5d9cb8c7c38d1db444ec245f4a181",
+          "hash": "8c36111f7a9e2b023e7a364d3cbf0a3c5025fcebe2a876d2882c3ac99a264a72",
           "importsFiles": [
             "src/escape_the_valley/notices.py"
           ],
@@ -2424,7 +2492,7 @@
             {
               "calls": [
                 {
-                  "branch": "args and args[0] == \"--verify-pbs-archive\"",
+                  "branch": "parsed.verify_pbs_archive",
                   "inner": [
                     {
                       "line": 1467,
@@ -2451,38 +2519,38 @@
                       "via": "_read_tar_stream"
                     }
                   ],
-                  "line": 53,
+                  "line": 97,
                   "name": "verify_pbs_archive_accounting",
                   "target": {
                     "file": "src/escape_the_valley/notices.py"
                   }
                 },
                 {
-                  "branch": "args and args[0] == \"--prune-toc\"",
-                  "line": 81,
+                  "branch": "parsed.prune_toc",
+                  "line": 125,
                   "name": "prune_notices_to_toc",
                   "target": {
                     "file": "src/escape_the_valley/notices.py"
                   }
                 },
                 {
-                  "branch": "args and args[0] == \"--verify-toc\"",
-                  "line": 105,
+                  "branch": "parsed.verify_toc",
+                  "line": 149,
                   "name": "verify_toc_against_notices",
                   "target": {
                     "file": "src/escape_the_valley/notices.py"
                   }
                 },
                 {
-                  "branch": "args and args[0] == \"--verify-bundle\"",
-                  "line": 125,
+                  "branch": "parsed.verify_bundle",
+                  "line": 169,
                   "name": "verify_bundle_no_direct_url",
                   "target": {
                     "file": "src/escape_the_valley/notices.py"
                   }
                 },
                 {
-                  "line": 139,
+                  "line": 191,
                   "name": "write_third_party_notices",
                   "target": {
                     "file": "src/escape_the_valley/notices.py"
@@ -2525,19 +2593,19 @@
             {
               "in": "_run_one",
               "kind": "except",
-              "line": 255
+              "line": 293
             },
             {
               "in": "_run_one",
               "kind": "except",
-              "line": 296
+              "line": 334
             },
             {
               "kind": "raise",
-              "line": 747
+              "line": 795
             }
           ],
-          "hash": "6e9baceeb60ffee22de7d5c1ef2733c733213591465a94d2e7a5b4f4bbf38ceb",
+          "hash": "b86c04d679f62304e42cedc5f26e2d6bbba882e77f941115b62c9edef789d395",
           "importsFiles": [
             "agents/skilled.py",
             "src/escape_the_valley/gm.py",
@@ -2553,7 +2621,18 @@
             "main",
             "simulate_run"
           ],
-          "hash": "f966b0fe39641dc1ab614ae192dfae4726223f4afcbe25c7d7d9aa8dec75d777",
+          "failurePaths": [
+            {
+              "in": "main",
+              "kind": "except",
+              "line": 68
+            },
+            {
+              "kind": "raise",
+              "line": 205
+            }
+          ],
+          "hash": "3cd95cad7f0801b2a0102df4bee52b6bffb8732d073a8c095227e28f86fbb5ef",
           "importsFiles": [
             "agents/skilled.py",
             "src/escape_the_valley/gm.py",
@@ -2569,7 +2648,18 @@
             "main",
             "simulate_run"
           ],
-          "hash": "ad96e994166d8e06553ba5b2541b04452eed9c7588e179ea69dcbf1872d62a79",
+          "failurePaths": [
+            {
+              "in": "main",
+              "kind": "except",
+              "line": 130
+            },
+            {
+              "kind": "raise",
+              "line": 204
+            }
+          ],
+          "hash": "9828c3b205ba8986795bfb978076e0842d6b846d4bee2c25b7991857c2f0cb86",
           "importsFiles": [
             "src/escape_the_valley/gm.py",
             "src/escape_the_valley/intent.py",
@@ -2584,25 +2674,26 @@
           "entry": "main",
           "entryRule": 1,
           "exports": [
-            "main"
+            "main",
+            "sanitized_env"
           ],
           "failurePaths": [
             {
               "in": "main",
               "kind": "except",
-              "line": 116
+              "line": 132
             },
             {
               "kind": "raise",
-              "line": 200
+              "line": 216
             }
           ],
-          "hash": "7fbc53211c4097d25d37930acb8d071bd56b67c7c08220866419c84d003276db",
+          "hash": "daaaf298ed6f4dda4ff889f7636c5180da4ee4e91802b33d693c56c688d12db5",
           "path": "scripts/smoke_test_binary.py",
           "sequences": []
         },
         {
-          "hash": "0e7f1a70d974827f8c10ee234a32dcfcd0d8453c6eb78271069b734cc2a7b784",
+          "hash": "ee8844ec48ef05bb57e5c369a032b3d44cb0de27e07bf301160ee2e837e3c148",
           "path": "scripts/verify.sh"
         },
         {
@@ -2662,7 +2753,7 @@
       "testRunners": [
         "pytest"
       ],
-      "testedBy": 2,
+      "testedBy": 3,
       "unresolvedSites": 0
     },
     {
@@ -2674,11 +2765,63 @@
       "externals": 0,
       "files": [
         {
-          "hash": "03efe6f926097b72968adbda4e86b82ae562008d0dd83e84a59fe5bc7e4ee265",
+          "hash": "ec064618e2f36b1fb727df4f44e2bb1041d616f5cbede249103b161d9fec5781",
+          "importNames": [
+            {
+              "form": "import",
+              "line": 2,
+              "names": [
+                {
+                  "name": "defineConfig"
+                }
+              ],
+              "purl": "pkg:npm/astro",
+              "specifier": "astro/config",
+              "typeOnly": false
+            },
+            {
+              "form": "import",
+              "line": 3,
+              "names": [
+                {
+                  "name": "default"
+                }
+              ],
+              "purl": "pkg:npm/%40astrojs/starlight",
+              "specifier": "@astrojs/starlight",
+              "typeOnly": false
+            },
+            {
+              "form": "import",
+              "line": 4,
+              "names": [
+                {
+                  "name": "default"
+                }
+              ],
+              "purl": "pkg:npm/%40tailwindcss/vite",
+              "specifier": "@tailwindcss/vite",
+              "typeOnly": false
+            }
+          ],
+          "packages": [
+            {
+              "manifest": "site/package.json",
+              "purl": "pkg:npm/%40astrojs/starlight"
+            },
+            {
+              "manifest": "site/package.json",
+              "purl": "pkg:npm/%40tailwindcss/vite"
+            },
+            {
+              "manifest": "site/package.json",
+              "purl": "pkg:npm/astro"
+            }
+          ],
           "path": "site/astro.config.mjs"
         },
         {
-          "hash": "0607a19c4f60b635244a906c7ad2424359b50e20c4a83bc140f202abce4a941e",
+          "hash": "c7c4430187f65ae5492eb9b95e4662ad80a1ec0e0a07c487461e14e709a3d466",
           "path": "site/package-lock.json"
         },
         {
@@ -2870,7 +3013,7 @@
           "path": "site/public/fonts/zilla-slab-700-normal-latin.woff2"
         },
         {
-          "hash": "98e58cf27a0039126dbb90a4771b45cebf3b6e973dec49315368b4105879ee77",
+          "hash": "514f7f663c5cfdbab762c7ea5660786b241b74a8ae59b1147e222df249fa5dbf",
           "path": "site/public/index.html"
         },
         {
@@ -2878,24 +3021,56 @@
             "asset_bytes",
             "slug"
           ],
-          "hash": "110e68b899c6ecf0ff20cf54eee443bd400398a8bfc78cfc19a413d7e956ae26",
+          "hash": "44b3bbcebe7d1f8a35f135a8ea498852649a8ac1ebe26ab5b43a79049b781074",
           "path": "site/scripts/unbundle-landing.py"
         },
         {
           "constantOnly": true,
           "hash": "ee756dfba4122d2acc94a39b2555d9f200fff56a87a8c0b10f9cd01df26a8b62",
+          "importNames": [
+            {
+              "form": "import",
+              "line": 2,
+              "names": [
+                {
+                  "name": "docsLoader"
+                }
+              ],
+              "purl": "pkg:npm/%40astrojs/starlight",
+              "specifier": "@astrojs/starlight/loaders",
+              "typeOnly": false
+            },
+            {
+              "form": "import",
+              "line": 3,
+              "names": [
+                {
+                  "name": "docsSchema"
+                }
+              ],
+              "purl": "pkg:npm/%40astrojs/starlight",
+              "specifier": "@astrojs/starlight/schema",
+              "typeOnly": false
+            }
+          ],
+          "packages": [
+            {
+              "manifest": "site/package.json",
+              "purl": "pkg:npm/%40astrojs/starlight"
+            }
+          ],
           "path": "site/src/content.config.ts"
         },
         {
-          "hash": "a591c0ed86399b217a7835f4e755ae3f2b35c8f063329d18951b8ba5706992a4",
+          "hash": "387a8faff3884e3db6c39e0cb76b4cba39f715ecaf7ada82e5f0dad8a553865b",
           "path": "site/src/content/docs/handbook/beginners.md"
         },
         {
-          "hash": "a783f30ecd31d35dc57e2fdba8b016350ccf98dabb803ba8183b48cb395c1e93",
+          "hash": "671aac4b295967d315e11a853f68145c7ef300b0712e46b061ce76299d407084",
           "path": "site/src/content/docs/handbook/commands.md"
         },
         {
-          "hash": "01c4b21dfbdadb1269ed1b94b30eb39b86e2a9bc4b01929e188a815710f876c2",
+          "hash": "81739113107afe35302eb6850b7fe3531eb67a6388b31b82e92e9a8be3ee8005",
           "path": "site/src/content/docs/handbook/getting-started.md"
         },
         {
@@ -2919,12 +3094,33 @@
           "path": "site/src/content/docs/handbook/troubleshooting.md"
         },
         {
-          "hash": "14df94024847a5293cb71670597b36fd8c8db4629b522a0a9fd688bcf81a272d",
+          "hash": "c6f7857d89ae2b280db1b530c8d818eb9f5a53afa3025ce27734f21df98e0d51",
           "path": "site/src/content/docs/handbook/xrpl-ledger.md"
         },
         {
           "constantOnly": true,
-          "hash": "5cdfd065aa9515ae29b2fa398c01cdb5efdd5874a2e5b75c60235dd499eaed0a",
+          "hash": "819831735c4fe154b4105e1bbff9c7b7ac827b7ffa377dc3382554d4c6e7a8b1",
+          "importNames": [
+            {
+              "form": "import",
+              "line": 1,
+              "names": [
+                {
+                  "name": "SiteConfig",
+                  "type": true
+                }
+              ],
+              "purl": "pkg:npm/%40mcptoolshop/site-theme",
+              "specifier": "@mcptoolshop/site-theme",
+              "typeOnly": true
+            }
+          ],
+          "packages": [
+            {
+              "manifest": "site/package.json",
+              "purl": "pkg:npm/%40mcptoolshop/site-theme"
+            }
+          ],
           "path": "site/src/site-config.ts"
         },
         {
@@ -2972,7 +3168,7 @@
       "files": [
         {
           "constantOnly": true,
-          "hash": "38e4339cf0741479235f61f098aa22932a0bb3f211f6b903fad623f72792e28f",
+          "hash": "cedea8f72abb2b51c2697db28d04acaa2893fd28af013ef6183e027c7bffe66c",
           "path": "src/escape_the_valley/__init__.py"
         },
         {
@@ -3238,115 +3434,150 @@
           "failurePaths": [
             {
               "kind": "except",
-              "line": 101
+              "line": 102
             },
             {
               "in": "_balance_to_int",
               "kind": "raise",
-              "line": 212
+              "line": 228
             },
             {
               "in": "_decode_parcel_memo",
               "kind": "except",
-              "line": 253
+              "line": 269
             },
             {
               "in": "_decode_parcel_memo",
               "kind": "except",
-              "line": 271
+              "line": 287
+            },
+            {
+              "in": "_ledger_result",
+              "kind": "raise",
+              "line": 338
+            },
+            {
+              "in": "_ledger_result",
+              "kind": "raise",
+              "line": 341
+            },
+            {
+              "in": "_ledger_result",
+              "kind": "raise",
+              "line": 348
             },
             {
               "in": "_worker",
               "kind": "except",
-              "line": 329
+              "line": 387
             },
             {
               "in": "_submit_and_wait_bounded",
               "kind": "raise",
-              "line": 337
+              "line": 395
             },
             {
               "in": "_submit_and_wait_bounded",
               "kind": "raise",
-              "line": 342
+              "line": 400
             },
             {
               "in": "__init__",
               "kind": "raise",
-              "line": 389
+              "line": 447
             },
             {
               "in": "_persist_state",
               "kind": "except",
-              "line": 429
+              "line": 490
             },
             {
               "in": "enable",
               "kind": "except",
-              "line": 584
+              "line": 645
             },
             {
               "in": "settle",
               "kind": "except",
-              "line": 674
+              "line": 729
             },
             {
               "in": "settle",
               "kind": "except",
-              "line": 706
+              "line": 761
+            },
+            {
+              "in": "_find_missing_account",
+              "kind": "except",
+              "line": 887
             },
             {
               "in": "_retry_pending",
               "kind": "except",
-              "line": 881
+              "line": 957
             },
             {
               "in": "_retry_pending",
               "kind": "except",
-              "line": 906
+              "line": 995
             },
             {
               "in": "_retry_pending",
               "kind": "except",
-              "line": 940
+              "line": 1029
             },
             {
               "in": "send_parcel",
               "kind": "except",
-              "line": 1131
+              "line": 1220
             },
             {
               "in": "check_parcels",
               "kind": "except",
-              "line": 1237
+              "line": 1306
+            },
+            {
+              "in": "check_parcels",
+              "kind": "except",
+              "line": 1338
             },
             {
               "in": "fetch_onchain_memos",
               "kind": "except",
-              "line": 1347
+              "line": 1461
             },
             {
               "in": "fetch_onchain_memos",
               "kind": "except",
-              "line": 1363
+              "line": 1486
+            },
+            {
+              "in": "wallet_info",
+              "kind": "raise",
+              "line": 1528
             },
             {
               "in": "wallet_info",
               "kind": "except",
-              "line": 1409
+              "line": 1541
             },
             {
               "in": "wallet_info",
               "kind": "except",
-              "line": 1415
+              "line": 1547
+            },
+            {
+              "in": "wallet_info",
+              "kind": "except",
+              "line": 1554
             },
             {
               "in": "close",
               "kind": "except",
-              "line": 1474
+              "line": 1613
             }
           ],
-          "hash": "5d4c858bf65cd92484f233fd46101af12ea29d41dfc615ae79f4a1ecddc2c0ec",
+          "hash": "1571406d27c89b98c98e37c0ff3c59cd767975a6a8b5b9b1ef7483b84beadd29",
           "importOrder": [
             "src/escape_the_valley/backpack_models.py",
             "src/escape_the_valley/models.py",
@@ -3362,7 +3593,7 @@
             {
               "calls": [
                 {
-                  "line": 158,
+                  "line": 159,
                   "name": "get",
                   "target": {
                     "file": "src/escape_the_valley/backpack_models.py"
@@ -3377,7 +3608,7 @@
             {
               "calls": [
                 {
-                  "line": 158,
+                  "line": 159,
                   "name": "get",
                   "target": {
                     "file": "src/escape_the_valley/backpack_models.py"
@@ -3395,7 +3626,8 @@
         {
           "exports": [
             "minted_snapshot_of",
-            "stamp_minted_snapshot"
+            "stamp_minted_snapshot",
+            "unsettled_supply_deltas"
           ],
           "failurePaths": [
             {
@@ -3404,11 +3636,11 @@
               "line": 194
             }
           ],
-          "hash": "b299173f89dda4655fe322c07e29c0cbd91757efb34213efd2a488bbb5b2bd6e",
+          "hash": "49ce476f941094bc7254647817ea7eec71211169cf5a6f47d6bf0da2e8514a50",
           "path": "src/escape_the_valley/backpack_models.py"
         },
         {
-          "hash": "3a924073a76af5eef089ad4ebd3b7a41bfe8eca2fe88e7371c3e24cb80687595",
+          "hash": "23071b981e01fbd75720ada8a326e41f9c895805ef83724910d643dfcfde6b40",
           "importsFiles": [
             "src/escape_the_valley/backpack_models.py"
           ],
@@ -3445,267 +3677,262 @@
           ],
           "failurePaths": [
             {
-              "in": "_version_callback",
-              "kind": "raise",
-              "line": 33
-            },
-            {
-              "in": "_emit_licenses_text",
-              "kind": "except",
-              "line": 47
-            },
-            {
-              "in": "_licenses_callback",
+              "in": "_require_save",
               "kind": "raise",
               "line": 55
             },
             {
+              "in": "_require_save",
+              "kind": "raise",
+              "line": 62
+            },
+            {
+              "in": "_require_save",
+              "kind": "raise",
+              "line": 64
+            },
+            {
+              "in": "_version_callback",
+              "kind": "raise",
+              "line": 79
+            },
+            {
+              "in": "_emit_licenses_text",
+              "kind": "except",
+              "line": 93
+            },
+            {
+              "in": "_licenses_callback",
+              "kind": "raise",
+              "line": 101
+            },
+            {
+              "in": "_run_selfcheck",
+              "kind": "raise",
+              "line": 120
+            },
+            {
+              "in": "_run_selfcheck",
+              "kind": "except",
+              "line": 126
+            },
+            {
+              "in": "_run_selfcheck",
+              "kind": "raise",
+              "line": 127
+            },
+            {
+              "in": "_run_selfcheck",
+              "kind": "raise",
+              "line": 130
+            },
+            {
+              "in": "_run_selfcheck",
+              "kind": "raise",
+              "line": 134
+            },
+            {
+              "in": "_selfcheck_callback",
+              "kind": "except",
+              "line": 151
+            },
+            {
+              "in": "_selfcheck_callback",
+              "kind": "raise",
+              "line": 153
+            },
+            {
+              "in": "_selfcheck_callback",
+              "kind": "raise",
+              "line": 155
+            },
+            {
+              "in": "write_postcard_file",
+              "kind": "raise",
+              "line": 206
+            },
+            {
               "in": "new",
               "kind": "except",
-              "line": 198
+              "line": 315
             },
             {
               "in": "new",
               "kind": "raise",
-              "line": 203
+              "line": 320
             },
             {
               "in": "new",
               "kind": "raise",
-              "line": 209
+              "line": 326
             },
             {
               "in": "new",
               "kind": "raise",
-              "line": 214
+              "line": 331
             },
             {
               "in": "play",
               "kind": "raise",
-              "line": 252
-            },
-            {
-              "in": "play",
-              "kind": "raise",
-              "line": 256
-            },
-            {
-              "in": "status",
-              "kind": "raise",
-              "line": 277
-            },
-            {
-              "in": "journal",
-              "kind": "raise",
-              "line": 290
+              "line": 375
             },
             {
               "in": "self_check",
               "kind": "except",
-              "line": 359
+              "line": 488
             },
             {
               "in": "self_check",
               "kind": "except",
-              "line": 386
+              "line": 515
             },
             {
               "in": "self_check",
               "kind": "except",
-              "line": 400
+              "line": 529
             },
             {
               "in": "self_check",
               "kind": "except",
-              "line": 426
+              "line": 555
             },
             {
               "in": "self_check",
               "kind": "except",
-              "line": 445
+              "line": 574
             },
             {
               "in": "tui",
               "kind": "raise",
-              "line": 498
+              "line": 623
             },
             {
               "in": "tui",
               "kind": "raise",
-              "line": 504
-            },
-            {
-              "in": "tui",
-              "kind": "except",
-              "line": 511
-            },
-            {
-              "in": "tui",
-              "kind": "raise",
-              "line": 516
+              "line": 632
             },
             {
               "in": "tui",
               "kind": "except",
-              "line": 545
+              "line": 640
             },
             {
               "in": "tui",
               "kind": "raise",
-              "line": 550
+              "line": 645
             },
             {
-              "in": "stats",
+              "in": "tui",
               "kind": "raise",
-              "line": 617
+              "line": 651
             },
             {
-              "in": "postcard",
-              "kind": "raise",
-              "line": 714
+              "in": "tui",
+              "kind": "except",
+              "line": 676
             },
             {
-              "in": "ledger_status",
+              "in": "tui",
               "kind": "raise",
-              "line": 738
+              "line": 681
             },
             {
               "in": "ledger_enable",
               "kind": "raise",
-              "line": 759
+              "line": 901
             },
             {
               "in": "ledger_enable",
               "kind": "raise",
-              "line": 763
-            },
-            {
-              "in": "ledger_enable",
-              "kind": "raise",
-              "line": 782
+              "line": 922
             },
             {
               "in": "ledger_disable",
               "kind": "raise",
-              "line": 791
-            },
-            {
-              "in": "ledger_disable",
-              "kind": "raise",
-              "line": 795
+              "line": 932
             },
             {
               "in": "ledger_settle",
               "kind": "raise",
-              "line": 812
+              "line": 953
             },
             {
               "in": "ledger_settle",
               "kind": "raise",
-              "line": 816
-            },
-            {
-              "in": "ledger_settle",
-              "kind": "raise",
-              "line": 845
+              "line": 984
             },
             {
               "in": "ledger_reconcile",
               "kind": "raise",
-              "line": 854
+              "line": 994
             },
             {
               "in": "ledger_reconcile",
               "kind": "raise",
-              "line": 858
+              "line": 999
             },
             {
               "in": "ledger_reconcile",
               "kind": "raise",
-              "line": 863
+              "line": 1024
             },
             {
               "in": "ledger_reconcile",
               "kind": "raise",
-              "line": 889
+              "line": 1040
             },
             {
               "in": "ledger_proof",
               "kind": "raise",
-              "line": 898
+              "line": 1053
             },
             {
               "in": "ledger_proof",
               "kind": "raise",
-              "line": 905
-            },
-            {
-              "in": "ledger_proof",
-              "kind": "raise",
-              "line": 907
+              "line": 1055
             },
             {
               "in": "ledger_wallet",
               "kind": "raise",
-              "line": 916
-            },
-            {
-              "in": "ledger_wallet",
-              "kind": "raise",
-              "line": 926
+              "line": 1074
             },
             {
               "in": "parcel_send",
               "kind": "raise",
-              "line": 957
+              "line": 1111
             },
             {
               "in": "parcel_send",
               "kind": "raise",
-              "line": 961
+              "line": 1125
             },
             {
               "in": "parcel_send",
               "kind": "raise",
-              "line": 975
-            },
-            {
-              "in": "parcel_send",
-              "kind": "raise",
-              "line": 996
-            },
-            {
-              "in": "parcel_list",
-              "kind": "raise",
-              "line": 1005
+              "line": 1148
             },
             {
               "in": "parcel_accept",
               "kind": "raise",
-              "line": 1035
+              "line": 1200
             },
             {
               "in": "parcel_accept",
               "kind": "raise",
-              "line": 1045
+              "line": 1206
             },
             {
-              "in": "parcel_sent",
+              "in": "parcel_accept",
               "kind": "raise",
-              "line": 1064
-            },
-            {
-              "in": "wallet_share",
-              "kind": "raise",
-              "line": 1092
+              "line": 1218
             },
             {
               "in": "wallet_share",
               "kind": "raise",
-              "line": 1097
+              "line": 1258
             }
           ],
-          "hash": "cbadd0b2b92fadb7c177384322d4d83ec8ce6c40a23913b845978ab9e2a7814b",
+          "hash": "7f6bb2fa89da5e259708a9cdde0b745082ed92032425eb48ce4b53b66e59119a",
           "importsFiles": [
             "src/escape_the_valley/__init__.py",
             "src/escape_the_valley/backpack.py",
@@ -3728,7 +3955,106 @@
             {
               "calls": [
                 {
-                  "line": 42,
+                  "branch": "load_game is not _ORIG_LOAD_GAME",
+                  "line": 28,
+                  "name": "load_game",
+                  "target": {
+                    "file": "src/escape_the_valley/save.py"
+                  }
+                },
+                {
+                  "branch": "state is None",
+                  "line": 30,
+                  "name": "LoadResult",
+                  "target": {
+                    "file": "src/escape_the_valley/save.py"
+                  }
+                },
+                {
+                  "branch": "load_game is not _ORIG_LOAD_GAME",
+                  "line": 31,
+                  "name": "LoadResult",
+                  "target": {
+                    "file": "src/escape_the_valley/save.py"
+                  }
+                },
+                {
+                  "branch": "load_game_result is not _ORIG_LOAD_GAME_RESULT",
+                  "line": 33,
+                  "name": "load_game_result",
+                  "target": {
+                    "file": "src/escape_the_valley/save.py"
+                  }
+                },
+                {
+                  "line": 36,
+                  "name": "load_game_result",
+                  "target": {
+                    "file": "src/escape_the_valley/__init__.py"
+                  }
+                }
+              ],
+              "exported": false,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "_load_save_result"
+            },
+            {
+              "calls": [
+                {
+                  "branch": "load_game is not _ORIG_LOAD_GAME",
+                  "line": 28,
+                  "name": "load_game",
+                  "target": {
+                    "file": "src/escape_the_valley/save.py"
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "branch": "state is None",
+                  "line": 30,
+                  "name": "LoadResult",
+                  "target": {
+                    "file": "src/escape_the_valley/save.py"
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "branch": "load_game is not _ORIG_LOAD_GAME",
+                  "line": 31,
+                  "name": "LoadResult",
+                  "target": {
+                    "file": "src/escape_the_valley/save.py"
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "branch": "load_game_result is not _ORIG_LOAD_GAME_RESULT",
+                  "line": 33,
+                  "name": "load_game_result",
+                  "target": {
+                    "file": "src/escape_the_valley/save.py"
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "line": 36,
+                  "name": "load_game_result",
+                  "target": {
+                    "file": "src/escape_the_valley/__init__.py"
+                  },
+                  "via": "_load_save_result"
+                }
+              ],
+              "exported": false,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "_require_save"
+            },
+            {
+              "calls": [
+                {
+                  "line": 88,
                   "name": "get_third_party_notices_text",
                   "target": {
                     "file": "src/escape_the_valley/notices.py"
@@ -3744,7 +4070,7 @@
               "calls": [
                 {
                   "branch": "value",
-                  "line": 42,
+                  "line": 88,
                   "name": "get_third_party_notices_text",
                   "target": {
                     "file": "src/escape_the_valley/notices.py"
@@ -3760,15 +4086,63 @@
             {
               "calls": [
                 {
+                  "line": 122,
+                  "name": "LedgerTrailApp",
+                  "target": {
+                    "file": "src/escape_the_valley/tui_app.py"
+                  }
+                },
+                {
+                  "line": 132,
+                  "name": "build_event_library",
+                  "target": {
+                    "file": "src/escape_the_valley/events.py"
+                  }
+                }
+              ],
+              "exported": false,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "_run_selfcheck"
+            },
+            {
+              "calls": [
+                {
+                  "branch": "value",
+                  "line": 122,
+                  "name": "LedgerTrailApp",
+                  "target": {
+                    "file": "src/escape_the_valley/tui_app.py"
+                  },
+                  "via": "_run_selfcheck"
+                },
+                {
+                  "branch": "value",
+                  "line": 132,
+                  "name": "build_event_library",
+                  "target": {
+                    "file": "src/escape_the_valley/events.py"
+                  },
+                  "via": "_run_selfcheck"
+                }
+              ],
+              "exported": false,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "_selfcheck_callback"
+            },
+            {
+              "calls": [
+                {
                   "branch": "state.backpack.enabled and state.backpack.settlements",
-                  "line": 75,
+                  "line": 175,
                   "name": "build_xrpl_postcard",
                   "target": {
                     "file": "src/escape_the_valley/ledger.py"
                   }
                 },
                 {
-                  "line": 76,
+                  "line": 176,
                   "name": "build_trail_ledger",
                   "target": {
                     "file": "src/escape_the_valley/ledger.py"
@@ -3784,7 +4158,7 @@
               "calls": [
                 {
                   "branch": "state.backpack.enabled and state.backpack.settlements",
-                  "line": 75,
+                  "line": 175,
                   "name": "build_xrpl_postcard",
                   "target": {
                     "file": "src/escape_the_valley/ledger.py"
@@ -3792,12 +4166,19 @@
                   "via": "_postcard_lines"
                 },
                 {
-                  "line": 76,
+                  "line": 176,
                   "name": "build_trail_ledger",
                   "target": {
                     "file": "src/escape_the_valley/ledger.py"
                   },
                   "via": "_postcard_lines"
+                },
+                {
+                  "line": 207,
+                  "name": "_atomic_write_text",
+                  "target": {
+                    "file": "src/escape_the_valley/save.py"
+                  }
                 }
               ],
               "exported": true,
@@ -3808,7 +4189,7 @@
             {
               "calls": [
                 {
-                  "line": 167,
+                  "line": 284,
                   "name": "_ensure_utf8_stdio",
                   "target": {
                     "file": "src/escape_the_valley/ui.py"
@@ -3823,49 +4204,49 @@
             {
               "calls": [
                 {
-                  "line": 193,
+                  "line": 310,
                   "name": "show_title_screen",
                   "target": {
                     "file": "src/escape_the_valley/ui.py"
                   }
                 },
                 {
-                  "line": 197,
+                  "line": 314,
                   "name": "GMProfile",
                   "target": {
                     "file": "src/escape_the_valley/models.py"
                   }
                 },
                 {
-                  "line": 212,
+                  "line": 329,
                   "name": "has_save",
                   "target": {
                     "file": "src/escape_the_valley/save.py"
                   }
                 },
                 {
-                  "line": 217,
+                  "line": 334,
                   "name": "create_new_run",
                   "target": {
                     "file": "src/escape_the_valley/worldgen.py"
                   }
                 },
                 {
-                  "line": 231,
+                  "line": 348,
                   "name": "GMConfig",
                   "target": {
                     "file": "src/escape_the_valley/gm.py"
                   }
                 },
                 {
-                  "line": 237,
+                  "line": 354,
                   "name": "GameEngine",
                   "target": {
                     "file": "src/escape_the_valley/engine.py"
                   }
                 },
                 {
-                  "line": 238,
+                  "line": 356,
                   "name": "run",
                   "receiver": "GameEngine",
                   "target": {
@@ -3881,35 +4262,72 @@
             {
               "calls": [
                 {
-                  "line": 247,
+                  "line": 369,
                   "name": "show_title_screen",
                   "target": {
                     "file": "src/escape_the_valley/ui.py"
                   }
                 },
                 {
-                  "line": 249,
+                  "branch": "load_game is not _ORIG_LOAD_GAME",
+                  "line": 28,
                   "name": "load_game",
                   "target": {
                     "file": "src/escape_the_valley/save.py"
-                  }
+                  },
+                  "via": "_load_save_result"
                 },
                 {
-                  "line": 261,
+                  "branch": "state is None",
+                  "line": 30,
+                  "name": "LoadResult",
+                  "target": {
+                    "file": "src/escape_the_valley/save.py"
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "branch": "load_game is not _ORIG_LOAD_GAME",
+                  "line": 31,
+                  "name": "LoadResult",
+                  "target": {
+                    "file": "src/escape_the_valley/save.py"
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "branch": "load_game_result is not _ORIG_LOAD_GAME_RESULT",
+                  "line": 33,
+                  "name": "load_game_result",
+                  "target": {
+                    "file": "src/escape_the_valley/save.py"
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "line": 36,
+                  "name": "load_game_result",
+                  "target": {
+                    "file": "src/escape_the_valley/__init__.py"
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "line": 380,
                   "name": "GMConfig",
                   "target": {
                     "file": "src/escape_the_valley/gm.py"
                   }
                 },
                 {
-                  "line": 267,
+                  "line": 386,
                   "name": "GameEngine",
                   "target": {
                     "file": "src/escape_the_valley/engine.py"
                   }
                 },
                 {
-                  "line": 268,
+                  "line": 388,
                   "name": "run",
                   "receiver": "GameEngine",
                   "target": {
@@ -3925,14 +4343,51 @@
             {
               "calls": [
                 {
-                  "line": 274,
+                  "branch": "load_game is not _ORIG_LOAD_GAME",
+                  "line": 28,
                   "name": "load_game",
                   "target": {
                     "file": "src/escape_the_valley/save.py"
-                  }
+                  },
+                  "via": "_load_save_result"
                 },
                 {
-                  "line": 279,
+                  "branch": "state is None",
+                  "line": 30,
+                  "name": "LoadResult",
+                  "target": {
+                    "file": "src/escape_the_valley/save.py"
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "branch": "load_game is not _ORIG_LOAD_GAME",
+                  "line": 31,
+                  "name": "LoadResult",
+                  "target": {
+                    "file": "src/escape_the_valley/save.py"
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "branch": "load_game_result is not _ORIG_LOAD_GAME_RESULT",
+                  "line": 33,
+                  "name": "load_game_result",
+                  "target": {
+                    "file": "src/escape_the_valley/save.py"
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "line": 36,
+                  "name": "load_game_result",
+                  "target": {
+                    "file": "src/escape_the_valley/__init__.py"
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "line": 400,
                   "name": "show_status",
                   "target": {
                     "file": "src/escape_the_valley/ui.py"
@@ -3947,14 +4402,51 @@
             {
               "calls": [
                 {
-                  "line": 287,
+                  "branch": "load_game is not _ORIG_LOAD_GAME",
+                  "line": 28,
                   "name": "load_game",
                   "target": {
                     "file": "src/escape_the_valley/save.py"
-                  }
+                  },
+                  "via": "_load_save_result"
                 },
                 {
-                  "line": 292,
+                  "branch": "state is None",
+                  "line": 30,
+                  "name": "LoadResult",
+                  "target": {
+                    "file": "src/escape_the_valley/save.py"
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "branch": "load_game is not _ORIG_LOAD_GAME",
+                  "line": 31,
+                  "name": "LoadResult",
+                  "target": {
+                    "file": "src/escape_the_valley/save.py"
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "branch": "load_game_result is not _ORIG_LOAD_GAME_RESULT",
+                  "line": 33,
+                  "name": "load_game_result",
+                  "target": {
+                    "file": "src/escape_the_valley/save.py"
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "line": 36,
+                  "name": "load_game_result",
+                  "target": {
+                    "file": "src/escape_the_valley/__init__.py"
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "line": 410,
                   "name": "show_journal",
                   "target": {
                     "file": "src/escape_the_valley/ui.py"
@@ -3969,42 +4461,86 @@
             {
               "calls": [
                 {
-                  "line": 328,
+                  "line": 446,
                   "name": "has_save",
                   "target": {
                     "file": "src/escape_the_valley/save.py"
                   }
                 },
                 {
-                  "line": 329,
+                  "branch": "load_game is not _ORIG_LOAD_GAME",
+                  "line": 28,
                   "name": "load_game",
                   "target": {
                     "file": "src/escape_the_valley/save.py"
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "branch": "state is None",
+                  "line": 30,
+                  "name": "LoadResult",
+                  "target": {
+                    "file": "src/escape_the_valley/save.py"
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "branch": "load_game is not _ORIG_LOAD_GAME",
+                  "line": 31,
+                  "name": "LoadResult",
+                  "target": {
+                    "file": "src/escape_the_valley/save.py"
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "branch": "load_game_result is not _ORIG_LOAD_GAME_RESULT",
+                  "line": 33,
+                  "name": "load_game_result",
+                  "target": {
+                    "file": "src/escape_the_valley/save.py"
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "line": 36,
+                  "name": "load_game_result",
+                  "target": {
+                    "file": "src/escape_the_valley/__init__.py"
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "line": 467,
+                  "name": "_normalize_ollama_host",
+                  "target": {
+                    "file": "src/escape_the_valley/gm.py"
                   }
                 },
                 {
-                  "line": 375,
+                  "line": 504,
                   "name": "build_event_library",
                   "target": {
                     "file": "src/escape_the_valley/events.py"
                   }
                 },
                 {
-                  "line": 410,
+                  "line": 539,
                   "name": "VoiceConfig",
                   "target": {
                     "file": "src/escape_the_valley/voice.py"
                   }
                 },
                 {
-                  "line": 410,
+                  "line": 539,
                   "name": "VoiceBridge",
                   "target": {
                     "file": "src/escape_the_valley/voice.py"
                   }
                 },
                 {
-                  "line": 438,
+                  "line": 567,
                   "name": "_resolve_css_path",
                   "target": {
                     "file": "src/escape_the_valley/tui_app.py"
@@ -4019,6 +4555,7 @@
             {
               "calls": [
                 {
+                  "branch": "load_game is not _ORIG_LOAD_GAME",
                   "inner": [
                     {
                       "line": 206,
@@ -4112,54 +4649,190 @@
                     }
                   ],
                   "innerTruncated": true,
-                  "line": 492,
+                  "line": 28,
                   "name": "load_game",
                   "target": {
                     "file": "src/escape_the_valley/save.py"
-                  }
+                  },
+                  "via": "_load_save_result"
                 },
                 {
-                  "line": 510,
+                  "branch": "state is None",
+                  "line": 30,
+                  "name": "LoadResult",
+                  "target": {
+                    "file": "src/escape_the_valley/save.py"
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "branch": "load_game is not _ORIG_LOAD_GAME",
+                  "line": 31,
+                  "name": "LoadResult",
+                  "target": {
+                    "file": "src/escape_the_valley/save.py"
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "branch": "load_game_result is not _ORIG_LOAD_GAME_RESULT",
+                  "inner": [
+                    {
+                      "line": 206,
+                      "name": "exists",
+                      "target": null,
+                      "via": "_backup_corrupt_save"
+                    },
+                    {
+                      "line": 213,
+                      "name": "with_name",
+                      "target": null,
+                      "via": "_backup_corrupt_save"
+                    },
+                    {
+                      "line": 222,
+                      "name": "rename",
+                      "target": null,
+                      "via": "_backup_corrupt_save"
+                    },
+                    {
+                      "line": 431,
+                      "name": "Condition",
+                      "target": {
+                        "file": "src/escape_the_valley/models.py"
+                      },
+                      "via": "_dict_to_state"
+                    },
+                    {
+                      "line": 432,
+                      "name": "Trait",
+                      "target": {
+                        "file": "src/escape_the_valley/models.py"
+                      },
+                      "via": "_dict_to_state"
+                    },
+                    {
+                      "line": 428,
+                      "name": "PartyMember",
+                      "target": {
+                        "file": "src/escape_the_valley/models.py"
+                      },
+                      "via": "_dict_to_state"
+                    },
+                    {
+                      "line": 470,
+                      "name": "TimeOfDay",
+                      "target": {
+                        "file": "src/escape_the_valley/models.py"
+                      },
+                      "via": "_dict_to_state"
+                    },
+                    {
+                      "line": 479,
+                      "name": "GMProfile",
+                      "target": {
+                        "file": "src/escape_the_valley/models.py"
+                      },
+                      "via": "_dict_to_state"
+                    },
+                    {
+                      "line": 480,
+                      "name": "TwistModifier",
+                      "target": {
+                        "file": "src/escape_the_valley/models.py"
+                      },
+                      "via": "_dict_to_state"
+                    },
+                    {
+                      "line": 574,
+                      "name": "SeededRNG",
+                      "target": {
+                        "file": "src/escape_the_valley/models.py"
+                      },
+                      "via": "_coerce_rng_state"
+                    },
+                    {
+                      "line": 491,
+                      "name": "PartyState",
+                      "target": {
+                        "file": "src/escape_the_valley/models.py"
+                      },
+                      "via": "_dict_to_state"
+                    },
+                    {
+                      "line": 496,
+                      "name": "Pace",
+                      "target": {
+                        "file": "src/escape_the_valley/models.py"
+                      },
+                      "via": "_dict_to_state"
+                    }
+                  ],
+                  "innerTruncated": true,
+                  "line": 33,
+                  "name": "load_game_result",
+                  "target": {
+                    "file": "src/escape_the_valley/save.py"
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "line": 36,
+                  "name": "load_game_result",
+                  "target": {
+                    "file": "src/escape_the_valley/__init__.py"
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "line": 639,
                   "name": "GMProfile",
                   "target": {
                     "file": "src/escape_the_valley/models.py"
                   }
                 },
                 {
+                  "line": 647,
+                  "name": "has_save",
+                  "target": {
+                    "file": "src/escape_the_valley/save.py"
+                  }
+                },
+                {
                   "inner": [
                     {
-                      "line": 235,
+                      "line": 238,
                       "name": "SeededRNG",
                       "target": {
                         "file": "src/escape_the_valley/models.py"
                       }
                     },
                     {
-                      "line": 60,
+                      "line": 63,
                       "name": "choice",
                       "target": null,
                       "via": "generate_map"
                     },
                     {
-                      "line": 62,
+                      "line": 65,
                       "name": "shuffle",
                       "target": null,
                       "via": "generate_map"
                     },
                     {
-                      "line": 76,
+                      "line": 79,
                       "name": "randint",
                       "target": null,
                       "via": "generate_map"
                     },
                     {
-                      "line": 99,
+                      "line": 102,
                       "name": "random",
                       "target": null,
                       "via": "generate_map"
                     },
                     {
-                      "line": 94,
+                      "line": 97,
                       "name": "MapNode",
                       "target": {
                         "file": "src/escape_the_valley/models.py"
@@ -4167,79 +4840,79 @@
                       "via": "generate_map"
                     },
                     {
-                      "line": 107,
+                      "line": 110,
                       "name": "randint",
                       "target": null,
                       "via": "generate_map"
                     },
                     {
-                      "line": 112,
+                      "line": 115,
                       "name": "random",
                       "target": null,
                       "via": "generate_map"
                     },
                     {
-                      "line": 113,
+                      "line": 116,
                       "name": "randint",
                       "target": null,
                       "via": "generate_map"
                     },
                     {
-                      "line": 140,
+                      "line": 143,
                       "name": "weighted_choice",
                       "target": null,
                       "via": "_place_caches"
                     },
                     {
-                      "line": 155,
+                      "line": 158,
                       "name": "choice",
                       "target": null,
                       "via": "_place_caches"
                     },
                     {
-                      "line": 199,
+                      "line": 202,
                       "name": "shuffle",
                       "target": null,
                       "via": "generate_party"
                     }
                   ],
                   "innerTruncated": true,
-                  "line": 519,
+                  "line": 654,
                   "name": "create_new_run",
                   "target": {
                     "file": "src/escape_the_valley/worldgen.py"
                   }
                 },
                 {
-                  "line": 530,
+                  "line": 661,
                   "name": "GMConfig",
                   "target": {
                     "file": "src/escape_the_valley/gm.py"
                   }
                 },
                 {
-                  "line": 544,
+                  "line": 675,
                   "name": "VoicePace",
                   "target": {
                     "file": "src/escape_the_valley/voice.py"
                   }
                 },
                 {
-                  "line": 552,
+                  "line": 683,
                   "name": "VoiceConfig",
                   "target": {
                     "file": "src/escape_the_valley/voice.py"
                   }
                 },
                 {
-                  "line": 558,
+                  "line": 689,
                   "name": "StepEngine",
                   "target": {
                     "file": "src/escape_the_valley/step_engine.py"
                   }
                 },
                 {
-                  "line": 559,
+                  "line": 691,
                   "name": "LedgerTrailApp",
                   "target": {
                     "file": "src/escape_the_valley/tui_app.py"
@@ -4254,7 +4927,7 @@
             {
               "calls": [
                 {
-                  "line": 42,
+                  "line": 88,
                   "name": "get_third_party_notices_text",
                   "target": {
                     "file": "src/escape_the_valley/notices.py"
@@ -4270,22 +4943,30 @@
             {
               "calls": [
                 {
-                  "line": 589,
+                  "line": 725,
                   "name": "GMConfig",
                   "target": {
                     "file": "src/escape_the_valley/gm.py"
                   }
                 },
                 {
-                  "line": 589,
+                  "line": 725,
                   "name": "GMClient",
                   "target": {
                     "file": "src/escape_the_valley/gm.py"
                   }
                 },
                 {
-                  "line": 593,
+                  "line": 730,
                   "name": "is_available",
+                  "receiver": "GMClient",
+                  "target": {
+                    "file": "src/escape_the_valley/gm.py"
+                  }
+                },
+                {
+                  "line": 738,
+                  "name": "close",
                   "receiver": "GMClient",
                   "target": {
                     "file": "src/escape_the_valley/gm.py"
@@ -4300,14 +4981,51 @@
             {
               "calls": [
                 {
-                  "line": 614,
+                  "branch": "load_game is not _ORIG_LOAD_GAME",
+                  "line": 28,
                   "name": "load_game",
                   "target": {
                     "file": "src/escape_the_valley/save.py"
-                  }
+                  },
+                  "via": "_load_save_result"
                 },
                 {
-                  "line": 589,
+                  "branch": "state is None",
+                  "line": 30,
+                  "name": "LoadResult",
+                  "target": {
+                    "file": "src/escape_the_valley/save.py"
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "branch": "load_game is not _ORIG_LOAD_GAME",
+                  "line": 31,
+                  "name": "LoadResult",
+                  "target": {
+                    "file": "src/escape_the_valley/save.py"
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "branch": "load_game_result is not _ORIG_LOAD_GAME_RESULT",
+                  "line": 33,
+                  "name": "load_game_result",
+                  "target": {
+                    "file": "src/escape_the_valley/save.py"
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "line": 36,
+                  "name": "load_game_result",
+                  "target": {
+                    "file": "src/escape_the_valley/__init__.py"
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "line": 725,
                   "name": "GMConfig",
                   "target": {
                     "file": "src/escape_the_valley/gm.py"
@@ -4315,7 +5033,7 @@
                   "via": "_gm_diagnostics"
                 },
                 {
-                  "line": 589,
+                  "line": 725,
                   "name": "GMClient",
                   "target": {
                     "file": "src/escape_the_valley/gm.py"
@@ -4323,8 +5041,17 @@
                   "via": "_gm_diagnostics"
                 },
                 {
-                  "line": 593,
+                  "line": 730,
                   "name": "is_available",
+                  "receiver": "GMClient",
+                  "target": {
+                    "file": "src/escape_the_valley/gm.py"
+                  },
+                  "via": "_gm_diagnostics"
+                },
+                {
+                  "line": 738,
+                  "name": "close",
                   "receiver": "GMClient",
                   "target": {
                     "file": "src/escape_the_valley/gm.py"
@@ -4340,15 +5067,52 @@
             {
               "calls": [
                 {
-                  "line": 711,
+                  "branch": "load_game is not _ORIG_LOAD_GAME",
+                  "line": 28,
                   "name": "load_game",
                   "target": {
                     "file": "src/escape_the_valley/save.py"
-                  }
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "branch": "state is None",
+                  "line": 30,
+                  "name": "LoadResult",
+                  "target": {
+                    "file": "src/escape_the_valley/save.py"
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "branch": "load_game is not _ORIG_LOAD_GAME",
+                  "line": 31,
+                  "name": "LoadResult",
+                  "target": {
+                    "file": "src/escape_the_valley/save.py"
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "branch": "load_game_result is not _ORIG_LOAD_GAME_RESULT",
+                  "line": 33,
+                  "name": "load_game_result",
+                  "target": {
+                    "file": "src/escape_the_valley/save.py"
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "line": 36,
+                  "name": "load_game_result",
+                  "target": {
+                    "file": "src/escape_the_valley/__init__.py"
+                  },
+                  "via": "_load_save_result"
                 },
                 {
                   "branch": "state.backpack.enabled and state.backpack.settlements",
-                  "line": 75,
+                  "line": 175,
                   "name": "build_xrpl_postcard",
                   "target": {
                     "file": "src/escape_the_valley/ledger.py"
@@ -4356,12 +5120,20 @@
                   "via": "_postcard_lines"
                 },
                 {
-                  "line": 76,
+                  "line": 176,
                   "name": "build_trail_ledger",
                   "target": {
                     "file": "src/escape_the_valley/ledger.py"
                   },
                   "via": "_postcard_lines"
+                },
+                {
+                  "line": 207,
+                  "name": "_atomic_write_text",
+                  "target": {
+                    "file": "src/escape_the_valley/save.py"
+                  },
+                  "via": "write_postcard_file"
                 }
               ],
               "exported": true,
@@ -4372,21 +5144,58 @@
             {
               "calls": [
                 {
-                  "line": 735,
+                  "branch": "load_game is not _ORIG_LOAD_GAME",
+                  "line": 28,
                   "name": "load_game",
                   "target": {
                     "file": "src/escape_the_valley/save.py"
-                  }
+                  },
+                  "via": "_load_save_result"
                 },
                 {
-                  "line": 743,
+                  "branch": "state is None",
+                  "line": 30,
+                  "name": "LoadResult",
+                  "target": {
+                    "file": "src/escape_the_valley/save.py"
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "branch": "load_game is not _ORIG_LOAD_GAME",
+                  "line": 31,
+                  "name": "LoadResult",
+                  "target": {
+                    "file": "src/escape_the_valley/save.py"
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "branch": "load_game_result is not _ORIG_LOAD_GAME_RESULT",
+                  "line": 33,
+                  "name": "load_game_result",
+                  "target": {
+                    "file": "src/escape_the_valley/save.py"
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "line": 36,
+                  "name": "load_game_result",
+                  "target": {
+                    "file": "src/escape_the_valley/__init__.py"
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "line": 881,
                   "name": "BackpackManager",
                   "target": {
                     "file": "src/escape_the_valley/backpack.py"
                   }
                 },
                 {
-                  "line": 743,
+                  "line": 881,
                   "name": "save_game",
                   "passed": true,
                   "target": {
@@ -4394,7 +5203,7 @@
                   }
                 },
                 {
-                  "line": 744,
+                  "line": 883,
                   "name": "status_line",
                   "receiver": "BackpackManager",
                   "target": {
@@ -4402,8 +5211,16 @@
                   }
                 },
                 {
-                  "line": 747,
+                  "line": 886,
                   "name": "wallet_info",
+                  "receiver": "BackpackManager",
+                  "target": {
+                    "file": "src/escape_the_valley/backpack.py"
+                  }
+                },
+                {
+                  "line": 891,
+                  "name": "close",
                   "receiver": "BackpackManager",
                   "target": {
                     "file": "src/escape_the_valley/backpack.py"
@@ -4418,21 +5235,58 @@
             {
               "calls": [
                 {
-                  "line": 756,
+                  "branch": "load_game is not _ORIG_LOAD_GAME",
+                  "line": 28,
                   "name": "load_game",
                   "target": {
                     "file": "src/escape_the_valley/save.py"
-                  }
+                  },
+                  "via": "_load_save_result"
                 },
                 {
-                  "line": 768,
+                  "branch": "state is None",
+                  "line": 30,
+                  "name": "LoadResult",
+                  "target": {
+                    "file": "src/escape_the_valley/save.py"
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "branch": "load_game is not _ORIG_LOAD_GAME",
+                  "line": 31,
+                  "name": "LoadResult",
+                  "target": {
+                    "file": "src/escape_the_valley/save.py"
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "branch": "load_game_result is not _ORIG_LOAD_GAME_RESULT",
+                  "line": 33,
+                  "name": "load_game_result",
+                  "target": {
+                    "file": "src/escape_the_valley/save.py"
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "line": 36,
+                  "name": "load_game_result",
+                  "target": {
+                    "file": "src/escape_the_valley/__init__.py"
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "line": 906,
                   "name": "BackpackManager",
                   "target": {
                     "file": "src/escape_the_valley/backpack.py"
                   }
                 },
                 {
-                  "line": 768,
+                  "line": 906,
                   "name": "save_game",
                   "passed": true,
                   "target": {
@@ -4440,7 +5294,7 @@
                   }
                 },
                 {
-                  "line": 771,
+                  "line": 910,
                   "name": "enable",
                   "receiver": "BackpackManager",
                   "target": {
@@ -4448,7 +5302,7 @@
                   }
                 },
                 {
-                  "line": 773,
+                  "line": 913,
                   "name": "close",
                   "receiver": "BackpackManager",
                   "target": {
@@ -4456,7 +5310,7 @@
                   }
                 },
                 {
-                  "line": 776,
+                  "line": 916,
                   "name": "save_game",
                   "target": {
                     "file": "src/escape_the_valley/save.py"
@@ -4471,21 +5325,58 @@
             {
               "calls": [
                 {
-                  "line": 788,
+                  "branch": "load_game is not _ORIG_LOAD_GAME",
+                  "line": 28,
                   "name": "load_game",
                   "target": {
                     "file": "src/escape_the_valley/save.py"
-                  }
+                  },
+                  "via": "_load_save_result"
                 },
                 {
-                  "line": 800,
+                  "branch": "state is None",
+                  "line": 30,
+                  "name": "LoadResult",
+                  "target": {
+                    "file": "src/escape_the_valley/save.py"
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "branch": "load_game is not _ORIG_LOAD_GAME",
+                  "line": 31,
+                  "name": "LoadResult",
+                  "target": {
+                    "file": "src/escape_the_valley/save.py"
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "branch": "load_game_result is not _ORIG_LOAD_GAME_RESULT",
+                  "line": 33,
+                  "name": "load_game_result",
+                  "target": {
+                    "file": "src/escape_the_valley/save.py"
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "line": 36,
+                  "name": "load_game_result",
+                  "target": {
+                    "file": "src/escape_the_valley/__init__.py"
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "line": 937,
                   "name": "BackpackManager",
                   "target": {
                     "file": "src/escape_the_valley/backpack.py"
                   }
                 },
                 {
-                  "line": 800,
+                  "line": 937,
                   "name": "save_game",
                   "passed": true,
                   "target": {
@@ -4493,7 +5384,7 @@
                   }
                 },
                 {
-                  "line": 801,
+                  "line": 939,
                   "name": "disable",
                   "receiver": "BackpackManager",
                   "target": {
@@ -4501,7 +5392,15 @@
                   }
                 },
                 {
-                  "line": 802,
+                  "line": 941,
+                  "name": "close",
+                  "receiver": "BackpackManager",
+                  "target": {
+                    "file": "src/escape_the_valley/backpack.py"
+                  }
+                },
+                {
+                  "line": 942,
                   "name": "save_game",
                   "target": {
                     "file": "src/escape_the_valley/save.py"
@@ -4516,21 +5415,58 @@
             {
               "calls": [
                 {
-                  "line": 809,
+                  "branch": "load_game is not _ORIG_LOAD_GAME",
+                  "line": 28,
                   "name": "load_game",
                   "target": {
                     "file": "src/escape_the_valley/save.py"
-                  }
+                  },
+                  "via": "_load_save_result"
                 },
                 {
-                  "line": 828,
+                  "branch": "state is None",
+                  "line": 30,
+                  "name": "LoadResult",
+                  "target": {
+                    "file": "src/escape_the_valley/save.py"
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "branch": "load_game is not _ORIG_LOAD_GAME",
+                  "line": 31,
+                  "name": "LoadResult",
+                  "target": {
+                    "file": "src/escape_the_valley/save.py"
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "branch": "load_game_result is not _ORIG_LOAD_GAME_RESULT",
+                  "line": 33,
+                  "name": "load_game_result",
+                  "target": {
+                    "file": "src/escape_the_valley/save.py"
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "line": 36,
+                  "name": "load_game_result",
+                  "target": {
+                    "file": "src/escape_the_valley/__init__.py"
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "line": 965,
                   "name": "BackpackManager",
                   "target": {
                     "file": "src/escape_the_valley/backpack.py"
                   }
                 },
                 {
-                  "line": 828,
+                  "line": 965,
                   "name": "save_game",
                   "passed": true,
                   "target": {
@@ -4538,7 +5474,7 @@
                   }
                 },
                 {
-                  "line": 831,
+                  "line": 969,
                   "name": "settle",
                   "receiver": "BackpackManager",
                   "target": {
@@ -4546,7 +5482,7 @@
                   }
                 },
                 {
-                  "line": 833,
+                  "line": 972,
                   "name": "close",
                   "receiver": "BackpackManager",
                   "target": {
@@ -4554,7 +5490,7 @@
                   }
                 },
                 {
-                  "line": 836,
+                  "line": 975,
                   "name": "save_game",
                   "target": {
                     "file": "src/escape_the_valley/save.py"
@@ -4569,21 +5505,58 @@
             {
               "calls": [
                 {
-                  "line": 851,
+                  "branch": "load_game is not _ORIG_LOAD_GAME",
+                  "line": 28,
                   "name": "load_game",
                   "target": {
                     "file": "src/escape_the_valley/save.py"
-                  }
+                  },
+                  "via": "_load_save_result"
                 },
                 {
-                  "line": 868,
+                  "branch": "state is None",
+                  "line": 30,
+                  "name": "LoadResult",
+                  "target": {
+                    "file": "src/escape_the_valley/save.py"
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "branch": "load_game is not _ORIG_LOAD_GAME",
+                  "line": 31,
+                  "name": "LoadResult",
+                  "target": {
+                    "file": "src/escape_the_valley/save.py"
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "branch": "load_game_result is not _ORIG_LOAD_GAME_RESULT",
+                  "line": 33,
+                  "name": "load_game_result",
+                  "target": {
+                    "file": "src/escape_the_valley/save.py"
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "line": 36,
+                  "name": "load_game_result",
+                  "target": {
+                    "file": "src/escape_the_valley/__init__.py"
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "line": 1004,
                   "name": "BackpackManager",
                   "target": {
                     "file": "src/escape_the_valley/backpack.py"
                   }
                 },
                 {
-                  "line": 868,
+                  "line": 1004,
                   "name": "save_game",
                   "passed": true,
                   "target": {
@@ -4591,7 +5564,7 @@
                   }
                 },
                 {
-                  "line": 871,
+                  "line": 1008,
                   "name": "_retry_pending",
                   "receiver": "BackpackManager",
                   "target": {
@@ -4599,7 +5572,7 @@
                   }
                 },
                 {
-                  "line": 873,
+                  "line": 1011,
                   "name": "close",
                   "receiver": "BackpackManager",
                   "target": {
@@ -4607,7 +5580,15 @@
                   }
                 },
                 {
-                  "line": 877,
+                  "branch": "mgr.missing_account",
+                  "line": 1017,
+                  "name": "save_game",
+                  "target": {
+                    "file": "src/escape_the_valley/save.py"
+                  }
+                },
+                {
+                  "line": 1028,
                   "name": "save_game",
                   "target": {
                     "file": "src/escape_the_valley/save.py"
@@ -4622,14 +5603,51 @@
             {
               "calls": [
                 {
-                  "line": 895,
+                  "branch": "load_game is not _ORIG_LOAD_GAME",
+                  "line": 28,
                   "name": "load_game",
                   "target": {
                     "file": "src/escape_the_valley/save.py"
-                  }
+                  },
+                  "via": "_load_save_result"
                 },
                 {
-                  "line": 902,
+                  "branch": "state is None",
+                  "line": 30,
+                  "name": "LoadResult",
+                  "target": {
+                    "file": "src/escape_the_valley/save.py"
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "branch": "load_game is not _ORIG_LOAD_GAME",
+                  "line": 31,
+                  "name": "LoadResult",
+                  "target": {
+                    "file": "src/escape_the_valley/save.py"
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "branch": "load_game_result is not _ORIG_LOAD_GAME_RESULT",
+                  "line": 33,
+                  "name": "load_game_result",
+                  "target": {
+                    "file": "src/escape_the_valley/save.py"
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "line": 36,
+                  "name": "load_game_result",
+                  "target": {
+                    "file": "src/escape_the_valley/__init__.py"
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "line": 1050,
                   "name": "proof_player_save",
                   "target": {
                     "file": "src/escape_the_valley/ledger_proof.py"
@@ -4644,21 +5662,58 @@
             {
               "calls": [
                 {
-                  "line": 913,
+                  "branch": "load_game is not _ORIG_LOAD_GAME",
+                  "line": 28,
                   "name": "load_game",
                   "target": {
                     "file": "src/escape_the_valley/save.py"
-                  }
+                  },
+                  "via": "_load_save_result"
                 },
                 {
-                  "line": 921,
+                  "branch": "state is None",
+                  "line": 30,
+                  "name": "LoadResult",
+                  "target": {
+                    "file": "src/escape_the_valley/save.py"
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "branch": "load_game is not _ORIG_LOAD_GAME",
+                  "line": 31,
+                  "name": "LoadResult",
+                  "target": {
+                    "file": "src/escape_the_valley/save.py"
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "branch": "load_game_result is not _ORIG_LOAD_GAME_RESULT",
+                  "line": 33,
+                  "name": "load_game_result",
+                  "target": {
+                    "file": "src/escape_the_valley/save.py"
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "line": 36,
+                  "name": "load_game_result",
+                  "target": {
+                    "file": "src/escape_the_valley/__init__.py"
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "line": 1066,
                   "name": "BackpackManager",
                   "target": {
                     "file": "src/escape_the_valley/backpack.py"
                   }
                 },
                 {
-                  "line": 921,
+                  "line": 1066,
                   "name": "save_game",
                   "passed": true,
                   "target": {
@@ -4666,8 +5721,16 @@
                   }
                 },
                 {
-                  "line": 922,
+                  "line": 1068,
                   "name": "wallet_info",
+                  "receiver": "BackpackManager",
+                  "target": {
+                    "file": "src/escape_the_valley/backpack.py"
+                  }
+                },
+                {
+                  "line": 1070,
+                  "name": "close",
                   "receiver": "BackpackManager",
                   "target": {
                     "file": "src/escape_the_valley/backpack.py"
@@ -4682,21 +5745,58 @@
             {
               "calls": [
                 {
-                  "line": 954,
+                  "branch": "load_game is not _ORIG_LOAD_GAME",
+                  "line": 28,
                   "name": "load_game",
                   "target": {
                     "file": "src/escape_the_valley/save.py"
-                  }
+                  },
+                  "via": "_load_save_result"
                 },
                 {
-                  "line": 980,
+                  "branch": "state is None",
+                  "line": 30,
+                  "name": "LoadResult",
+                  "target": {
+                    "file": "src/escape_the_valley/save.py"
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "branch": "load_game is not _ORIG_LOAD_GAME",
+                  "line": 31,
+                  "name": "LoadResult",
+                  "target": {
+                    "file": "src/escape_the_valley/save.py"
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "branch": "load_game_result is not _ORIG_LOAD_GAME_RESULT",
+                  "line": 33,
+                  "name": "load_game_result",
+                  "target": {
+                    "file": "src/escape_the_valley/save.py"
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "line": 36,
+                  "name": "load_game_result",
+                  "target": {
+                    "file": "src/escape_the_valley/__init__.py"
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "line": 1130,
                   "name": "BackpackManager",
                   "target": {
                     "file": "src/escape_the_valley/backpack.py"
                   }
                 },
                 {
-                  "line": 980,
+                  "line": 1130,
                   "name": "save_game",
                   "passed": true,
                   "target": {
@@ -4704,7 +5804,7 @@
                   }
                 },
                 {
-                  "line": 983,
+                  "line": 1134,
                   "name": "send_parcel",
                   "receiver": "BackpackManager",
                   "target": {
@@ -4712,7 +5812,7 @@
                   }
                 },
                 {
-                  "line": 985,
+                  "line": 1137,
                   "name": "close",
                   "receiver": "BackpackManager",
                   "target": {
@@ -4720,7 +5820,7 @@
                   }
                 },
                 {
-                  "line": 988,
+                  "line": 1140,
                   "name": "save_game",
                   "target": {
                     "file": "src/escape_the_valley/save.py"
@@ -4735,11 +5835,48 @@
             {
               "calls": [
                 {
-                  "line": 1002,
+                  "branch": "load_game is not _ORIG_LOAD_GAME",
+                  "line": 28,
                   "name": "load_game",
                   "target": {
                     "file": "src/escape_the_valley/save.py"
-                  }
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "branch": "state is None",
+                  "line": 30,
+                  "name": "LoadResult",
+                  "target": {
+                    "file": "src/escape_the_valley/save.py"
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "branch": "load_game is not _ORIG_LOAD_GAME",
+                  "line": 31,
+                  "name": "LoadResult",
+                  "target": {
+                    "file": "src/escape_the_valley/save.py"
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "branch": "load_game_result is not _ORIG_LOAD_GAME_RESULT",
+                  "line": 33,
+                  "name": "load_game_result",
+                  "target": {
+                    "file": "src/escape_the_valley/save.py"
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "line": 36,
+                  "name": "load_game_result",
+                  "target": {
+                    "file": "src/escape_the_valley/__init__.py"
+                  },
+                  "via": "_load_save_result"
                 }
               ],
               "exported": true,
@@ -4750,21 +5887,58 @@
             {
               "calls": [
                 {
-                  "line": 1032,
+                  "branch": "load_game is not _ORIG_LOAD_GAME",
+                  "line": 28,
                   "name": "load_game",
                   "target": {
                     "file": "src/escape_the_valley/save.py"
-                  }
+                  },
+                  "via": "_load_save_result"
                 },
                 {
-                  "line": 1050,
+                  "branch": "state is None",
+                  "line": 30,
+                  "name": "LoadResult",
+                  "target": {
+                    "file": "src/escape_the_valley/save.py"
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "branch": "load_game is not _ORIG_LOAD_GAME",
+                  "line": 31,
+                  "name": "LoadResult",
+                  "target": {
+                    "file": "src/escape_the_valley/save.py"
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "branch": "load_game_result is not _ORIG_LOAD_GAME_RESULT",
+                  "line": 33,
+                  "name": "load_game_result",
+                  "target": {
+                    "file": "src/escape_the_valley/save.py"
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "line": 36,
+                  "name": "load_game_result",
+                  "target": {
+                    "file": "src/escape_the_valley/__init__.py"
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "line": 1211,
                   "name": "BackpackManager",
                   "target": {
                     "file": "src/escape_the_valley/backpack.py"
                   }
                 },
                 {
-                  "line": 1050,
+                  "line": 1211,
                   "name": "save_game",
                   "passed": true,
                   "target": {
@@ -4772,7 +5946,7 @@
                   }
                 },
                 {
-                  "line": 1051,
+                  "line": 1213,
                   "name": "accept_parcel",
                   "receiver": "BackpackManager",
                   "target": {
@@ -4780,7 +5954,15 @@
                   }
                 },
                 {
-                  "line": 1052,
+                  "line": 1215,
+                  "name": "close",
+                  "receiver": "BackpackManager",
+                  "target": {
+                    "file": "src/escape_the_valley/backpack.py"
+                  }
+                },
+                {
+                  "line": 1219,
                   "name": "save_game",
                   "target": {
                     "file": "src/escape_the_valley/save.py"
@@ -4795,11 +5977,48 @@
             {
               "calls": [
                 {
-                  "line": 1061,
+                  "branch": "load_game is not _ORIG_LOAD_GAME",
+                  "line": 28,
                   "name": "load_game",
                   "target": {
                     "file": "src/escape_the_valley/save.py"
-                  }
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "branch": "state is None",
+                  "line": 30,
+                  "name": "LoadResult",
+                  "target": {
+                    "file": "src/escape_the_valley/save.py"
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "branch": "load_game is not _ORIG_LOAD_GAME",
+                  "line": 31,
+                  "name": "LoadResult",
+                  "target": {
+                    "file": "src/escape_the_valley/save.py"
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "branch": "load_game_result is not _ORIG_LOAD_GAME_RESULT",
+                  "line": 33,
+                  "name": "load_game_result",
+                  "target": {
+                    "file": "src/escape_the_valley/save.py"
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "line": 36,
+                  "name": "load_game_result",
+                  "target": {
+                    "file": "src/escape_the_valley/__init__.py"
+                  },
+                  "via": "_load_save_result"
                 }
               ],
               "exported": true,
@@ -4810,11 +6029,48 @@
             {
               "calls": [
                 {
-                  "line": 1089,
+                  "branch": "load_game is not _ORIG_LOAD_GAME",
+                  "line": 28,
                   "name": "load_game",
                   "target": {
                     "file": "src/escape_the_valley/save.py"
-                  }
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "branch": "state is None",
+                  "line": 30,
+                  "name": "LoadResult",
+                  "target": {
+                    "file": "src/escape_the_valley/save.py"
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "branch": "load_game is not _ORIG_LOAD_GAME",
+                  "line": 31,
+                  "name": "LoadResult",
+                  "target": {
+                    "file": "src/escape_the_valley/save.py"
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "branch": "load_game_result is not _ORIG_LOAD_GAME_RESULT",
+                  "line": 33,
+                  "name": "load_game_result",
+                  "target": {
+                    "file": "src/escape_the_valley/save.py"
+                  },
+                  "via": "_load_save_result"
+                },
+                {
+                  "line": 36,
+                  "name": "load_game_result",
+                  "target": {
+                    "file": "src/escape_the_valley/__init__.py"
+                  },
+                  "via": "_load_save_result"
                 }
               ],
               "exported": true,
@@ -4838,31 +6094,37 @@
             {
               "in": "__init__",
               "kind": "except",
-              "line": 101
+              "line": 103
+            },
+            {
+              "in": "close",
+              "kind": "except",
+              "line": 121
             },
             {
               "in": "_apply_memory_proposals",
               "kind": "except",
-              "line": 584
+              "line": 618
             },
             {
               "in": "_apply_memory_proposals",
               "kind": "except",
-              "line": 591
+              "line": 625
             },
             {
               "in": "_settle_checkpoint",
               "kind": "except",
-              "line": 634
+              "line": 669
             },
             {
               "in": "_check_parcels",
               "kind": "except",
-              "line": 683
+              "line": 714
             }
           ],
-          "hash": "4cb13c9115e297ec188430e568411ed6e379621ac9c7495831d162003e80afb1",
+          "hash": "9ac5256348ad045658046f1d34b4753640cc058cf4b365abaa8533a81da5998b",
           "importOrder": [
+            "src/escape_the_valley/backpack_models.py",
             "src/escape_the_valley/events.py",
             "src/escape_the_valley/gm.py",
             "src/escape_the_valley/memory.py",
@@ -4873,8 +6135,7 @@
             "src/escape_the_valley/step_engine.py",
             "src/escape_the_valley/ui.py",
             "src/escape_the_valley/worldgen.py",
-            "src/escape_the_valley/backpack.py",
-            "src/escape_the_valley/backpack_models.py"
+            "src/escape_the_valley/backpack.py"
           ],
           "importsFiles": [
             "src/escape_the_valley/backpack.py",
@@ -5019,85 +6280,85 @@
             {
               "in": "_tag_names",
               "kind": "except",
-              "line": 217
+              "line": 250
             },
             {
               "in": "_http_error_body",
               "kind": "except",
-              "line": 261
+              "line": 294
             },
             {
               "in": "_http_error_body",
               "kind": "except",
-              "line": 270
+              "line": 303
             },
             {
               "in": "is_available",
               "kind": "except",
-              "line": 359
+              "line": 393
             },
             {
               "in": "is_available",
               "kind": "except",
-              "line": 364
+              "line": 398
             },
             {
               "in": "_request_epilogue",
               "kind": "except",
-              "line": 636
+              "line": 670
             },
             {
               "in": "_request_epilogue",
               "kind": "except",
-              "line": 643
+              "line": 677
             },
             {
               "in": "_post_text",
               "kind": "except",
-              "line": 695
+              "line": 729
             },
             {
               "in": "_request_scene",
               "kind": "except",
-              "line": 785
+              "line": 819
             },
             {
               "in": "_request_scene",
               "kind": "except",
-              "line": 796
+              "line": 830
             },
             {
               "in": "_request_outcome",
               "kind": "except",
-              "line": 855
+              "line": 889
             },
             {
               "in": "_request_outcome",
               "kind": "except",
-              "line": 862
+              "line": 896
             },
             {
               "in": "_parse_json",
               "kind": "except",
-              "line": 941
+              "line": 975
             },
             {
               "in": "_parse_json",
               "kind": "except",
-              "line": 950
+              "line": 984
             },
             {
               "in": "_decode_u",
               "kind": "except",
-              "line": 1385
+              "line": 1420
             },
             {
               "in": "_safe_emit",
               "kind": "except",
-              "line": 1411
+              "line": 1446
             }
           ],
-          "hash": "33276502da9fc51343577c96b226a9dc2a82522d25003273bf7dccc207e28ebc",
+          "hash": "f921e62d7004b2e26ee3c3895bfa59798ec9248c0b3f0c69dae61b938290b6f5",
           "importsFiles": [
             "src/escape_the_valley/events.py",
             "src/escape_the_valley/memory.py",
@@ -5108,7 +6369,7 @@
             {
               "calls": [
                 {
-                  "line": 216,
+                  "line": 249,
                   "name": "json",
                   "target": null
                 }
@@ -5121,7 +6382,7 @@
             {
               "calls": [
                 {
-                  "line": 256,
+                  "line": 289,
                   "name": "json",
                   "target": null
                 }
@@ -5134,7 +6395,7 @@
             {
               "calls": [
                 {
-                  "line": 946,
+                  "line": 980,
                   "name": "rfind",
                   "target": null
                 }
@@ -5147,7 +6408,7 @@
             {
               "calls": [
                 {
-                  "line": 946,
+                  "line": 980,
                   "name": "rfind",
                   "target": null,
                   "via": "_parse_json"
@@ -5243,15 +6504,20 @@
             {
               "in": "run_proof",
               "kind": "raise",
-              "line": 676
+              "line": 776
             },
             {
               "in": "run_proof",
               "kind": "raise",
-              "line": 690
+              "line": 790
+            },
+            {
+              "in": "run_proof",
+              "kind": "raise",
+              "line": 835
             }
           ],
-          "hash": "27a970b297de08aa17c8ea237c44ae5b3551c6feefd16d2cfd5a147bcc780688",
+          "hash": "cf096b0d53da2c30d40ee4546fa1034f7959e243ec59fc26a28f4b1f0c161a61",
           "importsFiles": [
             "src/escape_the_valley/backpack.py",
             "src/escape_the_valley/backpack_models.py",
@@ -5267,7 +6533,7 @@
             {
               "calls": [
                 {
-                  "line": 148,
+                  "line": 153,
                   "name": "XRPL_RESOURCES",
                   "passed": true,
                   "target": {
@@ -5283,7 +6549,7 @@
             {
               "calls": [
                 {
-                  "line": 527,
+                  "line": 583,
                   "name": "BackpackManager",
                   "target": {
                     "file": "src/escape_the_valley/backpack.py"
@@ -5291,7 +6557,7 @@
                 },
                 {
                   "branch": "not mgr.available",
-                  "line": 530,
+                  "line": 586,
                   "name": "XRPL_EXTRA_MISSING_MSG",
                   "passed": true,
                   "target": {
@@ -5299,14 +6565,14 @@
                   }
                 },
                 {
-                  "line": 538,
+                  "line": 594,
                   "name": "minted_snapshot_of",
                   "target": {
                     "file": "src/escape_the_valley/backpack_models.py"
                   }
                 },
                 {
-                  "line": 546,
+                  "line": 602,
                   "name": "XRPL_RESOURCES",
                   "passed": true,
                   "target": {
@@ -5322,7 +6588,7 @@
             {
               "calls": [
                 {
-                  "line": 527,
+                  "line": 583,
                   "name": "BackpackManager",
                   "target": {
                     "file": "src/escape_the_valley/backpack.py"
@@ -5331,7 +6597,7 @@
                 },
                 {
                   "branch": "not mgr.available",
-                  "line": 530,
+                  "line": 586,
                   "name": "XRPL_EXTRA_MISSING_MSG",
                   "passed": true,
                   "target": {
@@ -5340,7 +6606,7 @@
                   "via": "proof_player_save"
                 },
                 {
-                  "line": 538,
+                  "line": 594,
                   "name": "minted_snapshot_of",
                   "target": {
                     "file": "src/escape_the_valley/backpack_models.py"
@@ -5348,7 +6614,7 @@
                   "via": "proof_player_save"
                 },
                 {
-                  "line": 546,
+                  "line": 602,
                   "name": "XRPL_RESOURCES",
                   "passed": true,
                   "target": {
@@ -5365,14 +6631,14 @@
             {
               "calls": [
                 {
-                  "line": 622,
+                  "line": 722,
                   "name": "PlayerIntent",
                   "target": {
                     "file": "src/escape_the_valley/intent.py"
                   }
                 },
                 {
-                  "line": 626,
+                  "line": 726,
                   "name": "can_hard_ration",
                   "target": {
                     "file": "src/escape_the_valley/physics.py"
@@ -5380,14 +6646,14 @@
                 },
                 {
                   "branch": "can_hard_ration(state)",
-                  "line": 627,
+                  "line": 727,
                   "name": "PlayerIntent",
                   "target": {
                     "file": "src/escape_the_valley/intent.py"
                   }
                 },
                 {
-                  "line": 628,
+                  "line": 728,
                   "name": "can_desperate_repair",
                   "target": {
                     "file": "src/escape_the_valley/physics.py"
@@ -5395,14 +6661,14 @@
                 },
                 {
                   "branch": "can_desperate_repair(state)",
-                  "line": 629,
+                  "line": 729,
                   "name": "PlayerIntent",
                   "target": {
                     "file": "src/escape_the_valley/intent.py"
                   }
                 },
                 {
-                  "line": 630,
+                  "line": 730,
                   "name": "can_abandon_cargo",
                   "target": {
                     "file": "src/escape_the_valley/physics.py"
@@ -5410,7 +6676,7 @@
                 },
                 {
                   "branch": "can_abandon_cargo(state)",
-                  "line": 631,
+                  "line": 731,
                   "name": "PlayerIntent",
                   "target": {
                     "file": "src/escape_the_valley/intent.py"
@@ -5418,7 +6684,7 @@
                 },
                 {
                   "branch": "state.last_action == \"REST\"",
-                  "line": 636,
+                  "line": 736,
                   "name": "PlayerIntent",
                   "target": {
                     "file": "src/escape_the_valley/intent.py"
@@ -5426,7 +6692,7 @@
                 },
                 {
                   "branch": "state.last_action != \"REPAIR\"",
-                  "line": 638,
+                  "line": 738,
                   "name": "PlayerIntent",
                   "target": {
                     "file": "src/escape_the_valley/intent.py"
@@ -5434,7 +6700,7 @@
                 },
                 {
                   "branch": "state.wagon.condition < 50 and state.supplies.parts > 0",
-                  "line": 641,
+                  "line": 741,
                   "name": "PlayerIntent",
                   "target": {
                     "file": "src/escape_the_valley/intent.py"
@@ -5442,7 +6708,7 @@
                 },
                 {
                   "branch": "state.supplies.food < state.party.alive_count * 4 and state…",
-                  "line": 643,
+                  "line": 743,
                   "name": "PlayerIntent",
                   "target": {
                     "file": "src/escape_the_valley/intent.py"
@@ -5450,7 +6716,7 @@
                 },
                 {
                   "branch": "sick_or_hurt >= 2",
-                  "line": 650,
+                  "line": 750,
                   "name": "PlayerIntent",
                   "target": {
                     "file": "src/escape_the_valley/intent.py"
@@ -5465,21 +6731,21 @@
             {
               "calls": [
                 {
-                  "line": 674,
+                  "line": 774,
                   "name": "BackpackManager",
                   "target": {
                     "file": "src/escape_the_valley/backpack.py"
                   }
                 },
                 {
-                  "line": 681,
+                  "line": 781,
                   "name": "create_new_run",
                   "target": {
                     "file": "src/escape_the_valley/worldgen.py"
                   }
                 },
                 {
-                  "line": 685,
+                  "line": 785,
                   "name": "enable",
                   "receiver": "BackpackManager",
                   "target": {
@@ -5487,35 +6753,35 @@
                   }
                 },
                 {
-                  "line": 692,
+                  "line": 792,
                   "name": "minted_snapshot_of",
                   "target": {
                     "file": "src/escape_the_valley/backpack_models.py"
                   }
                 },
                 {
-                  "line": 697,
+                  "line": 797,
                   "name": "PlayerIntent",
                   "target": {
                     "file": "src/escape_the_valley/intent.py"
                   }
                 },
                 {
-                  "line": 706,
+                  "line": 806,
                   "name": "GMConfig",
                   "target": {
                     "file": "src/escape_the_valley/gm.py"
                   }
                 },
                 {
-                  "line": 704,
+                  "line": 804,
                   "name": "StepEngine",
                   "target": {
                     "file": "src/escape_the_valley/step_engine.py"
                   }
                 },
                 {
-                  "line": 713,
+                  "line": 813,
                   "name": "step",
                   "receiver": "StepEngine",
                   "target": {
@@ -5523,7 +6789,7 @@
                   }
                 },
                 {
-                  "line": 622,
+                  "line": 722,
                   "name": "PlayerIntent",
                   "target": {
                     "file": "src/escape_the_valley/intent.py"
@@ -5531,7 +6797,7 @@
                   "via": "_pick_action"
                 },
                 {
-                  "line": 626,
+                  "line": 726,
                   "name": "can_hard_ration",
                   "target": {
                     "file": "src/escape_the_valley/physics.py"
@@ -5540,7 +6806,7 @@
                 },
                 {
                   "branch": "can_hard_ration(state)",
-                  "line": 627,
+                  "line": 727,
                   "name": "PlayerIntent",
                   "target": {
                     "file": "src/escape_the_valley/intent.py"
@@ -5548,7 +6814,7 @@
                   "via": "_pick_action"
                 },
                 {
-                  "line": 628,
+                  "line": 728,
                   "name": "can_desperate_repair",
                   "target": {
                     "file": "src/escape_the_valley/physics.py"
@@ -5557,7 +6823,7 @@
                 },
                 {
                   "branch": "can_desperate_repair(state)",
-                  "line": 629,
+                  "line": 729,
                   "name": "PlayerIntent",
                   "target": {
                     "file": "src/escape_the_valley/intent.py"
@@ -5565,7 +6831,7 @@
                   "via": "_pick_action"
                 },
                 {
-                  "line": 630,
+                  "line": 730,
                   "name": "can_abandon_cargo",
                   "target": {
                     "file": "src/escape_the_valley/physics.py"
@@ -5574,7 +6840,7 @@
                 },
                 {
                   "branch": "can_abandon_cargo(state)",
-                  "line": 631,
+                  "line": 731,
                   "name": "PlayerIntent",
                   "target": {
                     "file": "src/escape_the_valley/intent.py"
@@ -5583,7 +6849,7 @@
                 },
                 {
                   "branch": "state.last_action == \"REST\"",
-                  "line": 636,
+                  "line": 736,
                   "name": "PlayerIntent",
                   "target": {
                     "file": "src/escape_the_valley/intent.py"
@@ -5592,7 +6858,7 @@
                 },
                 {
                   "branch": "state.last_action != \"REPAIR\"",
-                  "line": 638,
+                  "line": 738,
                   "name": "PlayerIntent",
                   "target": {
                     "file": "src/escape_the_valley/intent.py"
@@ -5601,7 +6867,7 @@
                 },
                 {
                   "branch": "state.wagon.condition < 50 and state.supplies.parts > 0",
-                  "line": 641,
+                  "line": 741,
                   "name": "PlayerIntent",
                   "target": {
                     "file": "src/escape_the_valley/intent.py"
@@ -5610,7 +6876,7 @@
                 },
                 {
                   "branch": "state.supplies.food < state.party.alive_count * 4 and state…",
-                  "line": 643,
+                  "line": 743,
                   "name": "PlayerIntent",
                   "target": {
                     "file": "src/escape_the_valley/intent.py"
@@ -5619,7 +6885,7 @@
                 },
                 {
                   "branch": "sick_or_hurt >= 2",
-                  "line": 650,
+                  "line": 750,
                   "name": "PlayerIntent",
                   "target": {
                     "file": "src/escape_the_valley/intent.py"
@@ -5627,7 +6893,7 @@
                   "via": "_pick_action"
                 },
                 {
-                  "line": 715,
+                  "line": 815,
                   "name": "step",
                   "receiver": "StepEngine",
                   "target": {
@@ -5635,7 +6901,7 @@
                   }
                 },
                 {
-                  "line": 721,
+                  "line": 821,
                   "name": "settle",
                   "receiver": "BackpackManager",
                   "target": {
@@ -5643,7 +6909,7 @@
                   }
                 },
                 {
-                  "line": 723,
+                  "line": 823,
                   "name": "wallet_info",
                   "receiver": "BackpackManager",
                   "target": {
@@ -5651,7 +6917,7 @@
                   }
                 },
                 {
-                  "line": 728,
+                  "line": 828,
                   "name": "fetch_onchain_memos",
                   "receiver": "BackpackManager",
                   "target": {
@@ -5695,7 +6961,7 @@
             "emit_wagon_card",
             "validate_gm_cards"
           ],
-          "hash": "c7b7512f4a2deef7af026bf356d45f6f171a6ae699b6c8047a3917db2c649782",
+          "hash": "0c3c9dd9cff1e0659bc2e3c9974bbbffb84409190a2c3f55a43430bd1248a947",
           "importsFiles": [
             "src/escape_the_valley/events.py",
             "src/escape_the_valley/memory.py",
@@ -6108,7 +7374,7 @@
             "rest_day",
             "update_morale"
           ],
-          "hash": "c422247f2823775ebc7face9f0a024769435cdc5516fa66c02f93f1726fcc10f",
+          "hash": "8b9efe164b9c236341ab7556f4afe3323bdb4639361ca6e50bc1908909768752",
           "importsFiles": [
             "src/escape_the_valley/models.py"
           ],
@@ -6197,9 +7463,14 @@
               "in": "_load_supplies",
               "kind": "except",
               "line": 604
+            },
+            {
+              "in": "_load_backpack",
+              "kind": "raise",
+              "line": 695
             }
           ],
-          "hash": "84366d62dd2454e9aaf1f23fe9b82e5eb832ba25c5604804556f3213b12cd91c",
+          "hash": "78a5606902d1cd50597d4ca533afc51e1d35a7e2ed2c4f4fc95bc077633a20a5",
           "importsFiles": [
             "src/escape_the_valley/backpack_models.py",
             "src/escape_the_valley/models.py",
@@ -6442,7 +7713,7 @@
                 },
                 {
                   "branch": "not data",
-                  "line": 689,
+                  "line": 693,
                   "name": "BackpackState",
                   "target": {
                     "file": "src/escape_the_valley/backpack_models.py"
@@ -6450,7 +7721,7 @@
                   "via": "_load_backpack"
                 },
                 {
-                  "line": 701,
+                  "line": 707,
                   "name": "SettlementRecord",
                   "target": {
                     "file": "src/escape_the_valley/backpack_models.py"
@@ -6458,7 +7729,7 @@
                   "via": "_load_backpack"
                 },
                 {
-                  "line": 725,
+                  "line": 731,
                   "name": "ParcelRecord",
                   "target": {
                     "file": "src/escape_the_valley/backpack_models.py"
@@ -6466,7 +7737,7 @@
                   "via": "_load_backpack"
                 },
                 {
-                  "line": 736,
+                  "line": 742,
                   "name": "SentParcelRecord",
                   "target": {
                     "file": "src/escape_the_valley/backpack_models.py"
@@ -6640,7 +7911,7 @@
                 },
                 {
                   "branch": "not data",
-                  "line": 689,
+                  "line": 693,
                   "name": "BackpackState",
                   "target": {
                     "file": "src/escape_the_valley/backpack_models.py"
@@ -6648,7 +7919,7 @@
                   "via": "_load_backpack"
                 },
                 {
-                  "line": 701,
+                  "line": 707,
                   "name": "SettlementRecord",
                   "target": {
                     "file": "src/escape_the_valley/backpack_models.py"
@@ -6656,7 +7927,7 @@
                   "via": "_load_backpack"
                 },
                 {
-                  "line": 725,
+                  "line": 731,
                   "name": "ParcelRecord",
                   "target": {
                     "file": "src/escape_the_valley/backpack_models.py"
@@ -6664,7 +7935,7 @@
                   "via": "_load_backpack"
                 },
                 {
-                  "line": 736,
+                  "line": 742,
                   "name": "SentParcelRecord",
                   "target": {
                     "file": "src/escape_the_valley/backpack_models.py"
@@ -6807,7 +8078,7 @@
                 },
                 {
                   "branch": "not data",
-                  "line": 689,
+                  "line": 693,
                   "name": "BackpackState",
                   "target": {
                     "file": "src/escape_the_valley/backpack_models.py"
@@ -6815,7 +8086,7 @@
                   "via": "_load_backpack"
                 },
                 {
-                  "line": 701,
+                  "line": 707,
                   "name": "SettlementRecord",
                   "target": {
                     "file": "src/escape_the_valley/backpack_models.py"
@@ -6823,7 +8094,7 @@
                   "via": "_load_backpack"
                 },
                 {
-                  "line": 725,
+                  "line": 731,
                   "name": "ParcelRecord",
                   "target": {
                     "file": "src/escape_the_valley/backpack_models.py"
@@ -6831,7 +8102,7 @@
                   "via": "_load_backpack"
                 },
                 {
-                  "line": 736,
+                  "line": 742,
                   "name": "SentParcelRecord",
                   "target": {
                     "file": "src/escape_the_valley/backpack_models.py"
@@ -6839,7 +8110,7 @@
                   "via": "_load_backpack"
                 },
                 {
-                  "line": 747,
+                  "line": 753,
                   "name": "PermitRecord",
                   "target": {
                     "file": "src/escape_the_valley/backpack_models.py"
@@ -6847,7 +8118,7 @@
                   "via": "_load_backpack"
                 },
                 {
-                  "line": 691,
+                  "line": 697,
                   "name": "BackpackState",
                   "target": {
                     "file": "src/escape_the_valley/backpack_models.py"
@@ -6917,42 +8188,42 @@
               "calls": [
                 {
                   "branch": "not data",
-                  "line": 689,
+                  "line": 693,
                   "name": "BackpackState",
                   "target": {
                     "file": "src/escape_the_valley/backpack_models.py"
                   }
                 },
                 {
-                  "line": 701,
+                  "line": 707,
                   "name": "SettlementRecord",
                   "target": {
                     "file": "src/escape_the_valley/backpack_models.py"
                   }
                 },
                 {
-                  "line": 725,
+                  "line": 731,
                   "name": "ParcelRecord",
                   "target": {
                     "file": "src/escape_the_valley/backpack_models.py"
                   }
                 },
                 {
-                  "line": 736,
+                  "line": 742,
                   "name": "SentParcelRecord",
                   "target": {
                     "file": "src/escape_the_valley/backpack_models.py"
                   }
                 },
                 {
-                  "line": 747,
+                  "line": 753,
                   "name": "PermitRecord",
                   "target": {
                     "file": "src/escape_the_valley/backpack_models.py"
                   }
                 },
                 {
-                  "line": 691,
+                  "line": 697,
                   "name": "BackpackState",
                   "target": {
                     "file": "src/escape_the_valley/backpack_models.py"
@@ -6977,35 +8248,40 @@
             {
               "in": "__init__",
               "kind": "except",
-              "line": 187
+              "line": 188
+            },
+            {
+              "in": "close",
+              "kind": "except",
+              "line": 246
             },
             {
               "in": "_do_change_pace",
               "kind": "except",
-              "line": 588
+              "line": 623
             },
             {
               "in": "_apply_memory_proposals",
               "kind": "except",
-              "line": 808
+              "line": 845
             },
             {
               "in": "_apply_memory_proposals",
               "kind": "except",
-              "line": 816
+              "line": 853
             },
             {
               "in": "_settle_checkpoint",
               "kind": "except",
-              "line": 1362
+              "line": 1403
             },
             {
               "in": "_check_parcels",
               "kind": "except",
-              "line": 1416
+              "line": 1453
             }
           ],
-          "hash": "1ac46df472cdf414e52f07603775e5fd4ff952f058d268ed81a8893719bd8db7",
+          "hash": "509533256aaf578f241beb44acce36b1c9a56b9669e6f8fe7b918e8de6939d89",
           "importsFiles": [
             "src/escape_the_valley/backpack.py",
             "src/escape_the_valley/backpack_models.py",
@@ -7024,7 +8300,22 @@
             {
               "calls": [
                 {
-                  "line": 1668,
+                  "line": 1540,
+                  "name": "build_gm_brief",
+                  "target": {
+                    "file": "src/escape_the_valley/memory.py"
+                  }
+                }
+              ],
+              "exported": false,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "_outcome_brief_with_scene_callbacks"
+            },
+            {
+              "calls": [
+                {
+                  "line": 1721,
                   "name": "EndingResult",
                   "target": {
                     "file": "src/escape_the_valley/models.py"
@@ -7047,85 +8338,85 @@
             {
               "in": "_reflow_hud",
               "kind": "except",
-              "line": 814
+              "line": 815
             },
             {
               "in": "_render_all",
               "kind": "except",
-              "line": 940
+              "line": 960
             },
             {
               "in": "action_change_pace",
               "kind": "except",
-              "line": 1199
+              "line": 1262
             },
             {
               "in": "_on_narration_token",
               "kind": "except",
-              "line": 1292
+              "line": 1362
             },
             {
               "in": "_compute_epilogue",
               "kind": "except",
-              "line": 1366
+              "line": 1436
             },
             {
               "in": "action_copy_postcard",
               "kind": "except",
-              "line": 1396
+              "line": 1474
             },
             {
               "in": "_has_worker_runtime",
               "kind": "except",
-              "line": 1410
+              "line": 1488
             },
             {
               "in": "_worker_failed",
               "kind": "except",
-              "line": 1458
+              "line": 1536
             },
             {
               "in": "_step_worker",
               "kind": "except",
-              "line": 1503
+              "line": 1581
             },
             {
               "in": "_enable_worker",
               "kind": "except",
-              "line": 1585
+              "line": 1665
             },
             {
               "in": "_settle_worker",
               "kind": "except",
-              "line": 1671
+              "line": 1757
             },
             {
               "in": "_wallet_info_worker",
               "kind": "except",
-              "line": 1723
+              "line": 1813
             },
             {
               "in": "_ledger_proof_worker",
               "kind": "except",
-              "line": 1772
+              "line": 1862
             },
             {
               "in": "action_send_parcel",
               "kind": "except",
-              "line": 1825
+              "line": 1915
             },
             {
               "in": "on_input_submitted",
               "kind": "except",
-              "line": 1865
+              "line": 1955
             },
             {
               "in": "_send_parcel_worker",
               "kind": "except",
-              "line": 1922
+              "line": 2014
             }
           ],
-          "hash": "ae33e156011f0c1fe4cf6eb599d29806a8110c7f82b330d5880eb32915ffcb86",
+          "hash": "63f45b8cbb7a9fe21d1ea143671b5f80dbf42d56781caba21a2d26bd67e71b09",
           "importOrder": [
             "src/escape_the_valley/resources.py",
             "src/escape_the_valley/ui.py",
@@ -7163,9 +8454,10 @@
           "path": "src/escape_the_valley/tui_app.py"
         },
         {
-          "entry": "_ensure_utf8_stdio",
+          "entry": "_no_color",
           "entryRule": 1,
           "exports": [
+            "resolve_action_choice",
             "show_action_menu",
             "show_event_scene",
             "show_game_over",
@@ -7181,10 +8473,10 @@
             {
               "in": "_ensure_utf8_stdio",
               "kind": "except",
-              "line": 26
+              "line": 27
             }
           ],
-          "hash": "9c0c478bbc561468896cc94a25094a3c151f8cc5b981ba46b3b52cd6bc05f2d8",
+          "hash": "15565ea3568ab46f6b6fd672e1802c87d885d57ae66face47d2d79d7f3dc68ad",
           "importOrder": [
             "src/escape_the_valley/models.py",
             "src/escape_the_valley/resources.py",
@@ -7200,7 +8492,38 @@
             {
               "calls": [
                 {
-                  "line": 386,
+                  "line": 117,
+                  "name": "items",
+                  "target": {
+                    "file": "src/escape_the_valley/resources.py"
+                  }
+                }
+              ],
+              "exported": false,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "_gear_line"
+            },
+            {
+              "calls": [
+                {
+                  "line": 117,
+                  "name": "items",
+                  "target": {
+                    "file": "src/escape_the_valley/resources.py"
+                  },
+                  "via": "_gear_line"
+                }
+              ],
+              "exported": true,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "show_status"
+            },
+            {
+              "calls": [
+                {
+                  "line": 514,
                   "name": "build_deterministic_epilogue",
                   "target": {
                     "file": "src/escape_the_valley/gm.py"
@@ -7268,40 +8591,45 @@
             {
               "in": "_worker_loop",
               "kind": "except",
-              "line": 381
+              "line": 384
+            },
+            {
+              "in": "_speak_with_timeout",
+              "kind": "raise",
+              "line": 409
             },
             {
               "in": "_run",
               "kind": "except",
-              "line": 414
+              "line": 421
             },
             {
               "in": "_speak_with_timeout",
               "kind": "raise",
-              "line": 423
+              "line": 430
             },
             {
               "in": "_speak_with_timeout",
               "kind": "raise",
-              "line": 428
+              "line": 435
             },
             {
               "in": "_play_audio",
               "kind": "except",
-              "line": 470
+              "line": 477
             },
             {
               "in": "_play_audio",
               "kind": "except",
-              "line": 480
+              "line": 487
             },
             {
               "in": "_play_audio",
               "kind": "raise",
-              "line": 483
+              "line": 490
             }
           ],
-          "hash": "d7992ecea0d2f7606d39bbdc28bd7f36180c3d31eef97132efeaf9a6ebf4a2d9",
+          "hash": "055d7e29c82570ec7d21434654e898fedc253a7fe36540704c8c4a4ded8d5528",
           "importsFiles": [
             "src/escape_the_valley/narration.py"
           ],
@@ -7317,7 +8645,14 @@
             "generate_weather",
             "pick_twists"
           ],
-          "hash": "5fdb5d6270890606a453e4d3008dec42e7a933caa1677dd1baaef55c24e639d4",
+          "failurePaths": [
+            {
+              "in": "generate_map",
+              "kind": "raise",
+              "line": 61
+            }
+          ],
+          "hash": "ecc5b346fd2e3a9d4ed91c1e859f6f86172171060024c3e9875514138fa3205a",
           "importsFiles": [
             "src/escape_the_valley/models.py",
             "src/escape_the_valley/resources.py"
@@ -7327,55 +8662,55 @@
             {
               "calls": [
                 {
-                  "line": 60,
+                  "line": 63,
                   "name": "choice",
                   "target": null
                 },
                 {
-                  "line": 62,
+                  "line": 65,
                   "name": "shuffle",
                   "target": null
                 },
                 {
-                  "line": 76,
+                  "line": 79,
                   "name": "randint",
                   "target": null
                 },
                 {
-                  "line": 99,
+                  "line": 102,
                   "name": "random",
                   "target": null
                 },
                 {
-                  "line": 94,
+                  "line": 97,
                   "name": "MapNode",
                   "target": {
                     "file": "src/escape_the_valley/models.py"
                   }
                 },
                 {
-                  "line": 107,
+                  "line": 110,
                   "name": "randint",
                   "target": null
                 },
                 {
-                  "line": 112,
+                  "line": 115,
                   "name": "random",
                   "target": null
                 },
                 {
-                  "line": 113,
+                  "line": 116,
                   "name": "randint",
                   "target": null
                 },
                 {
-                  "line": 140,
+                  "line": 143,
                   "name": "weighted_choice",
                   "target": null,
                   "via": "_place_caches"
                 },
                 {
-                  "line": 155,
+                  "line": 158,
                   "name": "choice",
                   "target": null,
                   "via": "_place_caches"
@@ -7389,12 +8724,12 @@
             {
               "calls": [
                 {
-                  "line": 140,
+                  "line": 143,
                   "name": "weighted_choice",
                   "target": null
                 },
                 {
-                  "line": 155,
+                  "line": 158,
                   "name": "choice",
                   "target": null
                 }
@@ -7407,7 +8742,7 @@
             {
               "calls": [
                 {
-                  "line": 193,
+                  "line": 196,
                   "name": "weighted_choice",
                   "target": null
                 }
@@ -7420,12 +8755,12 @@
             {
               "calls": [
                 {
-                  "line": 199,
+                  "line": 202,
                   "name": "shuffle",
                   "target": null
                 },
                 {
-                  "line": 200,
+                  "line": 203,
                   "name": "Trait",
                   "passed": true,
                   "target": {
@@ -7433,29 +8768,29 @@
                   }
                 },
                 {
-                  "line": 204,
+                  "line": 207,
                   "name": "randint",
-                  "target": null
-                },
-                {
-                  "line": 205,
-                  "name": "sample",
                   "target": null
                 },
                 {
                   "line": 208,
+                  "name": "sample",
+                  "target": null
+                },
+                {
+                  "line": 211,
                   "name": "randint",
                   "target": null
                 },
                 {
-                  "line": 206,
+                  "line": 209,
                   "name": "PartyMember",
                   "target": {
                     "file": "src/escape_the_valley/models.py"
                   }
                 },
                 {
-                  "line": 214,
+                  "line": 217,
                   "name": "PartyState",
                   "target": {
                     "file": "src/escape_the_valley/models.py"
@@ -7470,7 +8805,7 @@
             {
               "calls": [
                 {
-                  "line": 219,
+                  "line": 222,
                   "name": "TwistModifier",
                   "passed": true,
                   "target": {
@@ -7478,12 +8813,12 @@
                   }
                 },
                 {
-                  "line": 220,
+                  "line": 223,
                   "name": "randint",
                   "target": null
                 },
                 {
-                  "line": 221,
+                  "line": 224,
                   "name": "sample",
                   "target": null
                 }
@@ -7496,38 +8831,38 @@
             {
               "calls": [
                 {
-                  "line": 235,
+                  "line": 238,
                   "name": "SeededRNG",
                   "target": {
                     "file": "src/escape_the_valley/models.py"
                   }
                 },
                 {
-                  "line": 60,
+                  "line": 63,
                   "name": "choice",
                   "target": null,
                   "via": "generate_map"
                 },
                 {
-                  "line": 62,
+                  "line": 65,
                   "name": "shuffle",
                   "target": null,
                   "via": "generate_map"
                 },
                 {
-                  "line": 76,
+                  "line": 79,
                   "name": "randint",
                   "target": null,
                   "via": "generate_map"
                 },
                 {
-                  "line": 99,
+                  "line": 102,
                   "name": "random",
                   "target": null,
                   "via": "generate_map"
                 },
                 {
-                  "line": 94,
+                  "line": 97,
                   "name": "MapNode",
                   "target": {
                     "file": "src/escape_the_valley/models.py"
@@ -7535,43 +8870,43 @@
                   "via": "generate_map"
                 },
                 {
-                  "line": 107,
+                  "line": 110,
                   "name": "randint",
                   "target": null,
                   "via": "generate_map"
                 },
                 {
-                  "line": 112,
+                  "line": 115,
                   "name": "random",
                   "target": null,
                   "via": "generate_map"
                 },
                 {
-                  "line": 113,
+                  "line": 116,
                   "name": "randint",
                   "target": null,
                   "via": "generate_map"
                 },
                 {
-                  "line": 140,
+                  "line": 143,
                   "name": "weighted_choice",
                   "target": null,
                   "via": "_place_caches"
                 },
                 {
-                  "line": 155,
+                  "line": 158,
                   "name": "choice",
                   "target": null,
                   "via": "_place_caches"
                 },
                 {
-                  "line": 199,
+                  "line": 202,
                   "name": "shuffle",
                   "target": null,
                   "via": "generate_party"
                 },
                 {
-                  "line": 200,
+                  "line": 203,
                   "name": "Trait",
                   "passed": true,
                   "target": {
@@ -7580,25 +8915,25 @@
                   "via": "generate_party"
                 },
                 {
-                  "line": 204,
+                  "line": 207,
                   "name": "randint",
-                  "target": null,
-                  "via": "generate_party"
-                },
-                {
-                  "line": 205,
-                  "name": "sample",
                   "target": null,
                   "via": "generate_party"
                 },
                 {
                   "line": 208,
+                  "name": "sample",
+                  "target": null,
+                  "via": "generate_party"
+                },
+                {
+                  "line": 211,
                   "name": "randint",
                   "target": null,
                   "via": "generate_party"
                 },
                 {
-                  "line": 206,
+                  "line": 209,
                   "name": "PartyMember",
                   "target": {
                     "file": "src/escape_the_valley/models.py"
@@ -7606,7 +8941,7 @@
                   "via": "generate_party"
                 },
                 {
-                  "line": 214,
+                  "line": 217,
                   "name": "PartyState",
                   "target": {
                     "file": "src/escape_the_valley/models.py"
@@ -7614,7 +8949,7 @@
                   "via": "generate_party"
                 },
                 {
-                  "line": 219,
+                  "line": 222,
                   "name": "TwistModifier",
                   "passed": true,
                   "target": {
@@ -7623,19 +8958,19 @@
                   "via": "pick_twists"
                 },
                 {
-                  "line": 220,
+                  "line": 223,
                   "name": "randint",
                   "target": null,
                   "via": "pick_twists"
                 },
                 {
-                  "line": 221,
+                  "line": 224,
                   "name": "sample",
                   "target": null,
                   "via": "pick_twists"
                 },
                 {
-                  "line": 241,
+                  "line": 244,
                   "name": "Doctrine",
                   "passed": true,
                   "target": {
@@ -7643,7 +8978,7 @@
                   }
                 },
                 {
-                  "line": 241,
+                  "line": 244,
                   "name": "choice",
                   "receiver": "SeededRNG",
                   "target": {
@@ -7651,7 +8986,7 @@
                   }
                 },
                 {
-                  "line": 242,
+                  "line": 245,
                   "name": "Taboo",
                   "passed": true,
                   "target": {
@@ -7680,16 +9015,16 @@
           "where": [
             "caller"
           ],
-          "writes": 4
+          "writes": 3
         }
       ],
       "outsideReads": 19,
-      "outsideWrites": 4,
+      "outsideWrites": 3,
       "role": "code",
       "testRunners": [
         "pytest"
       ],
-      "testedBy": 24,
+      "testedBy": 30,
       "unresolvedNamed": [
         {
           "path": "src/escape_the_valley/notices.py",
@@ -7753,10 +9088,11 @@
             "src/escape_the_valley/ui.py",
             "src/escape_the_valley/worldgen.py"
           ],
-          "path": "tests/test_adapter.py"
+          "path": "tests/test_adapter.py",
+          "pytestStyle": true
         },
         {
-          "hash": "8ccaed49788855b968f6557cd16294faf4642840a62136709b3625f471f1b562",
+          "hash": "56094d72e7ebb0ed69acc0f18d5c22a40045afecc41fa568135b0398175fbf16",
           "importOrder": [
             "src/escape_the_valley/__init__.py",
             "src/escape_the_valley/backpack.py",
@@ -7776,6 +9112,7 @@
             "src/escape_the_valley/save.py"
           ],
           "path": "tests/test_backpack.py",
+          "pytestStyle": true,
           "testFramework": "pytest"
         },
         {
@@ -7798,14 +9135,16 @@
             "src/escape_the_valley/step_engine.py",
             "src/escape_the_valley/worldgen.py"
           ],
-          "path": "tests/test_backpack_ledger.py"
+          "path": "tests/test_backpack_ledger.py",
+          "pytestStyle": true
         },
         {
           "hash": "a93d6b0dc176b821ec7c8c6d15789a643aade49e791cf650508669c5c846e4e1",
           "importsFiles": [
             "src/escape_the_valley/backpack_models.py"
           ],
-          "path": "tests/test_backpack_models.py"
+          "path": "tests/test_backpack_models.py",
+          "pytestStyle": true
         },
         {
           "hash": "c665bfaaca8cafd4ad72218147b81d43fd6672b2191adc87821c566925c5e9fc",
@@ -7814,10 +9153,32 @@
             "src/escape_the_valley/save.py",
             "src/escape_the_valley/worldgen.py"
           ],
-          "path": "tests/test_backpack_save.py"
+          "path": "tests/test_backpack_save.py",
+          "pytestStyle": true
         },
         {
-          "hash": "e27b8226ca0f06d35e44a93ab44203e61772fd8d0c89ef485a876b99c5ab6758",
+          "hash": "76f5ee568b2fe0442808d1d124c29b93ef4904e71305fff2b0ef3462af03fc18",
+          "importOrder": [
+            "src/escape_the_valley/engine.py",
+            "src/escape_the_valley/ui.py",
+            "src/escape_the_valley/gm.py",
+            "src/escape_the_valley/worldgen.py",
+            "src/escape_the_valley/models.py",
+            "src/escape_the_valley/resources.py"
+          ],
+          "importsFiles": [
+            "src/escape_the_valley/engine.py",
+            "src/escape_the_valley/gm.py",
+            "src/escape_the_valley/models.py",
+            "src/escape_the_valley/resources.py",
+            "src/escape_the_valley/ui.py",
+            "src/escape_the_valley/worldgen.py"
+          ],
+          "path": "tests/test_camp_action_names.py",
+          "pytestStyle": true
+        },
+        {
+          "hash": "96d43921b2562d4ff41a3cd869fd73487eff96e6724a82948da9d815b2dc2f27",
           "importOrder": [
             "src/escape_the_valley/cli.py",
             "src/escape_the_valley/models.py",
@@ -7847,13 +9208,14 @@
             "site/src/site-config.ts"
           ],
           "path": "tests/test_cli_stats.py",
+          "pytestStyle": true,
           "spawns": [
             "src/escape_the_valley/__main__.py"
           ],
           "testFramework": "pytest"
         },
         {
-          "hash": "a38a1c5488ec3efabb10c7fd5abc3f24a1af499a7d85634fd82016e3240f5747",
+          "hash": "bad759f8c23f0879e99068610907fa7d2a070b52df23527a1d1cb0d964ca708e",
           "importOrder": [
             "src/escape_the_valley/models.py",
             "src/escape_the_valley/physics.py",
@@ -7870,7 +9232,8 @@
             "src/escape_the_valley/save.py",
             "src/escape_the_valley/worldgen.py"
           ],
-          "path": "tests/test_death_causes.py"
+          "path": "tests/test_death_causes.py",
+          "pytestStyle": true
         },
         {
           "hash": "8d569387df9deeb178b9b66133c0977d159e8d7b4b37ab11965e3ac2f2263819",
@@ -7883,10 +9246,11 @@
             "src/escape_the_valley/worldgen.py"
           ],
           "path": "tests/test_event_loader.py",
+          "pytestStyle": true,
           "testFramework": "pytest"
         },
         {
-          "hash": "6473f15ad056d77a95a3d40dca2ba3baf4e5585fbb2b1f8562a29f981f181db3",
+          "hash": "a3742dbbcb3a8d5a24e2ab5753dce8dd2793b1de6e1c9a16c906e72906dcb066",
           "importOrder": [
             "src/escape_the_valley/event_loader.py",
             "src/escape_the_valley/events.py",
@@ -7911,7 +9275,8 @@
             "src/escape_the_valley/ui.py",
             "src/escape_the_valley/worldgen.py"
           ],
-          "path": "tests/test_events.py"
+          "path": "tests/test_events.py",
+          "pytestStyle": true
         },
         {
           "exports": [
@@ -7938,13 +9303,14 @@
             "src/escape_the_valley/step_engine.py",
             "src/escape_the_valley/worldgen.py"
           ],
-          "path": "tests/test_fork_reload_and_silent_deaths.py"
+          "path": "tests/test_fork_reload_and_silent_deaths.py",
+          "pytestStyle": true
         },
         {
           "exports": [
             "test_live_four_tier_gate"
           ],
-          "hash": "092135086249dc2644f816cf7043fa159297f5b2f7ba9be1aea77f3f9c2a9f66",
+          "hash": "0e943c0fb603706e903da4372b0bc784500d5a9a74666139c7c9b973dc3d049f",
           "importsFiles": [
             "agents/skilled.py",
             "src/escape_the_valley/gm.py",
@@ -7954,20 +9320,42 @@
             "src/escape_the_valley/worldgen.py"
           ],
           "path": "tests/test_four_tier_live.py",
+          "pytestStyle": true,
           "testFramework": "pytest"
         },
         {
           "exports": [
+            "test_bytes_toc_key_extracted_verbatim",
             "test_check_objdump_floor_refuses_version_above_2_35",
             "test_cli_main_exits_nonzero_on_violation_and_zero_when_clean",
+            "test_cli_missing_binary_and_invalid_max_glibc_exit_codes",
+            "test_cli_selfcheck_imports_textual_and_xrpl_with_stdin_closed",
+            "test_default_objdump_runner_nonzero_exit_raises_objdump_failed",
+            "test_elf_member_with_non_so_name_is_inspected",
+            "test_every_entry_zero_glibc_versions_exits_one_with_reason",
             "test_inspect_binary_glibc_floor_refuses_fake_objdump_above_ceiling",
-            "test_parse_and_check_objdump_floor_accepts_up_to_2_35"
+            "test_live_objdump_runs_against_real_linux_elf",
+            "test_non_elf_bootloader_rejected_on_both_paths",
+            "test_non_elf_member_named_so_is_not_passed_off_as_inspected",
+            "test_parse_and_check_objdump_floor_accepts_up_to_2_35",
+            "test_patch_version_above_ceiling_is_rejected"
           ],
-          "hash": "4be09ec2bc7972efa1b42931c080044f60407888a87eda82371bcafd22d757d3",
+          "hash": "7952253b3f24d308d8099063abb151298cce718ed835ca7e49516dfad533475c",
+          "importOrder": [
+            "src/escape_the_valley/cli.py",
+            "scripts/check_glibc_floor.py",
+            "src/escape_the_valley/tui_app.py"
+          ],
           "importsFiles": [
-            "scripts/check_glibc_floor.py"
+            "scripts/check_glibc_floor.py",
+            "src/escape_the_valley/cli.py",
+            "src/escape_the_valley/tui_app.py"
           ],
           "path": "tests/test_glibc_floor.py",
+          "pytestStyle": true,
+          "spawns": [
+            "src/escape_the_valley/__main__.py"
+          ],
           "testFramework": "pytest"
         },
         {
@@ -7979,7 +9367,8 @@
             "src/escape_the_valley/models.py",
             "src/escape_the_valley/worldgen.py"
           ],
-          "path": "tests/test_gm.py"
+          "path": "tests/test_gm.py",
+          "pytestStyle": true
         },
         {
           "hash": "863bbcb26254e864fecb033d96c7c0af6fc6b56bdfe5b9df88bb365b00df651d",
@@ -7987,11 +9376,15 @@
             "src/escape_the_valley/ledger.py",
             "src/escape_the_valley/models.py"
           ],
-          "path": "tests/test_ledger.py"
+          "path": "tests/test_ledger.py",
+          "pytestStyle": true
         },
         {
           "exports": [
             "json_str",
+            "test_a_partial_mint_snapshot_keeps_the_keys_it_has",
+            "test_an_outage_still_fails_a_save_whose_memo_drifts",
+            "test_an_outage_still_fails_a_save_whose_totals_drift",
             "test_broken_conservation_fails",
             "test_clean_pass",
             "test_clean_pass_markdown_is_pass_not_inconclusive",
@@ -8001,6 +9394,7 @@
             "test_markdown_inconclusive_when_only_pending",
             "test_markdown_real_drift_still_fails_not_inconclusive",
             "test_memo_mismatch_fails",
+            "test_mint_banner_with_unread_memos_does_not_claim_the_memo_check_ran",
             "test_missing_ledger_balance_fails",
             "test_no_onchain_memos_marks_unverified",
             "test_onchain_memo_drift_fails",
@@ -8008,6 +9402,10 @@
             "test_onchain_memo_pass",
             "test_overlay_dict_has_no_secrets",
             "test_pending_settlement_fails",
+            "test_proof_after_a_reset_end_to_end_with_the_real_manager",
+            "test_proof_after_a_reset_is_inconclusive_with_the_reason",
+            "test_proof_after_a_reset_still_fails_a_save_whose_memo_drifts",
+            "test_proof_after_a_reset_still_fails_a_save_whose_totals_drift",
             "test_proof_player_save_does_not_call_run_proof",
             "test_proof_player_save_fail_on_balance_drift",
             "test_proof_player_save_inconclusive_when_backpack_off",
@@ -8016,15 +9414,22 @@
             "test_proof_player_save_inconclusive_when_pending",
             "test_proof_player_save_pass_on_loaded_save",
             "test_proof_player_save_still_fails_drift_without_mint_snapshot",
+            "test_proof_verdict_checks_the_save_before_the_outage",
+            "test_proof_with_only_the_issuer_gone_is_inconclusive",
+            "test_proof_with_unread_memos_and_drift_still_fails",
+            "test_proof_with_unread_memos_is_not_a_pass",
+            "test_reset_banner_without_a_mint_snapshot_claims_no_totals_check",
             "test_run_proof_does_not_leak_save_isolation_into_the_process",
             "test_run_proof_external_memo_drift_fails",
             "test_run_proof_isolated_writes_no_save",
+            "test_run_proof_refuses_when_the_balances_cannot_be_read",
+            "test_run_proof_refuses_when_the_memos_cannot_be_read",
             "test_run_proof_wires_driver_to_reconcile",
             "test_serialization_roundtrip",
             "test_settled_record_empty_txids_fails_external",
             "test_tampered_balance_fails"
           ],
-          "hash": "cb5c56f0a0bf447e87340d2878ea682e47f6cd0b7f548baf50954694bac67c65",
+          "hash": "d9d02f2338bfd02c87c6eeef68af4f60bc06ab6bb1651e18f00907d276fbbcaa",
           "importOrder": [
             "src/escape_the_valley/backpack_models.py",
             "src/escape_the_valley/ledger_proof.py",
@@ -8039,7 +9444,9 @@
             "src/escape_the_valley/models.py",
             "src/escape_the_valley/step_engine.py"
           ],
-          "path": "tests/test_ledger_proof.py"
+          "path": "tests/test_ledger_proof.py",
+          "pytestStyle": true,
+          "testFramework": "pytest"
         },
         {
           "hash": "33287cd90aeb5b7c3bc4f2104c92718383173cf2d466bd4ee32f911f82aa8d15",
@@ -8048,7 +9455,8 @@
             "src/escape_the_valley/models.py",
             "src/escape_the_valley/worldgen.py"
           ],
-          "path": "tests/test_memory.py"
+          "path": "tests/test_memory.py",
+          "pytestStyle": true
         },
         {
           "hash": "ec69d169d35a0ebd756220049d80be40ce64f7347096235f5bbfbe4a69230e4b",
@@ -8059,7 +9467,8 @@
             "src/escape_the_valley/models.py",
             "src/escape_the_valley/worldgen.py"
           ],
-          "path": "tests/test_memory_emitters.py"
+          "path": "tests/test_memory_emitters.py",
+          "pytestStyle": true
         },
         {
           "hash": "695d8018c0cb91ac0ce7e364c8f054d946c0d485484a02431fed02653a36a91a",
@@ -8068,6 +9477,7 @@
             "src/escape_the_valley/worldgen.py"
           ],
           "path": "tests/test_models.py",
+          "pytestStyle": true,
           "testFramework": "pytest"
         },
         {
@@ -8076,27 +9486,66 @@
             "src/escape_the_valley/narration.py",
             "src/escape_the_valley/step_engine.py"
           ],
-          "path": "tests/test_narration.py"
+          "path": "tests/test_narration.py",
+          "pytestStyle": true
         },
         {
           "exports": [
+            "test_npx_launcher_fails_closed_without_launcher_package",
+            "test_npx_launcher_forwards_config_and_cli_args",
+            "test_npx_launcher_js_syntax_check",
             "test_npx_launcher_pins_current_github_release",
+            "test_package_json_bin_and_launcher_dependency",
             "test_python_and_npm_versions_match"
           ],
-          "hash": "b47ed46d1b003c696875e69a1a5b0c9d4179296aa83103e33bfb0c7e416724d9",
+          "hash": "e33459037ec727e82a65f5477e9a820734090f07e1fed116baf11483f2db6e46",
           "names": [
             "bin/escape-the-valley.js"
           ],
-          "path": "tests/test_npx_launcher.py"
+          "path": "tests/test_npx_launcher.py",
+          "pytestStyle": true,
+          "testFramework": "pytest"
         },
         {
-          "hash": "fd8e7f501d71bd42040647e51ad7e58be40d7cf92322ab964458e1b4c84efced",
+          "exports": [
+            "test_nudge_closes_when_the_player_plays_on"
+          ],
+          "hash": "ccb064986bb606bbd13cf208cad87d7fd22c5504d27b6890b8e409748bdb37fa",
+          "importsFiles": [
+            "src/escape_the_valley/gm.py",
+            "src/escape_the_valley/intent.py",
+            "src/escape_the_valley/step_engine.py",
+            "src/escape_the_valley/tui_app.py",
+            "src/escape_the_valley/worldgen.py"
+          ],
+          "path": "tests/test_nudge_closes_on_play.py",
+          "pytestStyle": true
+        },
+        {
+          "exports": [
+            "test_parcel_accept_ambiguous_prefix_is_refused",
+            "test_parcel_accept_by_unique_prefix",
+            "test_parcel_accept_unknown_or_accepted_prefix",
+            "test_parcel_list_keeps_status_label_and_shows_id"
+          ],
+          "hash": "65c4d893e2b409382eae47bafefce832993e645d59a1811adc9e51170f195626",
+          "importsFiles": [
+            "src/escape_the_valley/backpack_models.py",
+            "src/escape_the_valley/cli.py",
+            "src/escape_the_valley/worldgen.py"
+          ],
+          "path": "tests/test_parcel_cli_ux.py",
+          "pytestStyle": true
+        },
+        {
+          "hash": "bfc493ad06a004369a74a70ca088e24dda0fe31b1eb06a8b723bdba85dd23536",
           "importsFiles": [
             "src/escape_the_valley/models.py",
             "src/escape_the_valley/physics.py",
             "src/escape_the_valley/worldgen.py"
           ],
-          "path": "tests/test_physics.py"
+          "path": "tests/test_physics.py",
+          "pytestStyle": true
         },
         {
           "hash": "df0fc923cc9eef5e6a34e3ddd58cefadb80c721c4b039e60451ce9c34f67669c",
@@ -8123,7 +9572,63 @@
             "src/escape_the_valley/worldgen.py"
           ],
           "path": "tests/test_save.py",
+          "pytestStyle": true,
           "testFramework": "pytest"
+        },
+        {
+          "hash": "909aa303bb966f306c4a4689efa316077aa3c3cff9d48450295e18dc74520d93",
+          "importsFiles": [
+            "agents/skilled.py",
+            "src/escape_the_valley/gm.py",
+            "src/escape_the_valley/intent.py",
+            "src/escape_the_valley/step_engine.py",
+            "src/escape_the_valley/worldgen.py"
+          ],
+          "names": [
+            "scripts/gen_third_party_notices.py",
+            "scripts/sim_gm_panel.py",
+            "scripts/sim_skilled.py",
+            "scripts/simulate.py"
+          ],
+          "path": "tests/test_smoke_test_binary.py",
+          "pytestStyle": true,
+          "testFramework": "pytest"
+        },
+        {
+          "exports": [
+            "test_accept_parcel_rejects_refused_or_already_accepted_parcel",
+            "test_dead_from_starvation_does_not_burn_healer_meds",
+            "test_extract_first_memo_data_handles_malformed_shapes",
+            "test_save_roundtrip_last_settle_failed_and_default_omission",
+            "test_ui_escapes_unbalanced_rich_markup_in_dynamic_text",
+            "test_unsettled_supply_deltas_excludes_queued_pending_settlements",
+            "test_write_postcard_file_sanitizes_traversal_run_id"
+          ],
+          "hash": "368be3f5118c46803217f1da680c6b64774c5419a773412eca60cc340bacc84b",
+          "importOrder": [
+            "src/escape_the_valley/__init__.py",
+            "src/escape_the_valley/ui.py",
+            "src/escape_the_valley/backpack.py",
+            "src/escape_the_valley/backpack_models.py",
+            "src/escape_the_valley/cli.py",
+            "src/escape_the_valley/models.py",
+            "src/escape_the_valley/physics.py",
+            "src/escape_the_valley/save.py",
+            "src/escape_the_valley/worldgen.py"
+          ],
+          "importsFiles": [
+            "src/escape_the_valley/__init__.py",
+            "src/escape_the_valley/backpack.py",
+            "src/escape_the_valley/backpack_models.py",
+            "src/escape_the_valley/cli.py",
+            "src/escape_the_valley/models.py",
+            "src/escape_the_valley/physics.py",
+            "src/escape_the_valley/save.py",
+            "src/escape_the_valley/ui.py",
+            "src/escape_the_valley/worldgen.py"
+          ],
+          "path": "tests/test_stage_a_regressions.py",
+          "pytestStyle": true
         },
         {
           "exports": [
@@ -8202,6 +9707,9 @@
             "test_gameengine_self_edge_single_connection_does_not_loop_or_manufacture_victory",
             "test_gameengine_single_resolvable_connection_message_is_accurate",
             "test_gameengine_spoilage_seed_reproduces",
+            "test_gameengine_stepengine_desperate_repair_parity",
+            "test_gameengine_stepengine_gm_memory_proposal_parity",
+            "test_gameengine_stepengine_hard_ration_parity",
             "test_gameengine_stepengine_memory_milestone_and_death_cause_parity",
             "test_gameengine_town_settles_when_backpack_enabled",
             "test_gameengine_town_skips_settle_when_backpack_off",
@@ -8270,7 +9778,7 @@
             "test_victory_shows_trail_ledger",
             "test_weathered_all_survive_but_slow"
           ],
-          "hash": "d6acf54179a060cfb8ea239d354695590d0b04d4b2602edb8be9b059f23ef2ce",
+          "hash": "485a4ce743b742aee1392cef56191ade129c463e245107fee4a9e90f881d1a5b",
           "importOrder": [
             "src/escape_the_valley/adapter.py",
             "src/escape_the_valley/gm.py",
@@ -8299,7 +9807,8 @@
             "src/escape_the_valley/step_engine.py",
             "src/escape_the_valley/worldgen.py"
           ],
-          "path": "tests/test_step_engine.py"
+          "path": "tests/test_step_engine.py",
+          "pytestStyle": true
         },
         {
           "exports": [
@@ -8348,6 +9857,7 @@
             "src/escape_the_valley/worldgen.py"
           ],
           "path": "tests/test_tui_smoke.py",
+          "pytestStyle": true,
           "testFramework": "pytest"
         },
         {
@@ -8361,10 +9871,11 @@
             "src/escape_the_valley/voice.py"
           ],
           "path": "tests/test_voice.py",
+          "pytestStyle": true,
           "testFramework": "pytest"
         },
         {
-          "hash": "86a5ef26b6d965349443a3c5a3a8658b4a38606dae3cfb20328d43dff6c26ba0",
+          "hash": "c20844b88e859afeb51baca5007448a9e3d52006889ead6fb78e2d2a4e0a203c",
           "importOrder": [
             "src/escape_the_valley/models.py",
             "src/escape_the_valley/worldgen.py",
@@ -8381,7 +9892,8 @@
             "src/escape_the_valley/step_engine.py",
             "src/escape_the_valley/worldgen.py"
           ],
-          "path": "tests/test_worldgen.py"
+          "path": "tests/test_worldgen.py",
+          "pytestStyle": true
         }
       ],
       "globs": [
@@ -8395,7 +9907,14 @@
         "pytest"
       ],
       "testedBy": 0,
-      "unresolvedSites": 0
+      "unresolvedNamed": [
+        {
+          "path": "tests/test_smoke_test_binary.py",
+          "specifier": null,
+          "why": "dynamic"
+        }
+      ],
+      "unresolvedSites": 1
     }
   ],
   "doors": [
@@ -8542,7 +10061,7 @@
         {
           "boundary": "tests",
           "depth": 0,
-          "files": 28
+          "files": 33
         },
         {
           "boundary": "agents",
@@ -8596,7 +10115,7 @@
       "tests": [
         {
           "config": "pyproject.toml",
-          "files": 28,
+          "files": 33,
           "job": "test",
           "junit": true,
           "runner": "pytest",
@@ -8792,7 +10311,7 @@
       "commands": [
         {
           "dir": "",
-          "job": "publish",
+          "job": "build",
           "programs": [
             "python"
           ],
@@ -8804,10 +10323,7 @@
       "jobs": [
         {
           "basis": "declared",
-          "environment": {
-            "name": "pypi"
-          },
-          "name": "publish",
+          "name": "build",
           "runsOn": [
             {
               "labels": [
@@ -8833,12 +10349,32 @@
               "version": "3.12"
             }
           ]
+        },
+        {
+          "basis": "declared",
+          "environment": {
+            "name": "pypi"
+          },
+          "name": "publish",
+          "runsOn": [
+            {
+              "labels": [
+                "ubuntu-latest"
+              ],
+              "platform": {
+                "cpu": "x64",
+                "libc": "glibc",
+                "os": "linux"
+              }
+            }
+          ]
         }
       ],
       "landings": [],
       "mentions": [],
       "name": "Publish to PyPI",
       "permissions": [
+        "contents:read",
         "id-token:write"
       ],
       "pushes": false,
@@ -8853,7 +10389,7 @@
       "runs": [
         {
           "directory": true,
-          "job": "publish",
+          "job": "build",
           "path": "src/escape_the_valley/",
           "runKind": "checks",
           "via": "build pyproject.toml"
@@ -8896,7 +10432,9 @@
       ],
       "uses": [
         "actions/checkout",
+        "actions/download-artifact",
         "actions/setup-python",
+        "actions/upload-artifact",
         "pypa/gh-action-pypi-publish"
       ],
       "usesWorkflowToken": false
@@ -9002,11 +10540,12 @@
           "dir": "",
           "job": "smoke-linux",
           "programs": [
+            "2",
             "chmod",
             "echo",
             "test"
           ],
-          "step": "Smoke test binary --version in container"
+          "step": "Smoke test binary in clean container"
         },
         {
           "dir": "",
@@ -9079,6 +10618,7 @@
       "mentions": [],
       "name": "Release Binaries",
       "permissions": [
+        "contents:read",
         "contents:write"
       ],
       "pushes": false,
@@ -9148,7 +10688,7 @@
         {
           "job": "smoke-linux",
           "runner": null,
-          "step": "Smoke test binary --version in container"
+          "step": "Smoke test binary in clean container"
         }
       ],
       "triggers": [
@@ -9180,6 +10720,13 @@
           "step": "Install dependencies + PyInstaller",
           "tool": "uv pip",
           "why": "no setup-python step before it"
+        }
+      ],
+      "unresolvedExpressions": [
+        {
+          "adds": "words",
+          "job": "smoke-linux",
+          "step": "Smoke test binary in clean container"
         }
       ],
       "uses": [
@@ -9263,6 +10810,14 @@
             "node"
           ],
           "step": "Verify tag matches package.json version"
+        },
+        {
+          "dir": "",
+          "job": "release",
+          "programs": [
+            "node"
+          ],
+          "step": "Verify tag matches bin/escape-the-valley.js launch config"
         },
         {
           "dir": "",
@@ -9426,6 +10981,10 @@
         },
         {
           "job": "release",
+          "path": "bin/escape-the-valley.js"
+        },
+        {
+          "job": "release",
           "path": "package.json"
         },
         {
@@ -9454,7 +11013,7 @@
         {
           "boundary": "tests",
           "depth": 0,
-          "files": 28
+          "files": 33
         },
         {
           "boundary": "agents",
@@ -9519,7 +11078,7 @@
       "tests": [
         {
           "config": "pyproject.toml",
-          "files": 28,
+          "files": 33,
           "job": "gate/test",
           "junit": true,
           "runner": "pytest",
@@ -9719,10 +11278,10 @@
       "to": "src"
     }
   ],
-  "engine": "1.26.0",
+  "engine": "1.27.0",
   "generatedFrom": {
-    "commit": "714f79ef886759f099df2d1202440621313a017d",
-    "tracked": 714
+    "commit": "df1780a1036f79c15fb34641a1210784b0d90c93",
+    "tracked": 719
   },
   "landings": [
     {
@@ -9770,6 +11329,45 @@
     {
       "readers": [
         {
+          "by": "scripts/verify.sh",
+          "call": "literal",
+          "confidence": "text"
+        }
+      ],
+      "target": "agents",
+      "writers": []
+    },
+    {
+      "readers": [
+        {
+          "by": "tests/test_npx_launcher.py",
+          "call": "literal",
+          "confidence": "ast",
+          "fromTests": true
+        }
+      ],
+      "target": "bin",
+      "writers": []
+    },
+    {
+      "readers": [
+        {
+          "by": ".github/workflows/release.yml",
+          "confidence": "config"
+        },
+        {
+          "by": "tests/test_npx_launcher.py",
+          "call": "literal",
+          "confidence": "ast",
+          "fromTests": true
+        }
+      ],
+      "target": "bin/escape-the-valley.js",
+      "writers": []
+    },
+    {
+      "readers": [
+        {
           "by": ".github/workflows/release.yml",
           "confidence": "config"
         }
@@ -9785,6 +11383,17 @@
         }
       ],
       "target": "pyproject.toml",
+      "writers": []
+    },
+    {
+      "readers": [
+        {
+          "by": "scripts/verify.sh",
+          "call": "literal",
+          "confidence": "text"
+        }
+      ],
+      "target": "scripts",
       "writers": []
     },
     {
@@ -9823,9 +11432,51 @@
           "by": "docs/receipts/1.3.2-npm-release/harness/_run_npm132_linux.sh",
           "call": "literal",
           "confidence": "text"
+        },
+        {
+          "by": "tests/test_smoke_test_binary.py",
+          "call": "literal",
+          "confidence": "ast",
+          "fromTests": true
         }
       ],
       "target": "scripts/gen_third_party_notices.py",
+      "writers": []
+    },
+    {
+      "readers": [
+        {
+          "by": "tests/test_smoke_test_binary.py",
+          "call": "literal",
+          "confidence": "ast",
+          "fromTests": true
+        }
+      ],
+      "target": "scripts/sim_gm_panel.py",
+      "writers": []
+    },
+    {
+      "readers": [
+        {
+          "by": "tests/test_smoke_test_binary.py",
+          "call": "literal",
+          "confidence": "ast",
+          "fromTests": true
+        }
+      ],
+      "target": "scripts/sim_skilled.py",
+      "writers": []
+    },
+    {
+      "readers": [
+        {
+          "by": "tests/test_smoke_test_binary.py",
+          "call": "literal",
+          "confidence": "ast",
+          "fromTests": true
+        }
+      ],
+      "target": "scripts/simulate.py",
       "writers": []
     },
     {
@@ -9844,6 +11495,12 @@
           "by": "docs/receipts/1.3.1-live-check/harness/linux_build_g1.sh",
           "call": "literal",
           "confidence": "text"
+        },
+        {
+          "by": "tests/test_smoke_test_binary.py",
+          "call": "literal",
+          "confidence": "ast",
+          "fromTests": true
         }
       ],
       "target": "scripts/smoke_test_binary.py",
@@ -10011,9 +11668,101 @@
       "writers": []
     }
   ],
+  "manifests": [
+    {
+      "name": "@mcptoolshop/escape-the-valley",
+      "path": "package.json",
+      "role": "root",
+      "roleFrom": "the root manifest",
+      "version": "1.3.4"
+    },
+    {
+      "name": "site",
+      "path": "site/package.json",
+      "private": true,
+      "role": "installed",
+      "roleFrom": "door Deploy site to GitHub Pages, job build, step Install site dependencies: npm ci in site",
+      "version": "0.0.1"
+    }
+  ],
   "overlaps": [],
+  "packageDependencies": [
+    {
+      "field": "dependencies",
+      "kind": "registry",
+      "manifest": "package.json",
+      "name": "@mcptoolshop/npm-launcher",
+      "purl": "pkg:npm/%40mcptoolshop/npm-launcher",
+      "range": "^1.2.0",
+      "unknown": "no lockfile",
+      "version": null
+    },
+    {
+      "field": "dependencies",
+      "kind": "registry",
+      "manifest": "site/package.json",
+      "name": "@astrojs/starlight",
+      "purl": "pkg:npm/%40astrojs/starlight",
+      "range": "^0.42.1",
+      "version": "0.42.1",
+      "versionFrom": "site/package-lock.json"
+    },
+    {
+      "field": "dependencies",
+      "kind": "registry",
+      "manifest": "site/package.json",
+      "name": "@mcptoolshop/site-theme",
+      "purl": "pkg:npm/%40mcptoolshop/site-theme",
+      "range": "^2.2.0",
+      "version": "2.2.0",
+      "versionFrom": "site/package-lock.json"
+    },
+    {
+      "field": "dependencies",
+      "kind": "registry",
+      "manifest": "site/package.json",
+      "name": "@tailwindcss/vite",
+      "purl": "pkg:npm/%40tailwindcss/vite",
+      "range": "^4.2.0",
+      "version": "4.3.3",
+      "versionFrom": "site/package-lock.json"
+    },
+    {
+      "field": "dependencies",
+      "kind": "registry",
+      "manifest": "site/package.json",
+      "name": "astro",
+      "purl": "pkg:npm/astro",
+      "range": "^7.3.3",
+      "version": "7.4.13",
+      "versionFrom": "site/package-lock.json"
+    },
+    {
+      "field": "dependencies",
+      "kind": "registry",
+      "manifest": "site/package.json",
+      "name": "tailwindcss",
+      "purl": "pkg:npm/tailwindcss",
+      "range": "^4.2.0",
+      "version": "4.3.3",
+      "versionFrom": "site/package-lock.json"
+    }
+  ],
+  "packagesPublished": [
+    {
+      "doors": [
+        "Release"
+      ],
+      "how": "named by the publish",
+      "manifest": "package.json",
+      "name": "@mcptoolshop/escape-the-valley",
+      "purl": "pkg:npm/%40mcptoolshop/escape-the-valley",
+      "repository": "https://github.com/mcp-tool-shop-org/escape-the-valley",
+      "version": "1.3.4"
+    }
+  ],
   "submodules": [],
   "symlinks": [],
-  "testFiles": 29,
+  "testFiles": 34,
   "unassigned": []
 }

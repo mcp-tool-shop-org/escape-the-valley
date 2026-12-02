@@ -8,10 +8,9 @@
 <meta property="og:title" content="Escape the Valley: Ledger Trail">
 <meta property="og:description" content="Escape the Valley: Ledger Trail — an Oregon Trail-style survival RPG where every supply is reconciled on an on-ledger proof harness. LLM-driven Game Master, terminal UI, multiplayer parcel trading over XRPL. pip install escape-the-valley.">
 <meta property="og:type" content="website">
-<meta property="og:image" content="/escape-the-valley/ev-logo.png">
+<meta property="og:image" content="https://mcp-tool-shop-org.github.io/escape-the-valley/ev-logo.png">
 <meta name="twitter:card" content="summary_large_image">
-</head>
-<body>
+<meta name="twitter:image" content="https://mcp-tool-shop-org.github.io/escape-the-valley/ev-logo.png">
 <style>/* cyrillic-ext */
 @font-face {
   font-family: 'IBM Plex Mono';
@@ -437,8 +436,15 @@
   .ev-cta:hover { transform: translateY(-1px); }
   .ev-card { transition: border-color .2s ease, transform .2s ease, background .2s ease; }
   .ev-card:hover { border-color: rgba(217,119,6,0.38); transform: translateY(-2px); }
+  .ev-nav { max-width: 1160px; margin: 0 auto; padding: 14px 28px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; }
+  .ev-nav-links { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; font-family: 'IBM Plex Mono', monospace; font-size: 13px; letter-spacing: 0.3px; }
+  @media (max-width: 520px) {
+    .ev-nav, .ev-sec { padding-left: 16px !important; padding-right: 16px !important; }
+    .ev-cta-box { padding: 32px 20px !important; }
+  }
 </style>
-
+</head>
+<body>
 
 <div style="--ember: #d97706; --cold: #6fa6a0; position: relative; min-height: 100vh; background: radial-gradient(120% 80% at 78% -8%, rgba(217,119,6,0.10) 0%, rgba(217,119,6,0.02) 34%, rgba(0,0,0,0) 60%), linear-gradient(180deg, #0d0b09 0%, #0b0a09 40%, #080706 100%); color: #ece1cb; font-family: 'Spectral', Georgia, serif; overflow-x: hidden;">
 
@@ -448,16 +454,15 @@
 
   <!-- ============ NAV ============ -->
   <header style="position: sticky; top: 0; z-index: 50; backdrop-filter: blur(10px); background: rgba(11,10,9,0.78); border-bottom: 1px solid #221b13;">
-    <nav style="max-width: 1160px; margin: 0 auto; padding: 14px 28px; display: flex; align-items: center; gap: 24px;">
+    <nav class="ev-nav" aria-label="Primary">
       <a href="#top" style="display: flex; align-items: center; gap: 12px; text-decoration: none;">
         <span style="display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; border: 1.5px solid var(--ember); border-radius: 5px; color: var(--ember); font-family: 'Zilla Slab', serif; font-weight: 700; font-size: 18px; letter-spacing: 0.5px; box-shadow: inset 0 0 14px rgba(217,119,6,0.18);">EV</span>
         <span style="display: flex; flex-direction: column; line-height: 1;">
           <span style="font-family: 'Zilla Slab', serif; font-weight: 700; font-size: 16px; letter-spacing: 0.6px; color: #ece1cb; white-space: nowrap;">ESCAPE THE VALLEY</span>
-          <span style="font-family: 'IBM Plex Mono', monospace; font-size: 10px; letter-spacing: 2px; color: #8a7f6c; margin-top: 3px;">LEDGER TRAIL · v1.1</span>
+          <span style="font-family: 'IBM Plex Mono', monospace; font-size: 10px; letter-spacing: 2px; color: #8f8470; margin-top: 3px;">LEDGER TRAIL · v1.3.4</span>
         </span>
       </a>
-      <div style="flex: 1;"></div>
-      <div style="display: flex; align-items: center; gap: 26px; font-family: 'IBM Plex Mono', monospace; font-size: 13px; letter-spacing: 0.3px;">
+      <div class="ev-nav-links">
         <a class="ev-link" href="#features">Features</a>
         <a class="ev-link" href="#quickstart">Quick Start</a>
         <a class="ev-link" href="#profiles">GM Profiles</a>
@@ -468,8 +473,9 @@
     </nav>
   </header>
 
+  <main id="main-content">
   <!-- ============ HERO ============ -->
-  <section id="top" style="position: relative; max-width: 1160px; margin: 0 auto; padding: 72px 28px 64px;">
+  <section id="top" class="ev-sec" style="position: relative; max-width: 1160px; margin: 0 auto; padding: 72px 28px 64px;">
     <svg aria-hidden="true" viewBox="0 0 1200 520" preserveAspectRatio="none" style="position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0.5; pointer-events: none; z-index: 0;">
       <g fill="none" stroke="var(--ember)" stroke-width="1" opacity="0.10">
         <path d="M-40 90 C 220 30, 430 150, 660 90 S 1040 30, 1260 110"></path>
@@ -486,7 +492,7 @@
 
     <div style="position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: 52px; align-items: center;">
       <!-- left -->
-      <div style="flex: 1 1 392px; min-width: 320px;">
+      <div style="flex: 1 1 392px; min-width: min(100%, 320px);">
         <div style="display: inline-flex; align-items: center; gap: 8px; font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 1.6px; text-transform: uppercase; color: var(--ember); border: 1px solid rgba(217,119,6,0.32); border-radius: 999px; padding: 6px 14px; background: rgba(217,119,6,0.05);">
           <span style="width: 6px; height: 6px; border-radius: 50%; background: var(--ember); box-shadow: 0 0 8px var(--ember);"></span>
           Terminal survival game · AI-narrated · on-ledger
@@ -514,23 +520,23 @@
       </div>
 
       <!-- right: terminal hero -->
-      <div style="flex: 1 1 452px; min-width: 340px;">
+      <div style="flex: 1 1 452px; min-width: min(100%, 320px);">
         <div style="border-radius: 9px; border: 1px solid #34281c; background: linear-gradient(180deg, #100d0a, #0a0807); box-shadow: 0 40px 90px -30px rgba(0,0,0,0.85), 0 0 0 1px rgba(217,119,6,0.05), 0 0 70px -20px rgba(217,119,6,0.16); overflow: hidden;">
           <!-- title bar -->
           <div style="display: flex; align-items: center; gap: 10px; padding: 11px 15px; border-bottom: 1px solid #241c14; background: rgba(217,119,6,0.05);">
             <span style="width: 9px; height: 9px; border-radius: 50%; background: var(--ember); box-shadow: 0 0 8px var(--ember);"></span>
             <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 1px; color: #c9bda3;">trail tui — seed 42</span>
             <span style="flex: 1;"></span>
-            <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #7c7261;">day 14 · steady</span>
+            <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #8f8470;">day 14 · steady</span>
           </div>
 
           <div style="padding: 18px 18px 16px; font-family: 'IBM Plex Mono', monospace; font-size: 13px; line-height: 1.55;">
             <!-- status grid -->
             <div style="display: grid; grid-template-columns: 78px 1fr; row-gap: 9px; column-gap: 12px; color: #b9ad93;">
-              <span style="color: #6f6553; letter-spacing: 0.5px;">PARTY</span>
+              <span style="color: #8f8470; letter-spacing: 0.5px;">PARTY</span>
               <span style="color: #d8cbb2;">Eliza · Samuel · Wren · Tom</span>
 
-              <span style="color: #6f6553; letter-spacing: 0.5px;">WAGON</span>
+              <span style="color: #8f8470; letter-spacing: 0.5px;">WAGON</span>
               <span style="display: flex; align-items: center; gap: 10px;">
                 <span style="display: inline-flex; gap: 2px;">
                   <span style="width: 12px; height: 9px; background: var(--ember);"></span><span style="width: 12px; height: 9px; background: var(--ember);"></span><span style="width: 12px; height: 9px; background: var(--ember);"></span><span style="width: 12px; height: 9px; background: var(--ember);"></span><span style="width: 12px; height: 9px; background: var(--ember);"></span><span style="width: 12px; height: 9px; background: var(--ember);"></span><span style="width: 12px; height: 9px; background: var(--ember); opacity: 0.55;"></span><span style="width: 12px; height: 9px; background: #2c2417;"></span><span style="width: 12px; height: 9px; background: #2c2417;"></span><span style="width: 12px; height: 9px; background: #2c2417;"></span>
@@ -538,10 +544,10 @@
                 <span style="color: #d8cbb2;">68%</span>
               </span>
 
-              <span style="color: #6f6553; letter-spacing: 0.5px;">DIST</span>
-              <span style="color: #d8cbb2;">214 mi <span style="color: #6f6553;">·</span> 326 to the pass</span>
+              <span style="color: #8f8470; letter-spacing: 0.5px;">DIST</span>
+              <span style="color: #d8cbb2;">214 mi <span style="color: #8f8470;">·</span> 326 to the pass</span>
 
-              <span style="color: #6f6553; letter-spacing: 0.5px;">SUPPLY</span>
+              <span style="color: #8f8470; letter-spacing: 0.5px;">SUPPLY</span>
               <span style="color: #d8cbb2;">food 31 · water 22 · <span style="color: #c47a4a;">meds 4</span> · ammo 19 · parts 2</span>
             </div>
 
@@ -560,7 +566,7 @@
               <div class="ev-choice" style="display: flex; gap: 12px; padding: 8px 11px; border: 1px solid #2a2014; border-radius: 5px; cursor: default;"><span style="color: var(--ember); font-weight: 600;">C</span><span style="color: #c6ba9f;">Send Wren to walk the treeline</span></div>
             </div>
 
-            <div style="display: flex; gap: 16px; margin-top: 14px; font-size: 11px; color: #6f6553;">
+            <div style="display: flex; flex-wrap: wrap; gap: 16px; margin-top: 14px; font-size: 11px; color: #8f8470;">
               <span>GM <span style="color: #9b9079;">Fireside</span></span>
               <span>Ollama <span style="color: var(--cold);">✓</span></span>
               <span>ledger <span style="color: #c47a4a;">◐ syncing</span></span>
@@ -573,7 +579,7 @@
 
   <!-- ============ THREE PILLARS ============ -->
   <section style="border-top: 1px solid #1c160f; border-bottom: 1px solid #1c160f; background: rgba(0,0,0,0.25);">
-    <div style="max-width: 1160px; margin: 0 auto; padding: 30px 28px; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px;">
+    <div class="ev-sec" style="max-width: 1160px; margin: 0 auto; padding: 30px 28px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 14px;">
       <div style="display: flex; flex-direction: column; gap: 6px;">
         <div style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 1.5px; color: var(--ember); text-transform: uppercase;">The narrator</div>
         <div style="font-family: 'Zilla Slab', serif; font-size: 17px; color: #e6dabf;">An Ollama Game Master tells the story</div>
@@ -590,14 +596,14 @@
   </section>
 
   <!-- ============ FEATURES ============ -->
-  <section id="features" style="max-width: 1160px; margin: 0 auto; padding: 84px 28px 20px;">
+  <section id="features" class="ev-sec" style="max-width: 1160px; margin: 0 auto; padding: 84px 28px 20px;">
     <div style="display: flex; align-items: baseline; gap: 16px; margin-bottom: 6px;">
       <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 2px; color: var(--ember);">01</span>
       <h2 style="font-family: 'Zilla Slab', serif; font-weight: 700; font-size: clamp(30px, 4vw, 42px); margin: 0; color: #f1e6cd; letter-spacing: -0.3px;">What's new on the trail</h2>
     </div>
-    <p style="font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #8a7f6c; margin: 0 0 38px; letter-spacing: 0.3px;">v1.3 — the highlights</p>
+    <p style="font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #8f8470; margin: 0 0 38px; letter-spacing: 0.3px;">v1.3.4 — the highlights</p>
 
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 18px;">
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 18px;">
       <!-- 1 -->
       <div class="ev-card" style="border: 1px solid #2a2118; border-radius: 7px; background: linear-gradient(180deg, #14110c, #100d09); padding: 24px;">
         <div style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: var(--ember); letter-spacing: 1px; margin-bottom: 12px;">01 · NARRATION</div>
@@ -632,20 +638,20 @@
       <div class="ev-card" style="border: 1px solid #2a2118; border-radius: 7px; background: linear-gradient(180deg, #14110c, #100d09); padding: 24px;">
         <div style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: var(--ember); letter-spacing: 1px; margin-bottom: 12px;">06 · HARDENED</div>
         <h3 style="font-family: 'Zilla Slab', serif; font-weight: 600; font-size: 21px; margin: 0 0 9px; color: #ece1cb;">Hardened, with notices you can read</h3>
-        <p style="font-size: 15px; line-height: 1.62; color: #afa488; margin: 0;">1,080 tests, crash-safe atomic saves, testnet-only-in-code. Every release binary carries the full license texts for everything inside it, Python and its C libraries included: run <strong style="color: #cdbf9f; font-weight: 600;">trail licenses</strong>.</p>
+        <p style="font-size: 15px; line-height: 1.62; color: #afa488; margin: 0;">1,200+ tests, crash-safe atomic saves, testnet-only-in-code. Every release binary carries the full license texts for everything inside it, Python and its C libraries included: run <strong style="color: #cdbf9f; font-weight: 600;">trail licenses</strong>.</p>
       </div>
     </div>
   </section>
 
   <!-- ============ QUICK START ============ -->
-  <section id="quickstart" style="max-width: 1160px; margin: 0 auto; padding: 84px 28px 20px;">
+  <section id="quickstart" class="ev-sec" style="max-width: 1160px; margin: 0 auto; padding: 84px 28px 20px;">
     <div style="display: flex; align-items: baseline; gap: 16px; margin-bottom: 6px;">
       <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 2px; color: var(--ember);">02</span>
       <h2 style="font-family: 'Zilla Slab', serif; font-weight: 700; font-size: clamp(30px, 4vw, 42px); margin: 0; color: #f1e6cd; letter-spacing: -0.3px;">Break camp in three commands</h2>
     </div>
-    <p style="font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #8a7f6c; margin: 0 0 38px; letter-spacing: 0.3px;">Python 3.11+ · Ollama optional · XRPL optional</p>
+    <p style="font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #8f8470; margin: 0 0 38px; letter-spacing: 0.3px;">Python 3.11+ · Ollama optional · XRPL optional</p>
 
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 18px;">
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 18px;">
       <!-- install -->
       <div style="border: 1px solid #2a2118; border-radius: 8px; background: #0c0a08; overflow: hidden;">
         <div style="display: flex; align-items: center; gap: 9px; padding: 11px 16px; border-bottom: 1px solid #211a12; background: rgba(217,119,6,0.04);">
@@ -654,9 +660,10 @@
         </div>
         <div style="padding: 16px; font-family: 'IBM Plex Mono', monospace; font-size: 13px; line-height: 1.95; color: #b9ad93;">
           <div><span style="color: var(--ember);">$</span> pip install escape-the-valley</div>
-          <div style="color: #6f6553;"># with on-chain ledger</div>
+          <div style="color: #8f8470;"># optional: on-chain ledger or spoken TTS</div>
           <div><span style="color: var(--ember);">$</span> pip install <span style="color: #cdbf9f;">"escape-the-valley[xrpl]"</span></div>
-          <div style="color: #6f6553;"># from source, for hacking</div>
+          <div><span style="color: var(--ember);">$</span> pip install <span style="color: #cdbf9f;">"escape-the-valley[voice]"</span></div>
+          <div style="color: #8f8470;"># from source, for hacking</div>
           <div><span style="color: var(--ember);">$</span> pip install -e <span style="color: #cdbf9f;">".[dev,xrpl]"</span></div>
         </div>
       </div>
@@ -667,11 +674,11 @@
           <span style="font-family: 'Zilla Slab', serif; font-weight: 600; font-size: 14px; letter-spacing: 0.5px; color: #d8cbb2;">Play</span>
         </div>
         <div style="padding: 16px; font-family: 'IBM Plex Mono', monospace; font-size: 13px; line-height: 1.95; color: #b9ad93;">
-          <div style="color: #6f6553;"># launch the full-screen TUI</div>
+          <div style="color: #8f8470;"># launch TUI (Ollama GM on by default)</div>
           <div><span style="color: var(--ember);">$</span> trail tui --seed 42</div>
-          <div style="color: #6f6553;"># with AI narration aloud</div>
+          <div style="color: #8f8470;"># add spoken TTS audio ([voice] extra)</div>
           <div><span style="color: var(--ember);">$</span> trail tui --seed 42 --voice</div>
-          <div style="color: #6f6553;"># deterministic, GM off</div>
+          <div style="color: #8f8470;"># deterministic, GM off</div>
           <div><span style="color: var(--ember);">$</span> trail tui --gm-off</div>
         </div>
       </div>
@@ -684,7 +691,7 @@
         <div style="padding: 16px; font-family: 'IBM Plex Mono', monospace; font-size: 13px; line-height: 1.95; color: #b9ad93;">
           <div><span style="color: var(--ember);">$</span> trail tui --continue</div>
           <div><span style="color: var(--ember);">$</span> trail status</div>
-          <div><span style="color: var(--ember);">$</span> trail journal -n 5</div>
+          <div><span style="color: var(--ember);">$</span> trail postcard --save</div>
           <div><span style="color: var(--ember);">$</span> trail ledger enable</div>
           <div><span style="color: var(--ember);">$</span> trail self-check</div>
         </div>
@@ -693,21 +700,21 @@
   </section>
 
   <!-- ============ GM PROFILES + LEDGER ============ -->
-  <section id="profiles" style="max-width: 1160px; margin: 0 auto; padding: 84px 28px 20px;">
+  <section id="profiles" class="ev-sec" style="max-width: 1160px; margin: 0 auto; padding: 84px 28px 20px;">
     <div style="display: flex; flex-wrap: wrap; gap: 48px; align-items: flex-start;">
       <!-- profiles -->
-      <div style="flex: 1 1 440px; min-width: 320px;">
+      <div style="flex: 1 1 440px; min-width: min(100%, 320px);">
         <div style="display: flex; align-items: baseline; gap: 16px; margin-bottom: 6px;">
           <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 2px; color: var(--ember);">03</span>
           <h2 style="font-family: 'Zilla Slab', serif; font-weight: 700; font-size: clamp(28px, 3.4vw, 38px); margin: 0; color: #f1e6cd; letter-spacing: -0.3px;">Choose your narrator</h2>
         </div>
-        <p style="font-size: 15px; color: #8a7f6c; margin: 0 0 28px; line-height: 1.6;">The narrator shapes the tone, not the mechanics. All three play the same game.</p>
+        <p style="font-size: 15px; color: #8f8470; margin: 0 0 28px; line-height: 1.6;">The narrator shapes the tone, not the mechanics. All three play the same game.</p>
 
         <div style="display: flex; flex-direction: column; gap: 12px;">
           <div class="ev-card" style="border: 1px solid #2a2118; border-radius: 7px; background: #100d09; padding: 18px 20px;">
-            <div style="display: flex; align-items: baseline; gap: 12px;">
+            <div style="display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap;">
               <h3 style="font-family: 'Zilla Slab', serif; font-weight: 700; font-size: 19px; margin: 0; color: #ece1cb;">Chronicler</h3>
-              <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #7c7261;">--gm-profile chronicler</span>
+              <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #8f8470;">--gm-profile chronicler</span>
             </div>
             <p style="font-size: 14.5px; color: #afa488; margin: 6px 0 0; line-height: 1.55;"><span style="font-style: italic; color: #cdbf9f;">Grounded, practical, spare.</span> Minimal folklore — reports what happened. For players who want facts.</p>
           </div>
@@ -719,9 +726,9 @@
             <p style="font-size: 14.5px; color: #c2b69b; margin: 6px 0 0; line-height: 1.55;"><span style="font-style: italic; color: #e0d3b6;">Serious campfire narrator.</span> Subtle uncanny moments. The place to start your first playthrough.</p>
           </div>
           <div class="ev-card" style="border: 1px solid #2a2118; border-radius: 7px; background: #100d09; padding: 18px 20px;">
-            <div style="display: flex; align-items: baseline; gap: 12px;">
+            <div style="display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap;">
               <h3 style="font-family: 'Zilla Slab', serif; font-weight: 700; font-size: 19px; margin: 0; color: #ece1cb;">Lantern-Bearer</h3>
-              <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #7c7261;">--gm-profile lantern</span>
+              <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #8f8470;">--gm-profile lantern</span>
             </div>
             <p style="font-size: 14.5px; color: #afa488; margin: 6px 0 0; line-height: 1.55;"><span style="font-style: italic; color: var(--cold);">Uncanny and liminal,</span> but still grounded in consequence. The weird one — for experienced travelers.</p>
           </div>
@@ -729,7 +736,7 @@
       </div>
 
       <!-- trail ledger receipt -->
-      <div style="flex: 1 1 392px; min-width: 320px;">
+      <div style="flex: 1 1 392px; min-width: min(100%, 320px);">
         <div style="border-radius: 9px; border: 1px solid #34281c; background: linear-gradient(180deg, #100d0a, #0a0807); box-shadow: 0 30px 70px -30px rgba(0,0,0,0.8); overflow: hidden;">
           <div style="display: flex; align-items: center; gap: 10px; padding: 11px 15px; border-bottom: 1px solid #241c14; background: rgba(111,166,160,0.06);">
             <span style="width: 9px; height: 9px; border-radius: 50%; background: var(--cold); box-shadow: 0 0 8px var(--cold);"></span>
@@ -740,13 +747,13 @@
           <div style="padding: 18px; font-family: 'IBM Plex Mono', monospace; font-size: 12.5px; line-height: 1.6; color: #b9ad93;">
             <div style="color: #d8cbb2;">Day 31 · 540 mi · 3 of 4 survived</div>
             <div style="height: 1px; background: #241c14; margin: 13px 0;"></div>
-            <div style="color: #6f6553; font-size: 11px; letter-spacing: 1px; margin-bottom: 9px;">ON-CHAIN SETTLEMENTS · XRPL TESTNET</div>
+            <div style="color: #8f8470; font-size: 11px; letter-spacing: 1px; margin-bottom: 9px;">ON-CHAIN SETTLEMENTS · XRPL TESTNET</div>
             <div style="display: grid; grid-template-columns: 1fr auto; row-gap: 8px; column-gap: 14px;">
-              <span style="color: #c6ba9f;">Fort Reliance <span style="color: #6f6553;">food −8 water −5</span></span>
+              <span style="color: #c6ba9f;">Fort Reliance <span style="color: #8f8470;">food −8 water −5</span></span>
               <span style="color: var(--cold);">7A3F…C19</span>
-              <span style="color: #c6ba9f;">Mill Crossing <span style="color: #6f6553;">meds −2 ammo −6</span></span>
+              <span style="color: #c6ba9f;">Mill Crossing <span style="color: #8f8470;">meds −2 ammo −6</span></span>
               <span style="color: var(--cold);">9E0B…4D2</span>
-              <span style="color: #c6ba9f;">Cold Fork <span style="color: #6f6553;">parts −1</span></span>
+              <span style="color: #c6ba9f;">Cold Fork <span style="color: #8f8470;">parts −1</span></span>
               <span style="color: var(--cold);">B14C…8AF</span>
             </div>
             <div style="height: 1px; background: #241c14; margin: 13px 0;"></div>
@@ -754,14 +761,14 @@
             <div style="margin-top: 10px; color: #9b8f78; font-style: italic; font-family: 'Spectral', serif; font-size: 13.5px;">Tom — exposure, day 27. The lantern outlasted him.</div>
           </div>
         </div>
-        <p style="font-family: 'IBM Plex Mono', monospace; font-size: 11.5px; color: #6f6553; margin: 12px 4px 0; line-height: 1.6;">Every checkpoint writes a settlement memo anyone can verify. The engine reads the run — it can't rewrite the ledger.</p>
+        <p style="font-family: 'IBM Plex Mono', monospace; font-size: 11.5px; color: #8f8470; margin: 12px 4px 0; line-height: 1.6;">Every checkpoint writes a settlement memo anyone can verify. The engine reads the run — it can't rewrite the ledger.</p>
       </div>
     </div>
   </section>
 
   <!-- ============ CLOSING CTA ============ -->
-  <section style="max-width: 1160px; margin: 0 auto; padding: 80px 28px 70px;">
-    <div style="border: 1px solid #2a2118; border-radius: 10px; background: radial-gradient(120% 140% at 80% 0%, rgba(217,119,6,0.12), rgba(0,0,0,0) 55%), linear-gradient(180deg, #14110c, #0c0a08); padding: 48px 40px; text-align: center;">
+  <section class="ev-sec" style="max-width: 1160px; margin: 0 auto; padding: 80px 28px 70px;">
+    <div class="ev-cta-box" style="border: 1px solid #2a2118; border-radius: 10px; background: radial-gradient(120% 140% at 80% 0%, rgba(217,119,6,0.12), rgba(0,0,0,0) 55%), linear-gradient(180deg, #14110c, #0c0a08); padding: 48px 40px; text-align: center;">
       <h2 style="font-family: 'Zilla Slab', serif; font-weight: 700; font-size: clamp(28px, 4vw, 44px); margin: 0; color: #f4ead4; letter-spacing: -0.4px;">The valley doesn't wait for daylight.</h2>
       <p style="font-size: 17px; color: #b8ab90; margin: 14px auto 0; max-width: 520px; line-height: 1.6;">Seed a run, light the lantern, and see how far west your party gets before the trail decides for you.</p>
       <div style="display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; margin-top: 28px;">
@@ -770,10 +777,11 @@
       </div>
     </div>
   </section>
+  </main>
 
   <!-- ============ FOOTER ============ -->
   <footer style="border-top: 1px solid #1c160f; background: #080706;">
-    <div style="max-width: 1160px; margin: 0 auto; padding: 44px 28px; display: flex; flex-wrap: wrap; gap: 32px; align-items: center; justify-content: space-between;">
+    <div class="ev-sec" style="max-width: 1160px; margin: 0 auto; padding: 44px 28px; display: flex; flex-wrap: wrap; gap: 32px; align-items: center; justify-content: space-between;">
       <div style="display: flex; align-items: center; gap: 18px;">
         <div style="width: 84px; height: 84px; border-radius: 8px; overflow: hidden; border: 1px solid #2a2118; box-shadow: inset 0 0 30px rgba(0,0,0,0.5); flex-shrink: 0;">
           <img src="/escape-the-valley/ev-logo.png" alt="Ledger Trail: Escape the Valley" style="width: 100%; height: 100%; object-fit: cover; display: block;">
@@ -783,7 +791,7 @@
             <span style="display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border: 1.5px solid var(--ember); border-radius: 5px; color: var(--ember); font-family: 'Zilla Slab', serif; font-weight: 700; font-size: 14px;">EV</span>
             <span style="font-family: 'Zilla Slab', serif; font-weight: 700; font-size: 16px; letter-spacing: 0.5px; color: #e6dabf; white-space: nowrap;">ESCAPE THE VALLEY</span>
           </div>
-          <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #6f6553;">MIT Licensed — built by MCP Tool Shop</span>
+          <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #8f8470;">MIT Licensed — built by MCP Tool Shop</span>
         </div>
       </div>
       <div style="display: flex; flex-direction: column; gap: 10px; font-family: 'IBM Plex Mono', monospace; font-size: 13px;">

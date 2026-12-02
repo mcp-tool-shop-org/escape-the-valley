@@ -123,11 +123,11 @@ The TUI displays several panels:
 - **Journal** -- recent events and outcomes. Press Shift+J in the TUI to toggle the journal drawer. Use `trail journal` to review from the CLI.
 - **Action menu** -- keys 1-7 pick camp actions and last-resort valves (not Status, Change Pace, or Journal):
   - **1** Travel, **2** Rest, **3** Hunt, **4** Repair (camp hotkeys t / r / h / p do the same four)
-  - **5**, **6**, **7** fire last-resort valves when they appear: Abandon Cargo, Desperate Repair, Hard Ration. If a valve is not shown, that key does nothing -- it never opens Status, Change Pace, or Journal
+  - **5**, **6**, **7** fire last-resort valves when they appear: Abandon Cargo, Desperate Repair, Hard Ration (or press **e**, **f**, **g**). If a valve is not shown, that key does nothing -- it never opens Status, Change Pace, or Journal
+  - **c** cycles travel pace (**Slow** / **Steady** / **Hard**)
   - **Shift+J** journal, **L** ledger, **V** voice, **?** help, **q** quit
-  - The TUI has no Change Pace key. Pace exists only on the classic `trail new` / `trail play` menu.
 
-Press **?** for the in-game help overlay -- that list matches the live bindings (1-7 for camp/valves, Shift+J for journal). Classic CLI (`trail new` / `trail play`) uses a different 1-7 menu that includes Status, Change Pace, and Journal; do not use that list in the TUI.
+Press **?** for the in-game help overlay -- that list matches the live bindings (1-7 for camp/valves, `c` for pace, Shift+J for journal). Classic CLI (`trail new` / `trail play`) uses a different 1-7 menu where 5, 6, and 7 open Status, Change Pace, and Journal; do not use that numbered list in the TUI.
 
 Warning callouts appear when resources hit critical levels. In verbose mode (default), you get early warnings and cliff-edge alerts. In minimal mode (`--callouts minimal`), you only see last-moment alerts.
 

@@ -42,6 +42,7 @@ EXPORT = Path(os.environ.get(
 SITE = Path(__file__).resolve().parents[1]          # site/
 PUBLIC = SITE / "public"
 FONTS_DIR = PUBLIC / "fonts"
+SITE_ORIGIN = "https://mcp-tool-shop-org.github.io"
 BASE = "/escape-the-valley"                          # astro.config.mjs base
 OUT_HTML = PUBLIC / "index.html"
 LOGO_NAME = "ev-logo.png"
@@ -164,9 +165,16 @@ page = re.sub(
 for tag in ("x-dc", "helmet"):
     page = re.sub(rf"</?{tag}[^>]*>", "", page)
 
-# 3h. Fix the corrupted middot separator (mojibake) -> proper middot.
-page = page.replace("LEDGER TRAIL � v1.1", "LEDGER TRAIL · v1.1")
+# 3h. Fix the corrupted middot separator (mojibake) + bring version/contrast/a11y current.
+page = page.replace("LEDGER TRAIL � v1.1", "LEDGER TRAIL · v1.3.4")
+page = page.replace("LEDGER TRAIL · v1.1", "LEDGER TRAIL · v1.3.4")
+page = page.replace("v1.3 — the highlights", "v1.3.4 — the highlights")
 page = page.replace("�", "·")  # any other stray replacement chars
+page = page.replace("#6f6553", "#8f8470").replace("#7c7261", "#8f8470").replace("#8a7f6c", "#8f8470")
+page = page.replace("min-width: 340px", "min-width: min(100%, 320px)")
+page = page.replace("min-width: 320px", "min-width: min(100%, 320px)")
+page = page.replace("minmax(320px, 1fr)", "minmax(min(100%, 300px), 1fr)")
+page = page.replace("minmax(260px, 1fr)", "minmax(min(100%, 240px), 1fr)")
 
 # 3i. Drop the Google Fonts <link rel="preconnect"> lines -- we self-host now, so
 #     they would be a pointless connection to Google (and undercut "GDPR-clean").
@@ -176,9 +184,12 @@ page = re.sub(r'\s*<link rel="preconnect" href="https://fonts\.[^"]+"[^>]*>', ""
 # 4. Extract the reconstructed <head> contents and <body> contents, then rebuild
 #    a clean document with a real <title>, meta description, and the fonts.
 # ---------------------------------------------------------------------------
-# The original head only had charset/viewport (+ the runtime script we removed).
-# All the font/page <style> lives inside what was <helmet> (now unwrapped, in body).
+# Move <style> blocks out of <body> into <head> and wrap sections in <main>.
 body_inner = re.search(r"<body>(.*)</body>", page, re.DOTALL).group(1).strip()
+style_blocks = "\n".join(m.group(0) for m in re.finditer(r"<style>.*?</style>", body_inner, re.DOTALL))
+body_inner = re.sub(r"<style>.*?</style>\s*", "", body_inner, flags=re.DOTALL).strip()
+body_inner = body_inner.replace("</header>", '</header>\n\n  <main id="main-content">', 1)
+body_inner = body_inner.replace("<!-- ============ FOOTER ============ -->", '</main>\n\n  <!-- ============ FOOTER ============ -->', 1)
 
 # Progressive-enhancement script: replay the streaming narration reveal + honor
 # reduced-motion. Content is already fully visible without it.
@@ -219,8 +230,10 @@ doc = f"""<!DOCTYPE html>
 <meta property="og:title" content="Escape the Valley: Ledger Trail">
 <meta property="og:description" content="{html_mod.escape(DESCRIPTION)}">
 <meta property="og:type" content="website">
-<meta property="og:image" content="{logo_path}">
+<meta property="og:image" content="{SITE_ORIGIN}{logo_path}">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="{SITE_ORIGIN}{logo_path}">
+{style_blocks}
 </head>
 <body>
 {body_inner}

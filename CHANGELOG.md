@@ -6,13 +6,15 @@ All notable changes to Escape the Valley are documented here.
 
 ## [1.3.4] - 2026-12-01
 
-- fix(cli,ui): remove import-time stdio reconfigure and widen engine parity tests (#27) (#105)
-- feat(ui): accept camp action names/prefixes and show extended gear row (#22, #23) (#106)
-- fix(deps): resolve all 8 npm audit vulnerabilities in site/ (lockfile-only) (#107)
+### Added
+
+- **Camp action names/prefixes and extended gear row in classic CLI (#22, #23, #106).** Classic CLI camp prompts now accept action names and unambiguous prefixes alongside numbered choices, and `trail status` displays the extended gear row (`rope`, `tools`, `boots`).
 
 ### Fixed
 
-- **A Testnet reset no longer turns an honest save into a FAIL.** The XRPL Testnet is wiped from time to time (next on 2026-11-25), which deletes every account. The backpack read the server's "account not found" reply as an empty wallet, so after a reset the backpack screen showed an empty pack and `trail ledger proof` reported **FAIL** (drift) on every older save. Every ledger read now checks the reply:
+- **Import-safe UTF-8 stdio reconfiguration and wider engine parity tests (#27, #105).** Importing `escape_the_valley.cli` as a library no longer mutates `sys.stdout`/`sys.stderr` at import time; UTF-8 reconfiguration runs only when the Typer CLI entrypoint executes.
+- **Resolved all 8 `npm audit` vulnerabilities in `site/` (#107).** Updated `site/package-lock.json` transitive dependencies to zero reported vulnerabilities.
+- **A Testnet reset no longer turns an honest save into a FAIL.** The XRPL Testnet is wiped from time to time (including the 2026-11-25 reset), which deletes every account. The backpack read the server's "account not found" reply as an empty wallet, so after a reset the backpack screen showed an empty pack and `trail ledger proof` reported **FAIL** (drift) on every older save. Every ledger read now checks the reply:
   - `trail ledger proof` reports **INCONCLUSIVE** and names the missing account (the player's or the issuer's), as long as the save agrees with itself; a save whose own totals or memos don't add up still reports FAIL;
   - `trail ledger reconcile` stops before sending anything and says the account is gone, instead of "network may be down";
   - `trail ledger wallet` and the backpack screen say the account is not on the ledger.

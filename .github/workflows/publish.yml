@@ -1,7 +1,7 @@
 # Publish escape-the-valley sdist + wheel to PyPI.
 #
 # Auth: PyPI Trusted Publisher (OIDC). No PYPI_TOKEN secret required.
-# Pre-condition (one-time, Mike-action at pypi.org — already configured for
+# Pre-condition (one-time maintainer setup at pypi.org — already configured for
 # v1.0.0, bound to THIS workflow filename; do not rename publish.yml):
 #   pypi.org/manage/account/publishing/ -> pending/active publisher
 #     Owner:        mcp-tool-shop-org
