@@ -4,7 +4,10 @@
 
 | Version | Supported |
 |---------|-----------|
-| 1.x     | Yes       |
+| 1.3.x   | Bug-fix & security maintenance only |
+| < 1.3   | No |
+
+The Python `1.3.x` line is in bug-fix-only security and maintenance mode per [docs/LEGACY-PYTHON.md](docs/LEGACY-PYTHON.md), while new development proceeds in Rust 2.0.
 
 ## Reporting a Vulnerability
 
@@ -43,4 +46,4 @@ Escape the Valley is a single-player terminal game. Its threat surface is minima
 - GM narration is on by default (HTTP to local Ollama); pass `--gm-off` to disable. XRPL is off until `trail ledger enable`. Voice is opt-in (`--voice`)
 - XRPL wallet seeds are Testnet-only and stored locally in a gitignored secrets sidecar (`.trail/secrets.json`), never in `run.json` and never committed
 - Error messages never expose stack traces to users
-- CLI uses structured exit codes (0 success, 1 error)
+- CLI uses structured exit codes (`0` success, `1` error / `FAIL`, `2` `INCONCLUSIVE` proof or disallowed cloud-model guard)

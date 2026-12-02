@@ -64,6 +64,17 @@ jobs:
     runs-on: ${{ matrix.os }}
     container: ${{ matrix.container }}
     steps:
+      - name: Validate workflow_dispatch tag input
+        if: github.event_name == 'workflow_dispatch'
+        shell: bash
+        env:
+          INPUT_TAG: ${{ github.event.inputs.tag }}
+        run: |
+          if [ -z "${INPUT_TAG}" ] || [[ "${INPUT_TAG}" != v* ]]; then
+            echo "::error::workflow_dispatch input 'tag' must start with 'v' (e.g. v1.3.4); got '${INPUT_TAG}'"
+            exit 1
+          fi
+
       - name: Install container build prerequisites (Linux)
         if: runner.os == 'Linux'
         shell: bash
