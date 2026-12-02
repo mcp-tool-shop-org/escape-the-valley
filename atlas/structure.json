@@ -10148,7 +10148,7 @@
             "test_tui_end_screen_hides_eventbar_and_deduplicates_headline",
             "test_tui_hud_visible_without_overlay_mask_or_footer_overlap"
           ],
-          "hash": "079e3fa45b27740192defdfb90234f1726df551fd48f41f4d22c8ec6dba0e789",
+          "hash": "2aa819f929aaa7afc54ccf51050e3c934654d1d4ea1ed3fad12f4f6d5ccd3381",
           "importOrder": [
             "src/escape_the_valley/__init__.py",
             "src/escape_the_valley/ui.py",
@@ -11864,7 +11864,7 @@
   ],
   "engine": "1.27.0",
   "generatedFrom": {
-    "commit": "123d621e8a8b907fc9280677ff98cf37a62d7a64",
+    "commit": "006ceac23824f0904d63ce02914073ce79077519",
     "tracked": 724
   },
   "landings": [

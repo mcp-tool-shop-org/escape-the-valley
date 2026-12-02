@@ -68,7 +68,7 @@ def test_tui_end_screen_hides_eventbar_and_deduplicates_headline() -> None:
 
             snap = state_to_frame(eng)
             assert snap.ending_headline
-            assert end_screen.plain_text.count(snap.ending_headline) == 1
+            assert str(end_screen.content).count(snap.ending_headline) == 1
 
     asyncio.run(_run())
 
