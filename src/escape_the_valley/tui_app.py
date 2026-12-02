@@ -142,7 +142,7 @@ class FrameState:
 # ── Widgets ─────────────────────────────────────────────────────────
 
 
-class StatusPanel(Static):
+class StatusPanel(ScrollableText):
     def update_from(self, s: FrameState) -> None:
         # F-2f661eea: every field below is engine/adapter-derived dynamic text
         # (not literal chrome), so it is escaped before interpolation. Only
@@ -219,7 +219,7 @@ class SuppliesPanel(ScrollableText):
         self.update(body)
 
 
-class MapPanel(Static):
+class MapPanel(ScrollableText):
     def update_from(self, s: FrameState) -> None:
         self.update("[b]Route[/b]\n" + _escape_dynamic(s.route_ascii))
 
@@ -261,7 +261,7 @@ class NarrationPanel(Markdown):
         self.update(self._stream_text)
 
 
-class PartyPanel(Static):
+class PartyPanel(ScrollableText):
     def update_from(self, s: FrameState) -> None:
         member_lines = []
         for d in s.party_detail:
@@ -783,8 +783,11 @@ class LedgerTrailApp(App):
     #wallet_info:focus,
     #learn_more:focus,
     #ledger_proof:focus,
+    #status:focus,
+    #supplies:focus,
+    #map:focus,
     #narration:focus,
-    #supplies:focus {
+    #party:focus {
         border: round #5ea8ff;
     }
     #ledger_proof {
@@ -909,10 +912,11 @@ class LedgerTrailApp(App):
         yield EventBar(id="eventbar")
 
         with Container(id="overlays"):
+            # EC-04 / FEAT-CLITUI-01: the full-screen end-of-run screen
+            # sits first so help, journal, and ledger overlays paint above it.
+            yield EndScreen(id="end_screen")
             yield HelpOverlay(id="help")
             yield JournalDrawer(id="journal")
-            # EC-04 / FEAT-CLITUI-01: the full-screen end-of-run screen.
-            yield EndScreen(id="end_screen")
 
             from .backpack_ui import (
                 EnableFlowOverlay,
@@ -1085,7 +1089,6 @@ class LedgerTrailApp(App):
         self.query_one("#end_screen", EndScreen).update_from(s)
 
         modal_overlays = (
-            ("show_end", "#end_screen", True),
             ("show_help", "#help", True),
             ("show_journal", "#journal", True),
             ("show_ledger", "#ledger_menu", True),
@@ -1096,6 +1099,7 @@ class LedgerTrailApp(App):
             ("show_send_parcel", "#send_parcel", False),
             ("show_parcel_notify", "#parcel_notify", False),
             ("show_ledger_proof", "#ledger_proof", True),
+            ("show_end", "#end_screen", True),
         )
         overlay_widgets = []
         active_key: str | None = None

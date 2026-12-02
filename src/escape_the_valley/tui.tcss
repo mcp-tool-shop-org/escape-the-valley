@@ -52,8 +52,11 @@ Screen {
 #wallet_info:focus,
 #learn_more:focus,
 #ledger_proof:focus,
+#status:focus,
+#supplies:focus,
+#map:focus,
 #narration:focus,
-#supplies:focus {
+#party:focus {
   border: round #5ea8ff;
 }
 
