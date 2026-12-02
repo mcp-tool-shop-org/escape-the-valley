@@ -3788,6 +3788,7 @@ def test_gameengine_stepengine_hard_ration_parity(monkeypatch):
 
     eng_step.step(PlayerIntent(IntentAction.HARD_RATION))
     eng_cli._do_hard_ration()
+    eng_cli._check_game_over()
 
     assert state_cli.rationing_steps == state_step.rationing_steps == 2
 

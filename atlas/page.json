@@ -70,56 +70,26 @@
   ],
   "changes": {
     "fileCounts": {
-      "added": 5,
+      "added": 0,
       "assigned": 0,
-      "changed": 64,
+      "changed": 4,
       "moved": 0,
-      "parts": 9,
+      "parts": 2,
       "removed": 0,
       "unassigned": 0
     },
     "items": [
       {
-        "kind": "landing",
-        "sentence": "agents/ is now read by scripts/verify.sh.",
-        "subjects": [
-          "agents/",
-          "scripts/verify.sh"
-        ]
-      },
-      {
-        "kind": "landing",
-        "sentence": "bin/ is now read by tests/test_npx_launcher.py.",
-        "subjects": [
-          "bin/",
-          "tests/test_npx_launcher.py"
-        ]
-      },
-      {
-        "kind": "landing",
-        "sentence": "bin/escape-the-valley.js is now read by .github/workflows/release.yml and tests/test_npx_launcher.py.",
-        "subjects": [
-          "bin/escape-the-valley.js",
-          ".github/workflows/release.yml",
-          "tests/test_npx_launcher.py"
-        ]
-      },
-      {
-        "kind": "landing",
-        "sentence": "And 6 more new writers and readers of places.",
-        "subjects": []
-      },
-      {
         "kind": "counts",
-        "sentence": "5 files added and 64 changed content, across 9 parts.",
+        "sentence": "Nothing structural changed since 2026-12-02; 4 files changed content.",
         "subjects": []
       }
     ],
     "since": {
-      "commit": "714f79ef886759f099df2d1202440621313a017d",
-      "generatedAt": "2026-11-11T22:15:56.881Z"
+      "commit": "df1780a1036f79c15fb34641a1210784b0d90c93",
+      "generatedAt": "2026-12-02T21:07:21.164Z"
     },
-    "unchanged": false
+    "unchanged": true
   },
   "changesTogether": [
     {
@@ -204,7 +174,7 @@
     "Window: 180 days; a pair counts from 3 shared commits, since 10 source files reach 10 revisions; the floor rises to 10 when 25 do."
   ],
   "changesTogetherWithTests": 9,
-  "commit": "df1780a1036f79c15fb34641a1210784b0d90c93",
+  "commit": "45535d3131c2faee5775f127d88b636bc16b233e",
   "defaultBranch": "main",
   "derived": "10 parts, mostly Python (71 files), shell (13), CSS (2), JavaScript (2), TypeScript (2) and HTML (1). Work enters through 8 doors; CI and Release each reach 4 parts, and CI is followed because a pull request goes through it. It publishes to npm and PyPI. It deploys a site to GitHub Pages. People run escape-the-valley and trail.",
   "doors": [
@@ -530,7 +500,7 @@
   ],
   "engine": "1.27.0",
   "generated": [],
-  "generatedAt": "2026-12-02T21:07:21.164Z",
+  "generatedAt": "2026-12-02T21:12:03.293Z",
   "limits": [
     "2 imports could not be resolved: `src/escape_the_valley/notices.py` imports a path built at run time; `tests/test_smoke_test_binary.py` imports a path built at run time.",
     "2 writes and 6 reads use paths built at run time and are not named here.",

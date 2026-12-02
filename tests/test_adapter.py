@@ -197,9 +197,11 @@ class _FakeBackpackManager:
 
     def accept_parcel(self, parcel, state):
         parcel.accepted = True
+        return True
 
     def refuse_parcel(self, parcel):
         parcel.parcel_id = f"refused:{parcel.parcel_id}"
+        return True
 
     def close(self):
         pass

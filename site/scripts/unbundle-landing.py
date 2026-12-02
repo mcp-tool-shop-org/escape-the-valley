@@ -97,7 +97,9 @@ for blk in re.finditer(
     uuid = re.search(r'url\("([0-9a-f-]{30,})"\)', body)
     if not (fam and uuid):
         continue
-    fname = f"{slug(fam.group(1))}-{wt.group(1) if wt else '400'}-{style.group(1) if style else 'normal'}-{slug(subset)}.woff2"
+    wt_s = wt.group(1) if wt else "400"
+    st_s = style.group(1) if style else "normal"
+    fname = f"{slug(fam.group(1))}-{wt_s}-{st_s}-{slug(subset)}.woff2"
     (FONTS_DIR / fname).write_bytes(asset_bytes(uuid.group(1)))
     uuid_to_fontpath[uuid.group(1)] = f"{BASE}/fonts/{fname}"
     font_count += 1
@@ -170,7 +172,8 @@ page = page.replace("LEDGER TRAIL � v1.1", "LEDGER TRAIL · v1.3.4")
 page = page.replace("LEDGER TRAIL · v1.1", "LEDGER TRAIL · v1.3.4")
 page = page.replace("v1.3 — the highlights", "v1.3.4 — the highlights")
 page = page.replace("�", "·")  # any other stray replacement chars
-page = page.replace("#6f6553", "#8f8470").replace("#7c7261", "#8f8470").replace("#8a7f6c", "#8f8470")
+for old_hex in ("#6f6553", "#7c7261", "#8a7f6c"):
+    page = page.replace(old_hex, "#8f8470")
 page = page.replace("min-width: 340px", "min-width: min(100%, 320px)")
 page = page.replace("min-width: 320px", "min-width: min(100%, 320px)")
 page = page.replace("minmax(320px, 1fr)", "minmax(min(100%, 300px), 1fr)")
@@ -186,10 +189,13 @@ page = re.sub(r'\s*<link rel="preconnect" href="https://fonts\.[^"]+"[^>]*>', ""
 # ---------------------------------------------------------------------------
 # Move <style> blocks out of <body> into <head> and wrap sections in <main>.
 body_inner = re.search(r"<body>(.*)</body>", page, re.DOTALL).group(1).strip()
-style_blocks = "\n".join(m.group(0) for m in re.finditer(r"<style>.*?</style>", body_inner, re.DOTALL))
+style_blocks = "\n".join(
+    m.group(0) for m in re.finditer(r"<style>.*?</style>", body_inner, re.DOTALL)
+)
 body_inner = re.sub(r"<style>.*?</style>\s*", "", body_inner, flags=re.DOTALL).strip()
 body_inner = body_inner.replace("</header>", '</header>\n\n  <main id="main-content">', 1)
-body_inner = body_inner.replace("<!-- ============ FOOTER ============ -->", '</main>\n\n  <!-- ============ FOOTER ============ -->', 1)
+footer_marker = "<!-- ============ FOOTER ============ -->"
+body_inner = body_inner.replace(footer_marker, f"</main>\n\n  {footer_marker}", 1)
 
 # Progressive-enhancement script: replay the streaming narration reveal + honor
 # reduced-motion. Content is already fully visible without it.
@@ -247,8 +253,11 @@ OUT_HTML.write_text(doc, encoding="utf-8")
 # ---------------------------------------------------------------------------
 # Report
 # ---------------------------------------------------------------------------
-total_fonts_bytes = sum(f.stat().st_size for f in FONTS_DIR.glob("*.woff2"))
-print(f"fonts self-hosted : {font_count} woff2 -> {FONTS_DIR}  ({total_fonts_bytes // 1024} KB total)")
-print(f"logo asset        : {PUBLIC / LOGO_NAME}  ({(PUBLIC / LOGO_NAME).stat().st_size // 1024} KB)")
-print(f"landing page      : {OUT_HTML}  ({OUT_HTML.stat().st_size // 1024} KB)")
-print(f"remaining UUID refs: {len(re.findall(r'[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}', doc))} (should be 0)")
+total_fonts_kb = sum(f.stat().st_size for f in FONTS_DIR.glob("*.woff2")) // 1024
+logo_kb = (PUBLIC / LOGO_NAME).stat().st_size // 1024
+html_kb = OUT_HTML.stat().st_size // 1024
+uuid_re = r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+print(f"fonts self-hosted : {font_count} woff2 -> {FONTS_DIR}  ({total_fonts_kb} KB total)")
+print(f"logo asset        : {PUBLIC / LOGO_NAME}  ({logo_kb} KB)")
+print(f"landing page      : {OUT_HTML}  ({html_kb} KB)")
+print(f"remaining UUID refs: {len(re.findall(uuid_re, doc))} (should be 0)")

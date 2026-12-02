@@ -2270,9 +2270,12 @@ class TestThirdPartyNotices:
         repo_root = Path(__file__).resolve().parents[1]
 
         # 1. `--seed` help text on `trail new`:
-        res = runner.invoke(app, ["new", "--help"], env={"COLUMNS": "200"})
+        res = runner.invoke(
+            app, ["new", "--help"], env={"COLUMNS": "200", "NO_COLOR": "1", "TERM": "dumb"}
+        )
         assert res.exit_code == 0
-        normalized_help = re.sub(r"\s+", " ", res.output)
+        plain_help = re.sub(r"\x1b\[[0-9;]*m", "", res.output)
+        normalized_help = re.sub(r"\s+", " ", plain_help)
         assert (
             "RNG seed; the same seed and choices give the same run in this version"
             in normalized_help

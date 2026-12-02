@@ -3021,7 +3021,7 @@
             "asset_bytes",
             "slug"
           ],
-          "hash": "44b3bbcebe7d1f8a35f135a8ea498852649a8ac1ebe26ab5b43a79049b781074",
+          "hash": "4dfc90ea58df9d8ff3db040ccb596b9b29ddd8be6d01bfc1b2cc222f3a574439",
           "path": "site/scripts/unbundle-landing.py"
         },
         {
@@ -9057,7 +9057,7 @@
           "path": "tests/fixtures/rng_identity_200_ab628aa.json"
         },
         {
-          "hash": "2702870271b01b1596a3e501dc4a84b6675f10db249965a65403ccd9a00ee1c6",
+          "hash": "8bccc557c29c804525c74756e861c35555d041307eca833aad4f681412956d9f",
           "importOrder": [
             "src/escape_the_valley/adapter.py",
             "src/escape_the_valley/backpack_models.py",
@@ -9178,7 +9178,7 @@
           "pytestStyle": true
         },
         {
-          "hash": "96d43921b2562d4ff41a3cd869fd73487eff96e6724a82948da9d815b2dc2f27",
+          "hash": "58dc368d9ab846168058a5cd5f170b42056c7c9eba1dad4a14defc9039a560bc",
           "importOrder": [
             "src/escape_the_valley/cli.py",
             "src/escape_the_valley/models.py",
@@ -9778,7 +9778,7 @@
             "test_victory_shows_trail_ledger",
             "test_weathered_all_survive_but_slow"
           ],
-          "hash": "485a4ce743b742aee1392cef56191ade129c463e245107fee4a9e90f881d1a5b",
+          "hash": "8982d31299f0970c9cdaa75007533fe7a4c9d04b9517f82299aa9d48526ee1c0",
           "importOrder": [
             "src/escape_the_valley/adapter.py",
             "src/escape_the_valley/gm.py",
@@ -11280,7 +11280,7 @@
   ],
   "engine": "1.27.0",
   "generatedFrom": {
-    "commit": "df1780a1036f79c15fb34641a1210784b0d90c93",
+    "commit": "45535d3131c2faee5775f127d88b636bc16b233e",
     "tracked": 719
   },
   "landings": [
