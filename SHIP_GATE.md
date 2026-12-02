@@ -19,7 +19,7 @@
 ### Default safety posture
 
 - [x] `[cli|mcp|desktop]` Dangerous actions (kill, delete, restart) require explicit `--allow-*` flag (2026-12-02) — starting a new CLI run over an existing save requires interactive confirmation; XRPL stays off until `trail ledger enable` and enforces a hard Testnet-only guard
-- [x] `[cli|mcp|desktop]` File operations constrained to known directories (2026-12-02) — all save, secrets, and postcard writes confined to `.trail/` with run_id sanitization and atomic temp-file replacement
+- [x] `[cli|mcp|desktop]` File operations constrained to known directories (2026-12-02) — all save, secrets, and postcard writes confined to `.trail/` with run_id sanitization, atomic temp-file replacement, and automatic `*.corrupt-<ts>` quarantine on damaged `run.json` or `secrets.json` before refusal/rewrite
 - [ ] `[mcp]` SKIP: not an MCP server (Typer/Textual CLI survival game)
 - [ ] `[mcp]` SKIP: not an MCP server
 
@@ -29,8 +29,8 @@
 - [x] `[cli]` Exit codes: 0 ok · 1 user error · 2 runtime error · 3 partial success (2026-12-02) — CLI commands exit `0` on success, `1` on user/validation/FAIL errors, and `2` on `trail ledger proof` `INCONCLUSIVE` (e.g., Testnet wipe or unreachable history) or disallowed cloud model guard
 - [x] `[cli]` No raw stack traces without `--debug` (2026-12-02) — CLI failures use `raise typer.Exit(...) from None` with escaped Rich markup; Textual TUI worker failures route through `_worker_failed` without crashing the event loop
 - [ ] `[mcp]` SKIP: not an MCP server
-- [ ] `[mcp]` SKIP: not an MCP server — corrupt `run.json` and `secrets.json` files are quarantined (`*.corrupt-<ts>`) before refusal/rewrite rather than crashing
-- [x] `[desktop]` Errors shown as user-friendly messages — no raw exceptions in UI (2026-12-02) — Textual TUI surfaces structured notifications and status indicators (`gm_degraded`, `last_settle_failed`, voice health) with dynamic Rich/Textual markup escaped
+- [ ] `[mcp]` SKIP: not an MCP server
+- [x] `[desktop]` Errors shown as user-friendly messages — no raw exceptions in UI (2026-12-02) — Textual TUI surfaces structured notifications and status indicators (`gm_degraded`, `last_settle_failed`, voice health) with dynamic Rich/Textual markup escaped; corrupt `run.json` and `secrets.json` files are quarantined (`*.corrupt-<ts>`) before refusal/rewrite rather than crashing
 - [ ] `[vscode]` SKIP: not a VS Code extension
 
 ## C. Operator Docs
@@ -49,7 +49,7 @@
 - [x] `[all]` Version in manifest matches git tag (2026-12-02) — 4-way lockstep across `pyproject.toml`, `src/escape_the_valley/__init__.py`, `package.json`, and `bin/escape-the-valley.js`, enforced by `tests/test_npx_launcher.py` and `.github/workflows/release.yml`
 - [x] `[all]` Dependency scanning runs in CI (ecosystem-appropriate) (2026-12-02) — `ci.yml` runs pinned `pip-audit==2.9.0` on pushes/PRs, and `site/` lockfile passes `npm audit` with 0 vulnerabilities
 - [ ] `[all]` SKIP: no `dependabot.yml` — org GitHub Actions policy forbids scheduled/Dependabot workflows on tool repos; dependency updates are audited via CI `pip-audit` and `npm audit`
-- [x] `[npm]` `npm pack --dry-run` clean: no tests, docs, secrets, or build artifacts in tarball (2026-12-02) — `@mcptoolshop/escape-the-valley` `package.json` `files` whitelist ships only `bin/escape-the-valley.js`, `README.md`, and `LICENSE`, verified in `release.yml` before OIDC publish
+- [x] `[npm]` `npm pack --dry-run` clean: no tests, docs, secrets, or build artifacts in tarball (2026-12-02) — `@mcptoolshop/escape-the-valley` `package.json` `files` whitelist ships only `bin/`, `README*.md`, `LICENSE`, and `CHANGELOG.md`, verified in `release.yml` before OIDC publish
 - [x] `[pypi]` `python_requires` set (2026-12-02) — `requires-python = ">=3.11"`; CI matrix tests Python 3.11, 3.12, and 3.13 across Ubuntu, macOS, and Windows
 - [x] `[pypi]` Clean wheel + sdist build (2026-12-02) — `python -m build` produces clean `escape_the_valley-1.3.4-py3-none-any.whl` and `.tar.gz` in an unprivileged build job prior to PyPI OIDC publish
 - [ ] `[vsix]` SKIP: not a VS Code extension
