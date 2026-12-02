@@ -169,3 +169,97 @@ def test_write_postcard_file_sanitizes_traversal_run_id(tmp_path: Path) -> None:
     assert out.parent.resolve() == (tmp_path / ".trail").resolve()
     assert out.name == "postcard-outside_pwn.txt"
     assert out.read_text(encoding="utf-8") == "Trail postcard\n"
+
+
+def test_step_engine_pending_event_roundtrip_reload(tmp_path: Path, monkeypatch) -> None:
+    """Saving during GamePhase.EVENT reloads straight into EVENT and resolves identically."""
+    from escape_the_valley.gm import GMConfig
+    from escape_the_valley.step_engine import GamePhase, IntentAction, PlayerIntent, StepEngine
+
+    monkeypatch.chdir(tmp_path)
+    state_live = create_new_run(seed=42)
+    eng_live = StepEngine(state_live, GMConfig(enabled=False), autosave=True)
+    for _ in range(30):
+        eng_live.step(PlayerIntent(IntentAction.TRAVEL))
+        if eng_live.phase == GamePhase.EVENT:
+            break
+    assert eng_live.phase == GamePhase.EVENT
+
+    # Reload from the autosaved run.json while in EVENT phase.
+    loaded = load_game(base_path=tmp_path)
+    assert loaded is not None
+    assert loaded.pending_event is not None
+
+    eng_reloaded = StepEngine(loaded, GMConfig(enabled=False), autosave=False)
+    assert eng_reloaded.phase == GamePhase.EVENT
+    assert [c.id for c in eng_reloaded.msgs.event_choices] == [
+        c.id for c in eng_live.msgs.event_choices
+    ]
+
+    eng_live.step(PlayerIntent(IntentAction.CHOOSE, choice_id="A"))
+    eng_reloaded.step(PlayerIntent(IntentAction.CHOOSE, choice_id="A"))
+    assert eng_reloaded.phase == eng_live.phase
+    assert _state_to_dict(eng_reloaded.state) == _state_to_dict(eng_live.state)
+
+
+def test_outcome_response_normalizes_non_string_callout() -> None:
+    """Non-string callout payloads coerce safely to str so show_outcome never raises TypeError."""
+    from escape_the_valley.gm import OutcomeResponse
+
+    resp = OutcomeResponse.from_dict(
+        {
+            "outcome_title": "Cracked Axle",
+            "outcome_narration": "You lash the axle with rawhide.",
+            "callout": ["Lost 1 rope.", "Delayed half a day."],
+            "memory_proposals": [],
+        }
+    )
+    assert isinstance(resp.callout, str)
+
+
+def test_cli_postcard_and_ledger_settle_failure_persist_and_escape(
+    tmp_path: Path, monkeypatch
+) -> None:
+    """postcard renders unmatched Rich brackets safely; failed ledger settle saves pending state."""
+    from typer.testing import CliRunner
+
+    from escape_the_valley.backpack import SettlementResult
+    from escape_the_valley.cli import app
+
+    monkeypatch.chdir(tmp_path)
+    state = create_new_run(seed=17)
+    state.backpack.enabled = True
+    state.journal.append(
+        JournalEntry(
+            day=1,
+            location="Shale [/b] Pass",
+            event_id="ev_shale",
+            scene_title="Unmatched [/red] tag",
+            narration="Text",
+            choice_made="A",
+            outcome="Done",
+        )
+    )
+    save_game(state, base_path=tmp_path)
+
+    runner = CliRunner()
+    res_pc = runner.invoke(app, ["postcard"])
+    assert res_pc.exit_code == 0
+
+    def _fail_settle(self, st, loc):
+        st.backpack.last_settle_failed = True
+        st.backpack.pending_settlements.append(
+            SettlementRecord(day=st.day, location=loc, deltas={"food": -4})
+        )
+        return SettlementResult(success=False, message="offline")
+
+    monkeypatch.setattr(BackpackManager, "settle", _fail_settle)
+    monkeypatch.setattr(BackpackManager, "close", lambda self: None)
+    res_settle = runner.invoke(app, ["ledger", "settle"])
+    assert res_settle.exit_code == 1
+
+    reloaded = load_game(base_path=tmp_path)
+    assert reloaded is not None
+    assert reloaded.backpack.last_settle_failed is True
+    assert len(reloaded.backpack.pending_settlements) == 1
+
