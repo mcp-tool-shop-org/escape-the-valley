@@ -110,6 +110,50 @@ class TestSmokeTestBinary:
         )
         assert _SMOKE_MOD.main() == 1
 
+    def test_run_passes_stdin_devnull(self, monkeypatch):
+        captured: dict = {}
+
+        def fake_subproc_run(cmd, **kwargs):
+            captured["cmd"] = cmd
+            captured["kwargs"] = kwargs
+            return subprocess.CompletedProcess(cmd, 0, stdout="ok", stderr="")
+
+        monkeypatch.setattr(_SMOKE_MOD.subprocess, "run", fake_subproc_run)
+        proc = _SMOKE_MOD._run("/fake/bin", "--help", env={"A": "1"})
+        assert proc.returncode == 0
+        assert captured["kwargs"]["stdin"] is subprocess.DEVNULL
+
+    def test_main_catches_timeout_and_oserror_cleanly(
+        self, tmp_path, monkeypatch, capsys
+    ):
+        fake_bin = tmp_path / "escape-the-valley"
+        fake_bin.write_text("stub", encoding="utf-8")
+        monkeypatch.setattr(sys, "argv", ["smoke_test_binary.py", str(fake_bin)])
+
+        def raise_timeout(*a, **k):
+            raise subprocess.TimeoutExpired(
+                cmd=[str(fake_bin), "--help"],
+                timeout=60,
+                output=b"partial out",
+                stderr=b"partial err",
+            )
+
+        monkeypatch.setattr(_SMOKE_MOD.subprocess, "run", raise_timeout)
+        assert _SMOKE_MOD.main() == 1
+        err = capsys.readouterr().err
+        assert "SMOKE TEST FAILED" in err
+        assert "timed out" in err
+        assert "partial err" in err
+
+        def raise_oserror(*a, **k):
+            raise OSError("Exec format error")
+
+        monkeypatch.setattr(_SMOKE_MOD.subprocess, "run", raise_oserror)
+        assert _SMOKE_MOD.main() == 1
+        err2 = capsys.readouterr().err
+        assert "SMOKE TEST FAILED" in err2
+        assert "Exec format error" in err2
+
 
 class TestGenThirdPartyNoticesArgparse:
     def test_help_does_not_create_file(self, tmp_path, monkeypatch, capsys):
@@ -225,6 +269,51 @@ class TestSimScriptsValidation:
         assert "num_runs must be >= 1" in capsys.readouterr().err
         assert simulate.main(["-3"]) == 2
         assert "num_runs must be >= 1" in capsys.readouterr().err
+
+    @pytest.mark.parametrize(
+        "argv,flag",
+        [
+            (["--runs", "0", "--no-crosscheck"], "--runs"),
+            (["--max-steps", "0", "--no-crosscheck"], "--max-steps"),
+            (["--gm-timeout", "0", "--no-crosscheck"], "--gm-timeout"),
+            (["--per-run-timeout-sec", "-1", "--no-crosscheck"], "--per-run-timeout-sec"),
+            (["--gm-timeout", "nan", "--no-crosscheck"], "--gm-timeout"),
+        ],
+    )
+    def test_sim_gm_panel_rejects_invalid_numeric_bounds(self, argv, flag, capsys):
+        assert _PANEL_MOD.main(argv) == 2
+        assert flag in capsys.readouterr().err
+
+    def test_headless_sim_scripts_do_not_autosave_to_cwd(self, tmp_path, monkeypatch):
+        from escape_the_valley.models import GMProfile
+
+        monkeypatch.chdir(tmp_path)
+        sim_skilled = _load_script("scripts/sim_skilled.py", "sim_skilled")
+        simulate = _load_script("scripts/simulate.py", "simulate")
+
+        simulate.simulate_run(42, max_steps=5)
+        assert not (tmp_path / ".trail").exists()
+
+        sim_skilled.simulate_run(42, max_steps=5)
+        assert not (tmp_path / ".trail").exists()
+
+        # Keep _run_one offline (zero Ollama/network calls) while exercising real StepEngine.
+        monkeypatch.setattr(_PANEL_MOD.GMClient, "generate_scene", lambda *a, **k: None)
+        monkeypatch.setattr(_PANEL_MOD.GMClient, "generate_outcome", lambda *a, **k: None)
+        monkeypatch.setattr(_PANEL_MOD.GMClient, "generate_epilogue", lambda *a, **k: "")
+        res = _PANEL_MOD._run_one(
+            model="hermes3:8b",
+            seed=42,
+            profile=GMProfile.FIRESIDE,
+            weirdness=2,
+            max_steps=5,
+            host="http://127.0.0.1:1",
+            gm_timeout=1.0,
+            per_run_timeout_s=10.0,
+            stream=False,
+        )
+        assert res.bricked is False
+        assert not (tmp_path / ".trail").exists()
 
 
 class TestSkilledBotIsolation:

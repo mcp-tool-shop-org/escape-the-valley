@@ -25,7 +25,7 @@ def simulate_run(seed: int, max_steps: int = 600) -> dict:
     """Run one headless game with the skilled heuristic bot."""
     reset_step_counter()
     state = create_new_run(seed=seed)
-    engine = StepEngine(state, gm_config=GMConfig(enabled=False))
+    engine = StepEngine(state, gm_config=GMConfig(enabled=False), autosave=False)
 
     hunts = 0
 

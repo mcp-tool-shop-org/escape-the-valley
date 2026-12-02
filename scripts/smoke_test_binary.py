@@ -74,6 +74,7 @@ def sanitized_env(base_env: Mapping[str, str] | None = None) -> dict[str, str]:
 def _run(binary: str, *args: str, env: dict | None = None) -> subprocess.CompletedProcess:
     return subprocess.run(
         [binary, *args],
+        stdin=subprocess.DEVNULL,
         capture_output=True,
         text=True,
         encoding="utf-8",
@@ -81,6 +82,33 @@ def _run(binary: str, *args: str, env: dict | None = None) -> subprocess.Complet
         timeout=TIMEOUT_SECONDS,
         env=env,
     )
+
+
+def _to_text(data: str | bytes | None) -> str:
+    if data is None:
+        return ""
+    if isinstance(data, bytes):
+        return data.decode("utf-8", errors="replace")
+    return data
+
+
+def _run_checked(
+    label: str, binary: str, *args: str, env: dict | None = None
+) -> subprocess.CompletedProcess | None:
+    try:
+        return _run(binary, *args, env=env)
+    except subprocess.TimeoutExpired as exc:
+        partial = subprocess.CompletedProcess(
+            [binary, *args],
+            returncode=-1,
+            stdout=_to_text(exc.stdout),
+            stderr=_to_text(exc.stderr),
+        )
+        _fail(f"{label} timed out after {exc.timeout}s", partial)
+        return None
+    except OSError as exc:
+        _fail(f"{label} failed to launch: {exc}")
+        return None
 
 
 def _fail(message: str, result: subprocess.CompletedProcess | None = None) -> int:
@@ -110,7 +138,9 @@ def main() -> int:
     #    relative-import crash (ImportError on every invocation, including
     #    --help).
     print(f"[smoke] running: {binary} --help")
-    result = _run(binary, "--help", env=base_env)
+    result = _run_checked("`--help`", binary, "--help", env=base_env)
+    if result is None:
+        return 1
     if result.returncode != 0:
         return _fail(f"`--help` exited {result.returncode}", result)
     print("[smoke] --help OK")
@@ -123,7 +153,9 @@ def main() -> int:
           "(ESCAPE_THE_VALLEY_SMOKE_EVENT_COUNT=1)")
     env = dict(base_env)
     env["ESCAPE_THE_VALLEY_SMOKE_EVENT_COUNT"] = "1"
-    result = _run(binary, env=env)
+    result = _run_checked("event-count self-test", binary, env=env)
+    if result is None:
+        return 1
     if result.returncode != 0:
         return _fail(f"event-count self-test exited {result.returncode}", result)
 
@@ -154,7 +186,9 @@ def main() -> int:
           "(ESCAPE_THE_VALLEY_SMOKE_TUI_CHECK=1)")
     env = dict(base_env)
     env["ESCAPE_THE_VALLEY_SMOKE_TUI_CHECK"] = "1"
-    result = _run(binary, env=env)
+    result = _run_checked("TUI stylesheet self-test", binary, env=env)
+    if result is None:
+        return 1
     if result.returncode != 0:
         return _fail(f"TUI stylesheet self-test exited {result.returncode}", result)
     if "TUI_CHECK_OK" not in result.stdout:
@@ -171,7 +205,9 @@ def main() -> int:
     print("[smoke] running self-check for xrpl extra")
     env = dict(base_env)
     env["OLLAMA_HOST"] = "http://127.0.0.1:1"
-    result = _run(binary, "self-check", env=env)
+    result = _run_checked("`self-check`", binary, "self-check", env=env)
+    if result is None:
+        return 1
     if result.returncode != 0:
         return _fail(f"`self-check` exited {result.returncode}", result)
     if "xrpl extra present" not in result.stdout:
@@ -187,7 +223,9 @@ def main() -> int:
     #    (issue #28) Asserts the game's own license, CPython's PSF license,
     #    and at least xrpl-py, rich, and textual are present in the output.
     print("[smoke] running: licenses")
-    result = _run(binary, "licenses", env=base_env)
+    result = _run_checked("`licenses`", binary, "licenses", env=base_env)
+    if result is None:
+        return 1
     if result.returncode != 0:
         return _fail(f"`licenses` exited {result.returncode}", result)
     required_markers = (

@@ -54,6 +54,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import statistics
 import sys
 import time
@@ -259,7 +260,7 @@ def _run_one(
     deadline = time.perf_counter() + per_run_timeout_s
 
     try:
-        engine = StepEngine(state, gm_config=gm_config)
+        engine = StepEngine(state, gm_config=gm_config, autosave=False)
         timed = _TimedGM(engine.gm, stream=stream)
         # Snapshot GM stats BEFORE the run so we can report the per-run delta.
         stats_before = dict(engine.gm.stats)
@@ -693,6 +694,34 @@ def main(argv: list[str] | None = None) -> int:
     cloud_err = _validate_local_only(models, args.host)
     if cloud_err:
         print(f"[ERROR] {cloud_err}", file=sys.stderr)
+        return 2
+    if args.runs < 1:
+        print(
+            f"[ERROR] --runs must be >= 1 (got {args.runs})",
+            file=sys.stderr,
+        )
+        return 2
+    if args.max_steps < 1:
+        print(
+            f"[ERROR] --max-steps must be >= 1 (got {args.max_steps})",
+            file=sys.stderr,
+        )
+        return 2
+    if not math.isfinite(args.gm_timeout) or args.gm_timeout <= 0:
+        print(
+            f"[ERROR] --gm-timeout must be > 0 (got {args.gm_timeout})",
+            file=sys.stderr,
+        )
+        return 2
+    if (
+        not math.isfinite(args.per_run_timeout_sec)
+        or args.per_run_timeout_sec <= 0
+    ):
+        print(
+            "[ERROR] --per-run-timeout-sec must be > 0 "
+            f"(got {args.per_run_timeout_sec})",
+            file=sys.stderr,
+        )
         return 2
     profile = GMProfile(args.profile)
 
