@@ -27,7 +27,7 @@ def camp_choices(state):
     """
     menu = [
         ("A", IntentAction.TRAVEL, "Travel",
-         "Consumes supplies", "Food/Water"),
+         "Uses supplies", "Food/Water"),
         ("B", IntentAction.REST, "Rest", "Heals party", "Food/Water"),
         ("C", IntentAction.HUNT, "Hunt", "Needs ammo", "Ammo"),
         ("D", IntentAction.REPAIR, "Repair", "Needs parts", "Parts"),

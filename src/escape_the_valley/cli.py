@@ -275,6 +275,19 @@ def _network_hint(action: str) -> None:
     )
 
 
+def _emit_failure_hint(error_kind: str, network_action: str) -> None:
+    """Emit an accurate hint matching why a ledger/parcel command failed."""
+    if error_kind == "missing_secrets":
+        console.print(
+            "[dim]hint: wallet secrets live in .trail/secrets.json. "
+            "Restore that file or run `trail ledger disable` to play offline.[/dim]"
+        )
+        return
+    if error_kind in ("extra_missing", "validation", "not_enabled"):
+        return
+    _network_hint(network_action)
+
+
 def _run_with_spinner(message: str, fn):
     """Run a blocking network round-trip under a Rich status spinner.
 
@@ -425,7 +438,9 @@ def status() -> None:
 
 @app.command()
 def journal(
-    limit: int = typer.Option(10, "--limit", "-n", help="Number of entries to show"),
+    limit: int = typer.Option(
+        10, "--limit", "-n", min=1, help="Number of entries to show",
+    ),
 ) -> None:
     """Show recent journal entries."""
     state = _require_save()
@@ -643,6 +658,7 @@ def self_check(
 
 @app.command()
 def tui(
+    ctx: typer.Context,
     seed: int | None = typer.Option(
         None, "--seed", "-s", help="RNG seed for new run",
     ),
@@ -680,13 +696,37 @@ def tui(
     from .gm import GMConfig
     from .step_engine import StepEngine
     from .tui_app import LedgerTrailApp
+    from .voice import VoiceConfig, VoicePace
 
     callouts = callouts.lower()
     if callouts not in ("verbose", "minimal"):
         console.print("[red]--callouts must be 'verbose' or 'minimal'[/red]")
         raise typer.Exit(1)
 
+    try:
+        pace = VoicePace(voice_pace.lower())
+    except ValueError:
+        console.print(
+            f"[red]Unknown voice pace: {escape(voice_pace)}. "
+            "Use fast, normal, or slow.[/red]"
+        )
+        raise typer.Exit(1) from None
+
     if resume:
+        ignored = [
+            flag
+            for param, flag in (
+                ("seed", "--seed"),
+                ("profile", "--gm-profile"),
+                ("weirdness", "--weirdness"),
+            )
+            if getattr(ctx.get_parameter_source(param), "name", "") == "COMMANDLINE"
+        ]
+        if ignored:
+            console.print(
+                f"[yellow]Note: {', '.join(ignored)} only apply when starting a new run "
+                "(ignored with --continue).[/yellow]"
+            )
         state = _require_save(no_save_msg="No saved game. Use 'trail tui' to start new.")
         if state.game_over:
             console.print(
@@ -730,25 +770,12 @@ def tui(
         enabled=not gm_off,
     )
 
-    # Voice config (optional)
-    voice_config = None
-    if voice:
-        from .voice import VoiceConfig, VoicePace
-
-        try:
-            pace = VoicePace(voice_pace.lower())
-        except ValueError:
-            console.print(
-                f"[red]Unknown voice pace: {escape(voice_pace)}. "
-                "Use fast, normal, or slow.[/red]"
-            )
-            raise typer.Exit(1) from None
-
-        voice_config = VoiceConfig(
-            enabled=True,
-            pace=pace,
-            profile=state.gm_profile.value,
-        )
+    # Always carry validated voice_pace so toggling Voice ON later honors it.
+    voice_config = VoiceConfig(
+        enabled=voice,
+        pace=pace,
+        profile=state.gm_profile.value,
+    )
 
     engine = StepEngine(state, gm_config)
     try:
@@ -918,9 +945,9 @@ def postcard(
 ) -> None:
     """Print the end-of-run postcard (trail ledger / XRPL receipts).
 
-    FEAT-CLITUI-01: the shareable retelling of a run. A run that used the Ledger
-    Backpack shows on-ledger receipts; otherwise the plain trail ledger. With
-    --save it is also written to a plain-text file you can hand to a friend.
+    A run that used the Ledger Backpack shows on-ledger receipts; otherwise the
+    plain trail ledger. With --save it is also written to a plain-text file
+    you can hand to a friend.
     """
     state = _require_save(
         no_save_msg="No saved game found.",
@@ -997,7 +1024,10 @@ def ledger_enable() -> None:
         if has_partial_backpack_setup(state.backpack):
             save_game(state)
         console.print(f"[red]{escape(result.message)}[/red]")
-        _network_hint("Try again at the next town: trail ledger enable")
+        _emit_failure_hint(
+            getattr(result, "error_kind", ""),
+            "Try again at the next town: trail ledger enable",
+        )
         raise typer.Exit(1)
 
 
@@ -1028,7 +1058,7 @@ def ledger_settle() -> None:
     state = _require_save()
 
     if not state.backpack.enabled:
-        console.print("[yellow]Backpack not enabled.[/yellow]")
+        console.print("[yellow]Backpack not enabled. Run: trail ledger enable[/yellow]")
         raise typer.Exit(1)
 
     from .backpack import BackpackManager
@@ -1054,12 +1084,15 @@ def ledger_settle() -> None:
         save_game(state)
         console.print(f"[green]{escape(result.message)}[/green]")
     else:
-        save_game(state)
+        err_kind = getattr(result, "error_kind", "")
+        if err_kind not in ("extra_missing", "missing_secrets", "not_enabled"):
+            save_game(state)
         # cli-tui-003: surface settlement failure via a non-zero exit so
         # automation can detect it (was exit 0 with only a red line).
         console.print(f"[red]{escape(result.message)}[/red]")
-        _network_hint(
-            "The checkpoint is queued; retry later: trail ledger reconcile"
+        _emit_failure_hint(
+            err_kind,
+            "The checkpoint is queued; retry later: trail ledger reconcile",
         )
         raise typer.Exit(1)
 
@@ -1070,7 +1103,7 @@ def ledger_reconcile() -> None:
     state = _require_save()
 
     if not state.backpack.enabled:
-        console.print("[yellow]Backpack not enabled.[/yellow]")
+        console.print("[yellow]Backpack not enabled. Run: trail ledger enable[/yellow]")
         raise typer.Exit(1)
 
     pending_count = len(state.backpack.pending_settlements)
@@ -1078,7 +1111,8 @@ def ledger_reconcile() -> None:
         console.print("[green]Nothing to reconcile. All checkpoints settled.[/green]")
         raise typer.Exit(0)
 
-    from .backpack import BackpackManager
+    from .backpack import _MISSING_SECRETS_MSG, BackpackManager
+    from .backpack_models import XRPL_EXTRA_MISSING_MSG
     from .save import save_game
 
     mgr = BackpackManager(persist=save_game)
@@ -1101,6 +1135,15 @@ def ledger_reconcile() -> None:
             "a wipe deletes every account, so these checkpoints can't be settled "
             "there. Nothing was sent; your supplies are correct locally.[/yellow]"
         )
+        raise typer.Exit(1)
+
+    retry_err = getattr(mgr, "last_retry_error_kind", "")
+    if retry_err == "extra_missing":
+        console.print(f"[red]{escape(XRPL_EXTRA_MISSING_MSG)}[/red]")
+        raise typer.Exit(1)
+    if retry_err == "missing_secrets":
+        console.print(f"[red]{escape(_MISSING_SECRETS_MSG)}[/red]")
+        _emit_failure_hint("missing_secrets", "")
         raise typer.Exit(1)
 
     remaining = len(state.backpack.pending_settlements)
@@ -1127,7 +1170,10 @@ def ledger_proof() -> None:
 
     from .ledger_proof import proof_player_save
 
-    result = proof_player_save(state)
+    result = _run_with_spinner(
+        "Checking XRPL ledger receipts...",
+        lambda: proof_player_save(state),
+    )
     console.print(result.markdown, markup=False)
     if result.verdict == "FAIL":
         raise typer.Exit(1)
@@ -1234,9 +1280,10 @@ def parcel_send(
         console.print(f"[green]{escape(result.message)}[/green]")
     else:
         console.print(f"[red]{escape(result.message)}[/red]")
-        _network_hint(
+        _emit_failure_hint(
+            getattr(result, "error_kind", ""),
             "Confirm the address with 'trail wallet share' and retry: "
-            f"trail parcel send {escape(address[:8])}... {escape(supply)} {amount}"
+            f"trail parcel send {escape(address[:8])}... {escape(supply)} {amount}",
         )
         raise typer.Exit(1)
 
@@ -1298,7 +1345,7 @@ def parcel_accept(
         console.print("[red]Parcel not found or already accepted.[/red]")
         raise typer.Exit(1)
 
-    from .backpack import BackpackManager
+    from .backpack import BackpackManager, format_accepted_parcel
     from .save import save_game
 
     mgr = BackpackManager(persist=save_game)
@@ -1311,8 +1358,8 @@ def parcel_accept(
         raise typer.Exit(1)
     save_game(state)
 
-    contents = ", ".join(f"+{v} {k}" for k, v in parcel.contents.items())
-    console.print(f"[green]Parcel accepted: {escape(contents)}[/green]")
+    summary = format_accepted_parcel(parcel.contents)
+    console.print(f"[green]Parcel accepted: {escape(summary)}[/green]")
 
 
 @parcel_app.command(name="sent")

@@ -235,17 +235,23 @@ def show_status(state: RunState) -> None:
     # confirmed, instead of only ever flashing by in the outcome callout.
     supplies_content = Group(supplies_table, Text(_gear_line(s), style="dim"))
 
-    cols = Table(show_header=False, box=None, padding=(0, 3))
-    cols.add_column(width=25)
-    cols.add_column(width=35)
-    cols.add_row(
-        Panel(
-            supplies_content, title="[bold]Supplies[/bold]",
-            box=box.ROUNDED, border_style="cyan",
-        ),
-        Panel(wagon_text, title="[bold]Wagon[/bold]", box=box.ROUNDED, border_style="cyan"),
+    supplies_panel = Panel(
+        supplies_content, title="[bold]Supplies[/bold]",
+        box=box.ROUNDED, border_style="cyan",
     )
-    console.print(cols)
+    wagon_panel = Panel(
+        wagon_text, title="[bold]Wagon[/bold]",
+        box=box.ROUNDED, border_style="cyan",
+    )
+    if console.width < 72:
+        console.print(supplies_panel)
+        console.print(wagon_panel)
+    else:
+        cols = Table(show_header=False, box=None, padding=(0, 3))
+        cols.add_column(width=25)
+        cols.add_column(width=35)
+        cols.add_row(supplies_panel, wagon_panel)
+        console.print(cols)
 
 
 def show_event_scene(title: str, narration: str, choices: list[dict]) -> str:
