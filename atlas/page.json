@@ -72,22 +72,22 @@
     "fileCounts": {
       "added": 0,
       "assigned": 0,
-      "changed": 4,
+      "changed": 1,
       "moved": 0,
-      "parts": 2,
+      "parts": 1,
       "removed": 0,
       "unassigned": 0
     },
     "items": [
       {
         "kind": "counts",
-        "sentence": "Nothing structural changed since 2026-12-02; 4 files changed content.",
+        "sentence": "Nothing structural changed since 2026-12-02; 1 file changed content.",
         "subjects": []
       }
     ],
     "since": {
-      "commit": "df1780a1036f79c15fb34641a1210784b0d90c93",
-      "generatedAt": "2026-12-02T21:07:21.164Z"
+      "commit": "45535d3131c2faee5775f127d88b636bc16b233e",
+      "generatedAt": "2026-12-02T21:12:03.293Z"
     },
     "unchanged": true
   },
@@ -123,9 +123,24 @@
       "shared": 14
     },
     {
+      "a": "src/escape_the_valley/backpack_ui.py",
+      "b": "tests/test_backpack.py",
+      "either": 18,
+      "partLabels": [
+        "src",
+        "tests"
+      ],
+      "parts": [
+        "src",
+        "tests"
+      ],
+      "relation": "b-imports-a",
+      "shared": 11
+    },
+    {
       "a": "src/escape_the_valley/engine.py",
       "b": "tests/test_step_engine.py",
-      "either": 22,
+      "either": 23,
       "partLabels": [
         "src",
         "tests"
@@ -140,7 +155,7 @@
     {
       "a": "src/escape_the_valley/cli.py",
       "b": "tests/test_cli_stats.py",
-      "either": 13,
+      "either": 14,
       "partLabels": [
         "src",
         "tests"
@@ -151,30 +166,15 @@
       ],
       "relation": "b-imports-a",
       "shared": 8
-    },
-    {
-      "a": "src/escape_the_valley/backpack_ui.py",
-      "b": "tests/test_backpack.py",
-      "either": 18,
-      "partLabels": [
-        "src",
-        "tests"
-      ],
-      "parts": [
-        "src",
-        "tests"
-      ],
-      "relation": "b-imports-a",
-      "shared": 11
     }
   ],
   "changesTogetherNote": [
-    "9 files changed together with their own tests, as expected.",
+    "8 files changed together with their own tests, as expected.",
     "Confidence is low: fewer than 25 source files reach 10 revisions in the window.",
-    "Window: 180 days; a pair counts from 3 shared commits, since 10 source files reach 10 revisions; the floor rises to 10 when 25 do."
+    "Window: 180 days; a pair counts from 3 shared commits, since 12 source files reach 10 revisions; the floor rises to 10 when 25 do."
   ],
-  "changesTogetherWithTests": 9,
-  "commit": "45535d3131c2faee5775f127d88b636bc16b233e",
+  "changesTogetherWithTests": 8,
+  "commit": "7a513eed1a2e6101c05718b672e694351f20eb2c",
   "defaultBranch": "main",
   "derived": "10 parts, mostly Python (71 files), shell (13), CSS (2), JavaScript (2), TypeScript (2) and HTML (1). Work enters through 8 doors; CI and Release each reach 4 parts, and CI is followed because a pull request goes through it. It publishes to npm and PyPI. It deploys a site to GitHub Pages. People run escape-the-valley and trail.",
   "doors": [
@@ -500,7 +500,7 @@
   ],
   "engine": "1.27.0",
   "generated": [],
-  "generatedAt": "2026-12-02T21:12:03.293Z",
+  "generatedAt": "2026-12-02T21:15:12.124Z",
   "limits": [
     "2 imports could not be resolved: `src/escape_the_valley/notices.py` imports a path built at run time; `tests/test_smoke_test_binary.py` imports a path built at run time.",
     "2 writes and 6 reads use paths built at run time and are not named here.",

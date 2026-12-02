@@ -2271,10 +2271,18 @@ class TestThirdPartyNotices:
 
         # 1. `--seed` help text on `trail new`:
         res = runner.invoke(
-            app, ["new", "--help"], env={"COLUMNS": "200", "NO_COLOR": "1", "TERM": "dumb"}
+            app,
+            ["new", "--help"],
+            env={
+                "COLUMNS": "200",
+                "TERMINAL_WIDTH": "200",
+                "NO_COLOR": "1",
+                "TERM": "dumb",
+            },
         )
         assert res.exit_code == 0
         plain_help = re.sub(r"\x1b\[[0-9;]*m", "", res.output)
+        plain_help = re.sub(r"[│|]", " ", plain_help)
         normalized_help = re.sub(r"\s+", " ", plain_help)
         assert (
             "RNG seed; the same seed and choices give the same run in this version"

@@ -9178,7 +9178,7 @@
           "pytestStyle": true
         },
         {
-          "hash": "58dc368d9ab846168058a5cd5f170b42056c7c9eba1dad4a14defc9039a560bc",
+          "hash": "d8d911719569a287bb059f68d0a062a802f5bebe74aedea46f4222cd84706896",
           "importOrder": [
             "src/escape_the_valley/cli.py",
             "src/escape_the_valley/models.py",
@@ -11280,7 +11280,7 @@
   ],
   "engine": "1.27.0",
   "generatedFrom": {
-    "commit": "45535d3131c2faee5775f127d88b636bc16b233e",
+    "commit": "7a513eed1a2e6101c05718b672e694351f20eb2c",
     "tracked": 719
   },
   "landings": [

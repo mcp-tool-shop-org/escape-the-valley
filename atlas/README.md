@@ -1,14 +1,14 @@
 # escape-the-valley: how it works
 
-Mapped at 2026-12-02 from commit 45535d3 by Atlas 1.27.0.
+Mapped at 2026-12-02 from commit 7a513ee by Atlas 1.27.0.
 
 ## What this is
 
 10 parts, mostly Python (71 files), shell (13), CSS (2), JavaScript (2), TypeScript (2) and HTML (1). Work enters through 8 doors; CI and Release each reach 4 parts, and CI is followed because a pull request goes through it. It publishes to npm and PyPI. It deploys a site to GitHub Pages. People run escape-the-valley and trail.
 
-## What changed since 2026-12-02 (df1780a)
+## What changed since 2026-12-02 (45535d3)
 
-Nothing structural changed since 2026-12-02; 4 files changed content.
+Nothing structural changed since 2026-12-02; 1 file changed content.
 
 ## What comes in
 
@@ -59,15 +59,15 @@ CI writes nothing this map can see.
 
 - **src/escape_the_valley/tui_app.py** and **tests/test_tui_smoke.py** changed together in 13 of 16 commits, and the tests part imports the src part.
 - **src/escape_the_valley/engine.py** and **src/escape_the_valley/step_engine.py** changed together in 14 of 19 commits, inside the src part.
-- **src/escape_the_valley/engine.py** and **tests/test_step_engine.py** changed together in 14 of 22 commits, and the tests part imports the src part.
-- **src/escape_the_valley/cli.py** and **tests/test_cli_stats.py** changed together in 8 of 13 commits, and the tests part imports the src part.
 - **src/escape_the_valley/backpack_ui.py** and **tests/test_backpack.py** changed together in 11 of 18 commits, and the tests part imports the src part.
+- **src/escape_the_valley/engine.py** and **tests/test_step_engine.py** changed together in 14 of 23 commits, and the tests part imports the src part.
+- **src/escape_the_valley/cli.py** and **tests/test_cli_stats.py** changed together in 8 of 14 commits, and the tests part imports the src part.
 
-9 files changed together with their own tests, as expected.
+8 files changed together with their own tests, as expected.
 
 Confidence is low: fewer than 25 source files reach 10 revisions in the window.
 
-Window: 180 days; a pair counts from 3 shared commits, since 10 source files reach 10 revisions; the floor rises to 10 when 25 do.
+Window: 180 days; a pair counts from 3 shared commits, since 12 source files reach 10 revisions; the floor rises to 10 when 25 do.
 
 ## What no test touches
 
