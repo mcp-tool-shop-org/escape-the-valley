@@ -7,8 +7,12 @@ from __future__ import annotations
 
 import sys
 from collections import Counter
+from pathlib import Path
 
-sys.path.insert(0, ".")
+_REPO_ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(_REPO_ROOT))
+sys.path.insert(0, str(_REPO_ROOT / "src"))
+
 from agents.skilled import choose_intent, reset_step_counter  # noqa: E402
 from escape_the_valley.gm import GMConfig  # noqa: E402
 from escape_the_valley.intent import GamePhase  # noqa: E402
@@ -56,8 +60,22 @@ def simulate_run(seed: int, max_steps: int = 600) -> dict:
     }
 
 
-def main() -> None:
-    num_runs = int(sys.argv[1]) if len(sys.argv) > 1 else 20
+def main(argv: list[str] | None = None) -> int:
+    args = sys.argv[1:] if argv is None else argv
+    if args:
+        try:
+            num_runs = int(args[0])
+        except ValueError:
+            print(f"[ERROR] invalid num_runs: {args[0]!r}", file=sys.stderr)
+            return 2
+    else:
+        num_runs = 20
+    if num_runs < 1:
+        print(
+            f"[ERROR] num_runs must be >= 1 (got {num_runs})",
+            file=sys.stderr,
+        )
+        return 2
     results = []
 
     for i in range(num_runs):
@@ -180,6 +198,8 @@ def main() -> None:
                 f"{r['hunts']:>3} {result_str}"
             )
 
+    return 0 if passed else 1
+
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

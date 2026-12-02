@@ -79,9 +79,25 @@ from escape_the_valley.worldgen import create_new_run  # noqa: E402
 # Narration is free to vary; these are the engine's deterministic verdict.
 _OUTCOME_KEYS = ("days", "survivors", "ending_tier", "cause")
 
-# Small, sane default panel: one fast local model + one cloud model. Round-robin
-# across them. Operators override with --models for a wider or cloud-only sweep.
-_DEFAULT_MODELS = "hermes3:8b,glm-4.6:cloud"
+# Small, sane default panel: strictly local-only Ollama models.
+_DEFAULT_MODELS = "hermes3:8b,qwen2.5:14b"
+
+
+def _validate_local_only(models: list[str], host: str) -> str | None:
+    """Reject Ollama Cloud models (:cloud / -cloud) or ollama.com hosts."""
+    for model in models:
+        lower = model.lower()
+        if ":cloud" in lower or "-cloud" in lower:
+            return (
+                f"cloud model {model!r} is disallowed; sim_gm_panel.py only "
+                "supports local Ollama models (no :cloud or -cloud tags)"
+            )
+    if "ollama.com" in host.lower():
+        return (
+            f"cloud host {host!r} is disallowed; sim_gm_panel.py only "
+            "supports local Ollama endpoints"
+        )
+    return None
 
 
 # ── Per-run result ───────────────────────────────────────────────────
@@ -102,13 +118,15 @@ class RunResult:
     distance: int
     ending_tier: str
     cause: str
-    # GM reliability — per-run delta of GMClient.stats.
+    # GM reliability — per-run delta of GMClient.stats for scene+outcome calls.
     gm_calls: int
     gm_stats_delta: dict[str, int]
     mean_latency_s: float
     max_latency_s: float
     bricked: bool
     timed_out: bool
+    epilogue_stats_delta: dict[str, int] = field(default_factory=dict)
+    stream_chunks: int = 0
     error: str = ""
     sample_scene: str = ""
     epilogue: str = ""
@@ -130,6 +148,8 @@ class RunResult:
             "cause": self.cause,
             "gm_calls": self.gm_calls,
             "gm_stats_delta": self.gm_stats_delta,
+            "epilogue_stats_delta": self.epilogue_stats_delta,
+            "stream_chunks": self.stream_chunks,
             "mean_latency_s": round(self.mean_latency_s, 3),
             "max_latency_s": round(self.max_latency_s, 3),
             "bricked": self.bricked,
@@ -148,14 +168,16 @@ class _TimedGM:
 
     The engine calls ``engine.gm.generate_scene`` / ``generate_outcome``
     internally; we wrap those bound methods on the instance to record per-call
-    wall-clock latency and capture the first non-empty scene narration as a
-    sample. The wrapper is transparent — it returns exactly what the underlying
-    method returns (including None on a GM failure), so fallback-never-bricks is
-    untouched.
+    wall-clock latency, optionally inject ``on_token`` when ``stream=True``,
+    and capture the first non-empty scene narration as a sample. The wrapper is
+    transparent — it returns exactly what the underlying method returns
+    (including None on a GM failure), so fallback-never-bricks is untouched.
     """
 
-    def __init__(self, gm: GMClient):
+    def __init__(self, gm: GMClient, *, stream: bool = False):
         self.gm = gm
+        self.stream = stream
+        self.stream_chunks = 0
         self.latencies: list[float] = []
         self.sample_scene = ""
         self._orig_scene = gm.generate_scene
@@ -165,6 +187,10 @@ class _TimedGM:
         gm.generate_outcome = self._timed_outcome  # type: ignore[method-assign]
         gm.generate_epilogue = self._timed_epilogue  # type: ignore[method-assign]
 
+    def _on_token(self, delta: str) -> None:
+        if delta:
+            self.stream_chunks += 1
+
     def _time(self, fn, *args, **kwargs):
         t0 = time.perf_counter()
         try:
@@ -173,6 +199,8 @@ class _TimedGM:
             self.latencies.append(time.perf_counter() - t0)
 
     def _timed_scene(self, *args, **kwargs):
+        if self.stream:
+            kwargs.setdefault("on_token", self._on_token)
         result = self._time(self._orig_scene, *args, **kwargs)
         if result is not None and not self.sample_scene:
             narration = (getattr(result, "narration", "") or "").strip()
@@ -181,6 +209,8 @@ class _TimedGM:
         return result
 
     def _timed_outcome(self, *args, **kwargs):
+        if self.stream:
+            kwargs.setdefault("on_token", self._on_token)
         return self._time(self._orig_outcome, *args, **kwargs)
 
     def _timed_epilogue(self, *args, **kwargs):
@@ -230,7 +260,7 @@ def _run_one(
 
     try:
         engine = StepEngine(state, gm_config=gm_config)
-        timed = _TimedGM(engine.gm)
+        timed = _TimedGM(engine.gm, stream=stream)
         # Snapshot GM stats BEFORE the run so we can report the per-run delta.
         stats_before = dict(engine.gm.stats)
 
@@ -242,6 +272,14 @@ def _run_one(
                 break
             intent = choose_intent(state, engine)
             engine.step(intent)
+
+        # Snapshot scene+outcome stats before generate_epilogue so gm_stats_delta
+        # stays aligned with engine.diagnostics['gm_calls'] (scene+outcome only).
+        stats_after_loop = dict(engine.gm.stats)
+        gm_stats_delta = {
+            k: stats_after_loop.get(k, 0) - stats_before.get(k, 0)
+            for k in stats_after_loop
+        }
 
         # Grade the ending (idempotent — returns the clean game-over ending if
         # one fired, else grades the timeout/abandon honestly). Never None.
@@ -256,14 +294,12 @@ def _run_one(
                 epilogue = ""
                 error = f"epilogue: {type(exc).__name__}: {exc}"
 
-        stats_after = dict(engine.gm.stats)
-        gm_stats_delta = {
-            k: stats_after.get(k, 0) - stats_before.get(k, 0)
-            for k in stats_after
+        stats_after_epilogue = dict(engine.gm.stats)
+        epilogue_stats_delta = {
+            k: stats_after_epilogue.get(k, 0) - stats_after_loop.get(k, 0)
+            for k in stats_after_epilogue
         }
-        # gm_calls = scene + outcome attempts only (epilogue attempts are part of
-        # the stats delta too, but the engine's own gm_calls diagnostic counts
-        # scene+outcome requests — report that for parity with cli-tui 'stats').
+        # gm_calls = scene + outcome attempts only, matching gm_stats_delta.
         gm_calls = engine.diagnostics.get("gm_calls", 0)
 
         survivors = sum(1 for m in state.party.members if m.is_alive())
@@ -285,6 +321,8 @@ def _run_one(
             cause=cause,
             gm_calls=gm_calls,
             gm_stats_delta=gm_stats_delta,
+            epilogue_stats_delta=epilogue_stats_delta,
+            stream_chunks=timed.stream_chunks if timed else 0,
             mean_latency_s=statistics.fmean(latencies) if latencies else 0.0,
             max_latency_s=max(latencies) if latencies else 0.0,
             bricked=False,
@@ -402,6 +440,8 @@ class ModelAgg:
     gm_calls: int = 0
     attempts: int = 0
     successes: int = 0
+    epilogue_attempts: int = 0
+    epilogue_successes: int = 0
     tone_rejects: int = 0
     json_rejects: int = 0
     fallbacks: int = 0  # runs where the engine fell back at least once (None scene/outcome)
@@ -417,6 +457,8 @@ class ModelAgg:
         self.gm_calls += r.gm_calls
         self.attempts += r.gm_stats_delta.get("attempts", 0)
         self.successes += r.gm_stats_delta.get("successes", 0)
+        self.epilogue_attempts += r.epilogue_stats_delta.get("attempts", 0)
+        self.epilogue_successes += r.epilogue_stats_delta.get("successes", 0)
         self.tone_rejects += r.gm_stats_delta.get("tone_rejects", 0)
         self.json_rejects += r.gm_stats_delta.get("json_rejects", 0)
         # An engine fallback = a scene/outcome attempt that did not become a
@@ -459,6 +501,8 @@ class ModelAgg:
             "gm_calls": self.gm_calls,
             "attempts": self.attempts,
             "successes": self.successes,
+            "epilogue_attempts": self.epilogue_attempts,
+            "epilogue_successes": self.epilogue_successes,
             "success_rate": round(self.success_rate, 4),
             "tone_reject_rate": round(self.tone_reject_rate, 4),
             "json_rejects": self.json_rejects,
@@ -577,14 +621,14 @@ def _render_markdown(
 def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p = argparse.ArgumentParser(
         description=(
-            "Cross-family GM panel simulator — full GM-ON runs across Ollama "
-            "model families (local + cloud), measuring streaming/tone/"
+            "Cross-family GM panel simulator — full GM-ON runs across local "
+            "Ollama model families, measuring streaming/tone/"
             "fallback/endings. Engine decides mechanics; the model only narrates."
         ),
     )
     p.add_argument(
         "--models", type=str, default=_DEFAULT_MODELS,
-        help=f"comma-separated model list, round-robin (default: {_DEFAULT_MODELS})",
+        help=f"comma-separated local model list, round-robin (default: {_DEFAULT_MODELS})",
     )
     p.add_argument(
         "--runs", type=int, default=4,
@@ -610,7 +654,7 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     stream_grp = p.add_mutually_exclusive_group()
     stream_grp.add_argument(
         "--stream", dest="stream", action="store_true",
-        help="(reserved) stream narration tokens",
+        help="stream narration tokens via on_token callback",
     )
     stream_grp.add_argument(
         "--no-stream", dest="stream", action="store_false",
@@ -623,11 +667,11 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
     p.add_argument(
         "--host", type=str, default="http://localhost:11434",
-        help="Ollama host (default: http://localhost:11434)",
+        help="local Ollama host (default: http://localhost:11434)",
     )
     p.add_argument(
         "--gm-timeout", type=float, default=240.0,
-        help="per-GM-call HTTP timeout in seconds (default: 240 — cloud-tolerant)",
+        help="per-GM-call HTTP timeout in seconds (default: 240)",
     )
     p.add_argument(
         "--per-run-timeout-sec", type=float, default=1800.0,
@@ -645,6 +689,10 @@ def main(argv: list[str] | None = None) -> int:
     models = [m.strip() for m in args.models.split(",") if m.strip()]
     if not models:
         print("[ERROR] no models supplied via --models", file=sys.stderr)
+        return 2
+    cloud_err = _validate_local_only(models, args.host)
+    if cloud_err:
+        print(f"[ERROR] {cloud_err}", file=sys.stderr)
         return 2
     profile = GMProfile(args.profile)
 

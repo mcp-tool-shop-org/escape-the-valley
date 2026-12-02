@@ -245,15 +245,16 @@ class TestSettleNoXrpl:
         assert result.success is False
         assert "not enabled" in result.message.lower()
 
-    def test_enable_without_xrpl(self):
+    def test_enable_without_xrpl(self, monkeypatch):
         """Enable should fail gracefully if xrpl-py not installed."""
+        monkeypatch.setattr(backpack_mod, "_HAS_XRPL", False)
         mgr = BackpackManager()
-        if not mgr.available:
-            state = _make_state()
-            result = mgr.enable(state)
-            assert result.success is False
-            assert "xrpl" in result.message.lower()
-            assert 'pip install "escape-the-valley[xrpl]"' in result.message
+        assert not mgr.available
+        state = _make_state()
+        result = mgr.enable(state)
+        assert result.success is False
+        assert "xrpl" in result.message.lower()
+        assert 'pip install "escape-the-valley[xrpl]"' in result.message
 
 
 class TestParcelMemo:
@@ -367,16 +368,17 @@ class TestSendParcelValidation:
         assert result.success is False
         assert "yourself" in result.message.lower()
 
-    def test_send_without_xrpl(self):
+    def test_send_without_xrpl(self, monkeypatch):
         """Send should fail gracefully if xrpl-py not installed."""
+        monkeypatch.setattr(backpack_mod, "_HAS_XRPL", False)
         mgr = BackpackManager()
-        if not mgr.available:
-            state = _make_state()
-            state.backpack.enabled = True
-            state.backpack.wallet_address = "rSender"
-            result = mgr.send_parcel(state, "rRecipient", "food", 5)
-            assert result.success is False
-            assert "xrpl" in result.message.lower()
+        assert not mgr.available
+        state = _make_state()
+        state.backpack.enabled = True
+        state.backpack.wallet_address = "rSender"
+        result = mgr.send_parcel(state, "rRecipient", "food", 5)
+        assert result.success is False
+        assert "xrpl" in result.message.lower()
 
 
 class TestRefuseParcel:
@@ -425,6 +427,10 @@ class TestRefuseParcel:
 
 
 class TestSettleDeltaComputation:
+    @pytest.mark.skipif(
+        not backpack_mod._HAS_XRPL,
+        reason="xrpl-py not installed; TestSettleDeltaComputation requires xrpl",
+    )
     def test_no_changes_no_settlement(self):
         state = _make_state()
         state.backpack.enabled = True
@@ -439,8 +445,6 @@ class TestSettleDeltaComputation:
         }
 
         mgr = BackpackManager()
-        if not mgr.available:
-            return  # Can't test XRPL ops without xrpl-py
         result = mgr.settle(state, "TestTown")
         # No deltas → success with "No changes"
         assert result.success is True

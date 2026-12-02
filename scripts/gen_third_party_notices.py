@@ -10,6 +10,7 @@ Usage:
 
 from __future__ import annotations
 
+import argparse
 import sys
 from pathlib import Path
 
@@ -24,36 +25,79 @@ from escape_the_valley.notices import (  # noqa: E402
 )
 
 
-def main(argv: list[str] | None = None) -> int:
-    raw_args = list(sys.argv[1:] if argv is None else argv)
-    release = False
-    target: str | None = None
-    archive_path: str | None = None
-    verify_archive_sha256 = True
-    args: list[str] = []
-    i = 0
-    while i < len(raw_args):
-        a = raw_args[i]
-        if a == "--release":
-            release = True
-        elif a == "--target" and i + 1 < len(raw_args):
-            target = raw_args[i + 1]
-            i += 1
-        elif a == "--archive-path" and i + 1 < len(raw_args):
-            archive_path = raw_args[i + 1]
-            i += 1
-        elif a == "--no-verify-archive-sha256":
-            verify_archive_sha256 = False
-        else:
-            args.append(a)
-        i += 1
+def _build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        description=(
+            "Generate THIRD_PARTY_NOTICES.txt and prune/verify against "
+            "PyInstaller TOC/bundle."
+        ),
+    )
+    parser.add_argument(
+        "--release",
+        action="store_true",
+        help="Include release binary third-party dependencies.",
+    )
+    parser.add_argument(
+        "--target",
+        default=None,
+        help="Target triple override (e.g. x86_64-unknown-linux-gnu or 'all').",
+    )
+    parser.add_argument(
+        "--archive-path",
+        default=None,
+        help="Path to python-build-standalone archive for --verify-pbs-archive.",
+    )
+    parser.add_argument(
+        "--no-verify-archive-sha256",
+        dest="verify_archive_sha256",
+        action="store_false",
+        default=True,
+        help="Skip archive SHA-256 verification during --verify-pbs-archive.",
+    )
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--verify-pbs-archive",
+        action="store_true",
+        help="Verify vendored _licenses/ and SOURCES.json against PBS archive.",
+    )
+    mode.add_argument(
+        "--prune-toc",
+        action="store_true",
+        help="Prune notices to bundled PyInstaller TOC distributions.",
+    )
+    mode.add_argument(
+        "--verify-toc",
+        action="store_true",
+        help="Verify PyInstaller TOC against notices.",
+    )
+    mode.add_argument(
+        "--verify-bundle",
+        action="store_true",
+        help="Verify bundled binary contains no direct_url.json or home paths.",
+    )
+    parser.add_argument(
+        "paths",
+        nargs="*",
+        help="Mode-specific positional path arguments.",
+    )
+    return parser
 
-    if args and args[0] == "--verify-pbs-archive":
+
+def main(argv: list[str] | None = None) -> int:
+    parser = _build_parser()
+    parsed = parser.parse_args(argv)
+    args = parsed.paths
+
+    if parsed.verify_pbs_archive:
+        if args:
+            parser.error(
+                "--verify-pbs-archive does not accept positional arguments"
+            )
         try:
             verified = verify_pbs_archive_accounting(
-                target=target,
-                archive_path=archive_path,
-                verify_archive_sha256=verify_archive_sha256,
+                target=parsed.target,
+                archive_path=parsed.archive_path,
+                verify_archive_sha256=parsed.verify_archive_sha256,
             )
         except Exception as exc:
             print(f"PBS ARCHIVE VERIFICATION FAILED: {exc}", file=sys.stderr)
@@ -64,20 +108,20 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 0
 
-    if args and args[0] == "--prune-toc":
-        if len(args) < 2:
+    if parsed.prune_toc:
+        if not 1 <= len(args) <= 2:
             print(
                 "usage: gen_third_party_notices.py [--release] "
                 "--prune-toc <build_dir> [notices_path]",
                 file=sys.stderr,
             )
             return 2
-        build_dir = args[1]
-        notices_path = args[2] if len(args) > 2 else "THIRD_PARTY_NOTICES.txt"
+        build_dir = args[0]
+        notices_path = args[1] if len(args) > 1 else "THIRD_PARTY_NOTICES.txt"
         try:
-            prune_kwargs: dict = {"release": release}
-            if target is not None:
-                prune_kwargs["target"] = target
+            prune_kwargs: dict = {"release": parsed.release}
+            if parsed.target is not None:
+                prune_kwargs["target"] = parsed.target
             bundled = prune_notices_to_toc(
                 build_dir, notices_path, **prune_kwargs
             )
@@ -92,15 +136,15 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 0
 
-    if args and args[0] == "--verify-toc":
-        if len(args) < 2:
+    if parsed.verify_toc:
+        if not 1 <= len(args) <= 2:
             print(
                 "usage: gen_third_party_notices.py --verify-toc <build_dir> [notices_path]",
                 file=sys.stderr,
             )
             return 2
-        build_dir = args[1]
-        notices_path = args[2] if len(args) > 2 else "THIRD_PARTY_NOTICES.txt"
+        build_dir = args[0]
+        notices_path = args[1] if len(args) > 1 else "THIRD_PARTY_NOTICES.txt"
         try:
             bundled = verify_toc_against_notices(build_dir, notices_path)
         except Exception as exc:
@@ -113,14 +157,14 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 0
 
-    if args and args[0] == "--verify-bundle":
-        if len(args) < 2:
+    if parsed.verify_bundle:
+        if len(args) != 1:
             print(
                 "usage: gen_third_party_notices.py --verify-bundle <binary_path>",
                 file=sys.stderr,
             )
             return 2
-        binary_path = args[1]
+        binary_path = args[0]
         try:
             entries = verify_bundle_no_direct_url(binary_path)
         except Exception as exc:
@@ -132,11 +176,22 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 0
 
+    if len(args) > 1:
+        print(
+            "usage: gen_third_party_notices.py [--release] [output_path]",
+            file=sys.stderr,
+        )
+        return 2
+
     out = args[0] if args else "THIRD_PARTY_NOTICES.txt"
-    write_kwargs: dict = {"release": release}
-    if target is not None:
-        write_kwargs["target"] = target
-    path = write_third_party_notices(out, **write_kwargs)
+    write_kwargs: dict = {"release": parsed.release}
+    if parsed.target is not None:
+        write_kwargs["target"] = parsed.target
+    try:
+        path = write_third_party_notices(out, **write_kwargs)
+    except Exception as exc:
+        print(f"NOTICES GENERATION FAILED: {exc}", file=sys.stderr)
+        return 1
     print(f"Wrote {path} ({path.stat().st_size} bytes)")
     return 0
 

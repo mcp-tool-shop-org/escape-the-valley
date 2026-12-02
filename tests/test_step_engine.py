@@ -188,9 +188,9 @@ def test_adapter_event_shows_event_choices():
                 PlayerIntent(IntentAction.CHOOSE, choice_id="A")
             )
         if engine.phase == GamePhase.GAME_OVER:
-            return
+            raise AssertionError("Unexpected GAME_OVER before hitting an event")
 
-    # Didn't get an event in 20 turns — that's ok, probabilistic
+    raise AssertionError("Expected an EVENT phase within 20 turns on seed=42")
 
 
 def test_adapter_camp_shows_camp_actions():
@@ -456,27 +456,34 @@ def test_diagnostics_tracks_breakdowns():
 
 def test_cache_collected_on_arrival():
     engine = _make_engine()
+    target_id = engine.state.destination_id
+    target_node = None
     # Place a cache on the next destination
     for node in engine.state.map_nodes:
-        if node.node_id == engine.state.destination_id:
+        if node.node_id == target_id:
             node.cache_supplies = {"food": 10, "parts": 2}
+            target_node = node
             break
-    # Travel until arrival or game over
-    for _ in range(20):
-        if engine.phase == GamePhase.GAME_OVER:
-            return
+    assert target_node is not None
+    # Travel until arrival at target_id
+    arrived = False
+    for _ in range(30):
+        assert engine.phase != GamePhase.GAME_OVER, (
+            "unexpected GAME_OVER before cache arrival"
+        )
+        if engine.state.location_id == target_id:
+            arrived = True
+            break
         if engine.phase == GamePhase.EVENT:
             engine.step(PlayerIntent(IntentAction.CHOOSE, choice_id="A"))
         elif engine.phase == GamePhase.ROUTE:
             engine.step(PlayerIntent(IntentAction.CHOOSE, choice_id="A"))
-        elif engine.state.distance_remaining <= 0:
-            break
         else:
             engine.step(PlayerIntent(IntentAction.TRAVEL))
     # Cache should be consumed (None) after arrival
-    arrived = engine.state.distance_remaining <= 0
-    if arrived:
-        assert engine.diagnostics["caches_found"] >= 1
+    assert arrived, "expected arrival at destination within 30 steps"
+    assert target_node.cache_supplies is None
+    assert engine.diagnostics["caches_found"] >= 1
 
 
 # ── ENG-A-05 (resolved): event time_cost now advances the clock ──
@@ -1385,12 +1392,12 @@ def test_engine_populates_ending_on_death():
     if engine.phase in (GamePhase.EVENT, GamePhase.ROUTE):
         msgs = engine.step(PlayerIntent(IntentAction.CHOOSE, choice_id="A"))
 
-    if engine.phase == GamePhase.GAME_OVER:
-        assert engine.state.ending is not None
-        assert engine.state.ending.tier == "lost"
-        assert engine.state.ending.facts["victory"] is False
-        # The terminal step's messages carry the ending for the UI.
-        assert msgs.ending is engine.state.ending
+    assert engine.phase == GamePhase.GAME_OVER
+    assert engine.state.ending is not None
+    assert engine.state.ending.tier == "lost"
+    assert engine.state.ending.facts["victory"] is False
+    # The terminal step's messages carry the ending for the UI.
+    assert msgs.ending is engine.state.ending
 
 
 def test_finalize_run_yields_ending_on_timeout():

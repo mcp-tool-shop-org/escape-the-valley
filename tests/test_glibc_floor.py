@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib.util
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -17,13 +18,20 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 SCRIPT_PATH = REPO_ROOT / "scripts" / "check_glibc_floor.py"
 
 
-def _load_script_module():
+def _init_script_module():
     spec = importlib.util.spec_from_file_location("check_glibc_floor", SCRIPT_PATH)
     assert spec is not None and spec.loader is not None
     mod = importlib.util.module_from_spec(spec)
     sys.modules["check_glibc_floor"] = mod
     spec.loader.exec_module(mod)
     return mod
+
+
+_GLIBC_MOD = _init_script_module()
+
+
+def _load_script_module():
+    return _GLIBC_MOD
 
 
 FAKE_OBJDUMP_OK = """\
@@ -61,9 +69,25 @@ no symbols
 
 def test_parse_and_check_objdump_floor_accepts_up_to_2_35():
     mod = _load_script_module()
-    assert mod.parse_glibc_versions(FAKE_OBJDUMP_OK) == {(2, 2), (2, 14), (2, 17)}
-    assert mod.check_objdump_floor("libpython3.12.so.1.0", FAKE_OBJDUMP_OK) == (2, 17)
-    assert mod.check_objdump_floor("libfoo.so", FAKE_OBJDUMP_AT_CEILING) == (2, 35)
+    assert mod.parse_glibc_versions(FAKE_OBJDUMP_OK) == {
+        (2, 2, 5),
+        (2, 14, 0),
+        (2, 17, 0),
+    }
+    assert mod.check_objdump_floor("libpython3.12.so.1.0", FAKE_OBJDUMP_OK) == (2, 17, 0)
+    assert mod.check_objdump_floor("libfoo.so", FAKE_OBJDUMP_AT_CEILING) == (2, 35, 0)
+
+
+def test_patch_version_above_ceiling_is_rejected():
+    mod = _load_script_module()
+    assert mod.parse_version_arg("2.35") == (2, 35, 0)
+    assert mod.parse_version_arg("GLIBC_2.35.1") == (2, 35, 1)
+    with pytest.raises(RuntimeError, match=r"GLIBC_2\.35\.1.*ceiling GLIBC_2\.35"):
+        mod.check_objdump_floor(
+            "libpatch.so",
+            "0000 DF *UND* 0000 GLIBC_2.35.1 foo_sym\n",
+            max_allowed=(2, 35, 0),
+        )
 
 
 def test_check_objdump_floor_refuses_version_above_2_35():
@@ -255,7 +279,7 @@ def test_elf_member_with_non_so_name_is_inspected(tmp_path, monkeypatch, capsys)
         archive_so_payloads={"libexec/etv-helper": b"\x7fELFhelper"},
     )
     assert "libexec/etv-helper" in results
-    assert results["libexec/etv-helper"] == (2, 17)
+    assert results["libexec/etv-helper"] == (2, 17, 0)
     report = mod.format_floor_report(results)
     assert "inspected non-.so ELF member(s): libexec/etv-helper" in report
 
@@ -404,3 +428,96 @@ def test_cli_selfcheck_imports_textual_and_xrpl_with_stdin_closed(tmp_path, monk
     monkeypatch.setattr("escape_the_valley.events.build_event_library", list)
     res_low_events = cli_runner.invoke(app, ["--selfcheck"])
     assert res_low_events.exit_code == 1
+
+
+def test_default_objdump_runner_nonzero_exit_raises_objdump_failed(tmp_path, monkeypatch):
+    """F-b6fc7418: _default_objdump_runner fails closed on non-zero returncode."""
+    mod = _load_script_module()
+    target = tmp_path / "libfoo.so"
+    target.write_bytes(b"\x7fELFdummy")
+
+    fake_proc = subprocess.CompletedProcess(
+        args=["objdump", "-T", str(target)],
+        returncode=2,
+        stdout="",
+        stderr="objdump: invalid format",
+    )
+    monkeypatch.setattr(mod.subprocess, "run", lambda *a, **k: fake_proc)
+
+    with pytest.raises(RuntimeError, match=r"objdump_failed:.*exit 2.*invalid format"):
+        mod._default_objdump_runner(target)
+
+
+def test_non_elf_bootloader_rejected_on_both_paths(tmp_path):
+    """F-b6fc7418: non-ELF outer binary fails closed with non_elf_bootloader."""
+    mod = _load_script_module()
+    bad_bin = tmp_path / "not-an-elf"
+    bad_bin.write_bytes(b"MZ\x90\x00not-elf")
+
+    with pytest.raises(RuntimeError, match="non_elf_bootloader"):
+        mod.inspect_binary_glibc_floor(bad_bin)
+
+    with pytest.raises(RuntimeError, match="non_elf_bootloader"):
+        mod.inspect_binary_glibc_floor(
+            bad_bin,
+            objdump_runner=lambda p: FAKE_OBJDUMP_OK,
+            archive_so_payloads={"libfoo.so": b"\x7fELFso"},
+        )
+
+
+def test_cli_missing_binary_and_invalid_max_glibc_exit_codes(tmp_path, capsys):
+    """F-b6fc7418: missing binary exits 1; invalid --max-glibc exits 2."""
+    mod = _load_script_module()
+    missing = tmp_path / "does-not-exist"
+    rc_missing = mod.main([str(missing)])
+    err_missing = capsys.readouterr().err
+    assert rc_missing == 1
+    assert "GLIBC FLOOR CHECK FAILED" in err_missing
+
+    rc_bad_ver = mod.main([str(missing), "--max-glibc", "not-a-version"])
+    err_bad_ver = capsys.readouterr().err
+    assert rc_bad_ver == 2
+    assert "GLIBC FLOOR USAGE ERROR" in err_bad_ver
+
+
+def test_bytes_toc_key_extracted_verbatim(tmp_path, monkeypatch):
+    """F-242e483b: bytes TOC keys are passed directly to reader.extract(raw_name)."""
+    mod = _load_script_module()
+    fake_bin = tmp_path / "escape-the-valley"
+    fake_bin.write_bytes(b"\x7fELFfake-bootloader")
+
+    extracted_keys: list[object] = []
+
+    class FakeBytesReader:
+        def __init__(self, path: str):
+            self.toc = {
+                b"libpython3.12.so.1.0": (0, 0, 0, 0, b"b"),
+                b"PYZ-00.pyz": (0, 0, 0, 0, b"z"),
+            }
+
+        def extract(self, key: object) -> bytes:
+            extracted_keys.append(key)
+            assert isinstance(key, bytes), f"expected raw bytes key, got {key!r}"
+            return b"\x7fELFpayload"
+
+    class FakeReadersMod:
+        CArchiveReader = FakeBytesReader
+
+    monkeypatch.setattr(mod.importlib, "import_module", lambda name: FakeReadersMod)
+    results = mod.inspect_binary_glibc_floor(
+        fake_bin, objdump_runner=lambda p: FAKE_OBJDUMP_OK
+    )
+    assert extracted_keys == [b"libpython3.12.so.1.0"]
+    assert "libpython3.12.so.1.0" in results
+
+
+@pytest.mark.skipif(
+    shutil.which("objdump") is None or not sys.platform.startswith("linux"),
+    reason="requires Linux objdump and ELF executable",
+)
+def test_live_objdump_runs_against_real_linux_elf():
+    """F-b6fc7418: live objdump -T run against real Linux Python ELF."""
+    mod = _load_script_module()
+    out = mod._default_objdump_runner(Path(sys.executable))
+    versions = mod.parse_glibc_versions(out)
+    assert len(versions) >= 1

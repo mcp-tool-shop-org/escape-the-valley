@@ -386,9 +386,9 @@ def test_run_proof_external_memo_drift_fails(monkeypatch):
     report = run_proof(13, max_steps=80, isolate_save=True)
 
     # Balances still reconcile, but the external memo check catches the drift.
-    if report.settlements_count > 0:
-        assert report.onchain_memo_ok is False
-        assert report.passed is False
+    assert report.settlements_count > 0
+    assert report.onchain_memo_ok is False
+    assert report.passed is False
 
 
 def test_run_proof_does_not_leak_save_isolation_into_the_process(monkeypatch):
