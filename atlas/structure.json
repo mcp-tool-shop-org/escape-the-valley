@@ -9636,7 +9636,7 @@
             "test_unsettled_supply_deltas_excludes_queued_pending_settlements",
             "test_write_postcard_file_sanitizes_traversal_run_id"
           ],
-          "hash": "96ad15fc6cc309deb54d69c4fe589bed8e382398b75818ea9c521ecce87b1d15",
+          "hash": "811cda3b1cbf4799d18752f4681f16233d1ad7d142247df61091efb3e0c487f8",
           "importOrder": [
             "src/escape_the_valley/__init__.py",
             "src/escape_the_valley/ui.py",
@@ -11318,7 +11318,7 @@
   ],
   "engine": "1.27.0",
   "generatedFrom": {
-    "commit": "d660b8b80b6ef121bda1c254b4d813703c0135ad",
+    "commit": "ab610b92b49ca5a3709339f9d8d19046e2400264",
     "tracked": 719
   },
   "landings": [

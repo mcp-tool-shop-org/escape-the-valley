@@ -307,7 +307,13 @@ def test_lethal_travel_does_not_open_post_defeat_event() -> None:
     from escape_the_valley.intent import GamePhase, IntentAction, PlayerIntent
     from escape_the_valley.step_engine import StepEngine
 
-    state = create_new_run(seed=1)
+    # Control: seed=0 rolls an event on step 1 when the party survives.
+    control_state = create_new_run(seed=0)
+    control_eng = StepEngine(control_state, GMConfig(enabled=False), autosave=False)
+    control_eng.step(PlayerIntent(IntentAction.TRAVEL))
+    assert control_eng.phase == GamePhase.EVENT
+
+    state = create_new_run(seed=0)
     state.supplies.food = 0
     state.supplies.water = 0
     for m in state.party.members:
