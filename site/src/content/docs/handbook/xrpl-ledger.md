@@ -77,7 +77,7 @@ The settlement receipts make a claim: this is what your supplies did, recorded o
 trail ledger proof
 ```
 
-The TUI **R** key on the ledger menu runs the exact same on-ledger verification on the loaded save and paints the verdict. Camp **R** without that menu still Rests. Parcel **R** still refuses.
+The TUI `R` key on the ledger menu runs the exact same on-ledger verification on the loaded save and paints the verdict. Camp `r` without that menu still Rests. Parcel `R` still refuses.
 
 The proof reads the ledger itself, not only the save. It makes three checks: the token balances on the XRPL Testnet equal the supplies the save says were settled; the starting mint plus every saved settlement adds up to that final total; and each settlement's on-chain memo, read back from the XRPL Testnet account transaction history, begins with this run's id and day.
 

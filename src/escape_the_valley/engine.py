@@ -190,12 +190,6 @@ class GameEngine:
                 # Autosave after each action
                 self._save()
 
-            if self.state.ending is not None:
-                style = "bold green" if self.state.victory else "bold red"
-                show_message(
-                    f"{self.state.ending.tier}: {self.state.ending.headline}",
-                    style,
-                )
             show_game_over(self.state)
             self.state.pending_event = None
             self._save()

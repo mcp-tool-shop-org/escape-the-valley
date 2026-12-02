@@ -1,22 +1,129 @@
-/* Align Starlight with @mcptoolshop/site-theme dark palette */
-/* Accent: #d97706 (amber/orange) — escape-the-valley brand */
-/* Dark tokens only under dark media/class — unlayered :root beats Starlight's light inversion. */
+/* Align Starlight handbook with the Escape the Valley ember + parchment design system */
 
+@font-face {
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/escape-the-valley/fonts/ibm-plex-mono-400-normal-latin.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/escape-the-valley/fonts/ibm-plex-mono-500-normal-latin.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/escape-the-valley/fonts/ibm-plex-mono-600-normal-latin.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Zilla Slab';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/escape-the-valley/fonts/zilla-slab-600-normal-latin.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Zilla Slab';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/escape-the-valley/fonts/zilla-slab-700-normal-latin.woff2') format('woff2');
+}
+
+:root {
+  --sl-font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.site-title,
+.sl-markdown-content :is(h1, h2, h3) {
+  font-family: 'Zilla Slab', Georgia, Cambria, serif;
+  letter-spacing: -0.01em;
+}
+
+/* Warm parchment + deep ember light mode (WCAG AA >= 4.76:1 accent, >= 6.3:1 text-accent) */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme='dark']) {
+    --sl-color-accent-low: #fde68a;
+    --sl-color-accent: #b45309;
+    --sl-color-accent-high: #7c2d12;
+    --sl-color-white: #1c1610;
+    --sl-color-gray-1: #2a2118;
+    --sl-color-gray-2: #4a3b2c;
+    --sl-color-gray-3: #6b5642;
+    --sl-color-gray-4: #8c745c;
+    --sl-color-gray-5: #decbb0;
+    --sl-color-gray-6: #f4ead4;
+    --sl-color-gray-7: #f8f1e3;
+    --sl-color-black: #fbf7ee;
+    --sl-color-bg: #fbf7ee;
+    --sl-color-bg-nav: #f4ead4;
+    --sl-color-bg-sidebar: #f4ead4;
+    --sl-color-bg-inline-code: #efe3ca;
+    --sl-color-hairline-light: #e5d5bc;
+    --sl-color-hairline: #d6c1a3;
+    --sl-color-hairline-shade: #cbb596;
+    --sl-color-text: #2a2118;
+    --sl-color-text-accent: #9a3412;
+  }
+}
+
+:root[data-theme='light'] {
+  --sl-color-accent-low: #fde68a;
+  --sl-color-accent: #b45309;
+  --sl-color-accent-high: #7c2d12;
+  --sl-color-white: #1c1610;
+  --sl-color-gray-1: #2a2118;
+  --sl-color-gray-2: #4a3b2c;
+  --sl-color-gray-3: #6b5642;
+  --sl-color-gray-4: #8c745c;
+  --sl-color-gray-5: #decbb0;
+  --sl-color-gray-6: #f4ead4;
+  --sl-color-gray-7: #f8f1e3;
+  --sl-color-black: #fbf7ee;
+  --sl-color-bg: #fbf7ee;
+  --sl-color-bg-nav: #f4ead4;
+  --sl-color-bg-sidebar: #f4ead4;
+  --sl-color-bg-inline-code: #efe3ca;
+  --sl-color-hairline-light: #e5d5bc;
+  --sl-color-hairline: #d6c1a3;
+  --sl-color-hairline-shade: #cbb596;
+  --sl-color-text: #2a2118;
+  --sl-color-text-accent: #9a3412;
+}
+
+/* Warm obsidian + parchment dark mode matching site/public/index.html */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
     --sl-color-accent-low: #451a03;
     --sl-color-accent: #d97706;
     --sl-color-accent-high: #fbbf24;
-    --sl-color-bg-nav: #09090b;
-    --sl-color-bg-sidebar: #09090b;
-    --sl-color-bg: #09090b;
-    --sl-color-black: #09090b;
-    --sl-color-hairline-light: #27272a;
-    --sl-color-hairline: #27272a;
-    --sl-color-gray-6: #18181b;
-    --sl-color-gray-5: #27272a;
-    --sl-color-white: #fafafa;
-    --sl-color-text: #e4e4e7;
+    --sl-color-white: #f4ead4;
+    --sl-color-gray-1: #ece1cb;
+    --sl-color-gray-2: #cbbba2;
+    --sl-color-gray-3: #9e8c74;
+    --sl-color-gray-4: #6b5844;
+    --sl-color-gray-5: #2a2118;
+    --sl-color-gray-6: #14110c;
+    --sl-color-gray-7: #100e0a;
+    --sl-color-black: #0b0a09;
+    --sl-color-bg: #0b0a09;
+    --sl-color-bg-nav: #14110c;
+    --sl-color-bg-sidebar: #100e0a;
+    --sl-color-bg-inline-code: #1c1711;
+    --sl-color-hairline-light: #221b13;
+    --sl-color-hairline: #2a2118;
+    --sl-color-hairline-shade: #0b0a09;
+    --sl-color-text: #ece1cb;
     --sl-color-text-accent: #fbbf24;
   }
 }
@@ -26,15 +133,22 @@
   --sl-color-accent-low: #451a03;
   --sl-color-accent: #d97706;
   --sl-color-accent-high: #fbbf24;
-  --sl-color-bg-nav: #09090b;
-  --sl-color-bg-sidebar: #09090b;
-  --sl-color-bg: #09090b;
-  --sl-color-black: #09090b;
-  --sl-color-hairline-light: #27272a;
-  --sl-color-hairline: #27272a;
-  --sl-color-gray-6: #18181b;
-  --sl-color-gray-5: #27272a;
-  --sl-color-white: #fafafa;
-  --sl-color-text: #e4e4e7;
+  --sl-color-white: #f4ead4;
+  --sl-color-gray-1: #ece1cb;
+  --sl-color-gray-2: #cbbba2;
+  --sl-color-gray-3: #9e8c74;
+  --sl-color-gray-4: #6b5844;
+  --sl-color-gray-5: #2a2118;
+  --sl-color-gray-6: #14110c;
+  --sl-color-gray-7: #100e0a;
+  --sl-color-black: #0b0a09;
+  --sl-color-bg: #0b0a09;
+  --sl-color-bg-nav: #14110c;
+  --sl-color-bg-sidebar: #100e0a;
+  --sl-color-bg-inline-code: #1c1711;
+  --sl-color-hairline-light: #221b13;
+  --sl-color-hairline: #2a2118;
+  --sl-color-hairline-shade: #0b0a09;
+  --sl-color-text: #ece1cb;
   --sl-color-text-accent: #fbbf24;
 }

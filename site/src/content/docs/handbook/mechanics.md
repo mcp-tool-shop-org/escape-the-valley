@@ -42,20 +42,20 @@ Twelve resource types govern your survival, split into consumables and gear:
 | **Rope** | Helps with river crossings and rescue events |
 | **Boots** | Worn by rough terrain, repaired with cloth |
 
-**Wagon Condition** (0-100) degrades from travel and events, restored by repair actions and maintenance windows.
+**Wagon Condition** (0–100) degrades from travel and events, restored by repair actions and maintenance windows.
 
 ## Physics Engine
 
 The game uses deterministic physics with seeded RNG. Within one version, the same seed and the same choices play the same run (event-selection or physics changes between versions may shift downstream event draws).
 
-- **Scarcity curve** -- consumption scales up to 1.12x as you approach the end of the trail (journey pressure)
-- **Breakdown probability** -- scales with wagon condition: well-maintained (>60%) gets 0.3x chance, damaged (<30%) gets 1.8x. Hard pace adds +3% on top
-- **Doctrine modifiers** -- adjust specific rates (consumption, repair quality, travel speed)
-- **Night mechanics** -- traveling at evening/night without lantern oil has a 15% chance of bonus breakdown or injury. Firewood is consumed during evening/night camps
+- **Scarcity curve** — consumption scales up to 1.12x as you approach the end of the trail (journey pressure)
+- **Breakdown probability** — scales with wagon condition: well-maintained (>60%) gets 0.3x chance, damaged (<30%) gets 1.8x. Hard pace adds +3% on top
+- **Doctrine modifiers** — adjust specific rates (consumption, repair quality, travel speed)
+- **Night mechanics** — traveling at evening/night without lantern oil has a 15% chance of bonus breakdown or injury. Firewood is consumed during evening/night camps
 
 ## Party Traits
 
-Each party member spawns with 1-2 traits that provide passive bonuses:
+Each party member spawns with 1–2 traits that provide passive bonuses:
 
 | Trait | Effect |
 |-------|--------|
@@ -82,19 +82,19 @@ The route passes through five terrain types, each with gameplay effects:
 
 ## Twists
 
-Each run generates 1-2 twist modifiers from the seed that change global conditions:
+Each run generates 1–2 twist modifiers from the seed that change global conditions:
 
-- **Bandit Year** -- More hostile events and ambushes
-- **Sick Season** -- Higher baseline sickness rates
-- **Flood Year** -- River crossings are more dangerous
-- **Early Winter** -- Cold weather arrives sooner
-- **Good Hunting** -- Hunting yields are improved
+- **Bandit Year** — More hostile events and ambushes
+- **Sick Season** — Higher baseline sickness rates
+- **Flood Year** — River crossings are more dangerous
+- **Early Winter** — Cold weather arrives sooner
+- **Good Hunting** — Hunting yields are improved
 
 Twists are shown at the start of each run.
 
 ## Events
 
-80+ events interrupt travel with choices. Each event offers 2-3 options:
+80+ events interrupt travel with choices. Each event offers 2–3 options:
 
 - **Cautious** — Safer but costs time or supplies
 - **Bold** — Faster but risks damage or loss
@@ -142,15 +142,15 @@ Each run assigns one doctrine and one taboo from the seed. These modify the rule
 
 ### Taboos
 
-- **Never Night** -- The party refuses to travel at night
-- **Never River** -- The party refuses to drink river water
-- **Leave Nothing** -- The party leaves nothing behind
+- **Never Night** — The party refuses to travel at night
+- **Never River** — The party refuses to drink river water
+- **Leave Nothing** — The party leaves nothing behind
 
 Taboos are narrative constraints that the GM incorporates into storytelling.
 
 ## Maintenance Windows
 
-Resting and repairing in consecutive turns (either order) triggers a maintenance window -- a temporary state where breakdown probability drops to 30% of normal. This is the primary tool for keeping your wagon alive through the mid-game.
+Resting and repairing in consecutive turns (either order) triggers a maintenance window — a temporary state where breakdown probability drops to 30% of normal. This is the primary tool for keeping your wagon alive through the mid-game.
 
 ## Warning Callouts
 

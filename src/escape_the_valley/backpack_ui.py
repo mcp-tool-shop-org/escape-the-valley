@@ -46,10 +46,9 @@ class ScrollableText(VerticalScroll):
 
     def render_line(self, y: int):
         if self.is_mounted and self._body.is_mounted:
-            gutter_top = self.content_region.y - self.region.y
             inner_h = self.content_region.height
-            if gutter_top <= y < gutter_top + inner_h:
-                off_y = (y - gutter_top) + int(round(self.scroll_offset.y))
+            if 0 <= y < inner_h:
+                off_y = y + int(round(self.scroll_offset.y))
                 if 0 <= off_y < self._body.size.height:
                     return self._body.render_line(off_y)
         return super().render_line(y)
@@ -131,7 +130,7 @@ Optional. Same trail either way.
 """
 
 
-class NudgeOverlay(Static):
+class NudgeOverlay(ScrollableText):
     """First-time backpack nudge at town arrival."""
 
     def on_mount(self) -> None:
@@ -166,7 +165,7 @@ Press [b]Esc[/b] to continue.
 """
 
 
-class EnableFlowOverlay(Static):
+class EnableFlowOverlay(ScrollableText):
     """Multi-step enable flow display."""
 
     def show_progress(self) -> None:
@@ -196,12 +195,12 @@ class EnableFlowOverlay(Static):
 PARCEL_TEXT = """\
 [b]Parcel arrived![/b]
 From: {sender}
-Contents: {contents}
   [b]A[/b]) Accept   [b]R[/b]) Refuse
+Contents: {contents}
 """
 
 
-class ParcelNotification(Static):
+class ParcelNotification(ScrollableText):
     """Town parcel notification."""
 
     def show_parcel(self, sender: str, contents: str) -> None:
@@ -380,7 +379,7 @@ Type [b]cancel[/b] or press [b]Esc[/b] to close.
 """
 
 
-class SendParcelOverlay(Static):
+class SendParcelOverlay(ScrollableText):
     """Parcel send flow display."""
 
     def show_form(self, supplies_text: str) -> None:

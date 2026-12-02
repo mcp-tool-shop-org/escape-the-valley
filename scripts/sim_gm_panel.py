@@ -74,6 +74,7 @@ from escape_the_valley.gm import GMClient, GMConfig  # noqa: E402
 from escape_the_valley.intent import GamePhase  # noqa: E402
 from escape_the_valley.models import GMProfile  # noqa: E402
 from escape_the_valley.step_engine import StepEngine  # noqa: E402
+from escape_the_valley.ui import _ensure_utf8_stdio  # noqa: E402
 from escape_the_valley.worldgen import create_new_run  # noqa: E402
 
 # Mechanical-outcome dimensions that MUST match across models for a fixed seed.
@@ -622,7 +623,7 @@ def _render_markdown(
 def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p = argparse.ArgumentParser(
         description=(
-            "Cross-family GM panel simulator — full GM-ON runs across local "
+            "Cross-family GM panel simulator -- full GM-ON runs across local "
             "Ollama model families, measuring streaming/tone/"
             "fallback/endings. Engine decides mechanics; the model only narrates."
         ),
@@ -686,6 +687,7 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 
 def main(argv: list[str] | None = None) -> int:
+    _ensure_utf8_stdio()
     args = _parse_args(argv)
     models = [m.strip() for m in args.models.split(",") if m.strip()]
     if not models:

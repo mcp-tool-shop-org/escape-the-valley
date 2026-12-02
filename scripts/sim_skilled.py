@@ -128,11 +128,12 @@ def main(argv: list[str] | None = None) -> int:
         avg_day = 0
         print("\nNo deaths!")
 
-    print("\nDeath causes:")
     total_deaths = len(deaths) or 1
-    for cause, count in causes.most_common():
-        pct = 100 * count / total_deaths
-        print(f"  {cause:25s} {pct:5.1f}% ({count})")
+    if deaths:
+        print("\nDeath causes:")
+        for cause, count in causes.most_common():
+            pct = 100 * count / total_deaths
+            print(f"  {cause:25s} {pct:5.1f}% ({count})")
 
     # ── Diagnostics ──
 
@@ -191,11 +192,11 @@ def main(argv: list[str] | None = None) -> int:
             f"{'Food':>5} {'Water':>5} {'Wagon':>5} {'BD':>3} "
             f"{'MW':>3} {'CA':>3} {'HU':>3} Result"
         )
-        print("-" * 85)
+        print("-" * 78)
         for r in results:
             result_str = "WIN" if r["victory"] else r["cause"][:20]
             print(
-                f"{r['seed']:>6} {r['day']:>4} {r['progress']:>5} "
+                f"{r['seed']:>6} {r['day']:>4} {r['progress']:>5.2f} "
                 f"{r['alive']:>5} {r['food']:>5} {r['water']:>5} "
                 f"{r['wagon']:>5} {r['breakdowns']:>3} "
                 f"{r['maintenance_windows']:>3} {r['caches_found']:>3} "

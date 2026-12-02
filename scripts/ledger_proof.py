@@ -26,12 +26,14 @@ from escape_the_valley.ledger_proof import (  # noqa: E402
     report_to_markdown,
     run_proof,
 )
+from escape_the_valley.ui import _ensure_utf8_stdio  # noqa: E402
 
 
 def main(argv: list[str] | None = None) -> int:
+    _ensure_utf8_stdio()
     parser = argparse.ArgumentParser(description="XRPL ledger reconciliation proof")
     parser.add_argument("--seed", type=int, default=1015,
-                        help="RNG seed (default 1015 — a known-winning run)")
+                        help="RNG seed (default 1015 - a known-winning run)")
     parser.add_argument("--out", type=str, default=".trail/proofs",
                         help="output directory for the report")
     parser.add_argument("--max-steps", type=int, default=600,
@@ -44,7 +46,7 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 2
 
-    print(f"Ledger reconciliation proof — seed {args.seed} (Testnet)")
+    print(f"Ledger reconciliation proof - seed {args.seed} (Testnet)")
     print("Funding throwaway faucet wallets and driving a full run...")
     print("(this makes real testnet transactions; expect a few minutes)\n")
 
@@ -68,9 +70,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     elapsed = time.perf_counter() - started
-    print("\n")
-    print(report_to_markdown(report))
-    print(f"\n(elapsed {elapsed:.0f}s)")
+    md = report_to_markdown(report)
 
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -78,7 +78,11 @@ def main(argv: list[str] | None = None) -> int:
     (out_dir / f"{stem}.json").write_text(
         json.dumps(report_to_dict(report), indent=2), encoding="utf-8"
     )
-    (out_dir / f"{stem}.md").write_text(report_to_markdown(report), encoding="utf-8")
+    (out_dir / f"{stem}.md").write_text(md, encoding="utf-8")
+
+    print("\n")
+    print(md)
+    print(f"\n(elapsed {elapsed:.0f}s)")
     print(f"\nReport written to {out_dir / stem}.json / .md")
 
     return 0 if report.passed else 1

@@ -19,7 +19,13 @@ from .engine import GameEngine
 from .gm import GMConfig, _normalize_ollama_host
 from .models import GMProfile
 from .save import LoadResult, has_save, load_game, load_game_result
-from .ui import _ensure_utf8_stdio, show_journal, show_status, show_title_screen
+from .ui import (
+    _ensure_utf8_stdio,
+    _no_color,
+    show_journal,
+    show_status,
+    show_title_screen,
+)
 from .worldgen import create_new_run
 
 _ORIG_LOAD_GAME = load_game
@@ -258,7 +264,7 @@ app = typer.Typer(
 # Issue #27: _ensure_utf8_stdio() must NOT run at import time (importing
 # this module as a library must never mutate sys.stdout/sys.stderr). It runs
 # only from main_callback below, which Typer invokes once per actual CLI run.
-console = Console()
+console = Console(no_color=_no_color())
 
 
 def _network_hint(action: str) -> None:

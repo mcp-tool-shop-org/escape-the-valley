@@ -94,11 +94,32 @@ def _morale_cue(morale: int) -> str:
 def show_title_screen() -> None:
     """Display the game title."""
     title = Text()
-    title.append("ESCAPE THE VALLEY", style="bold white")
+    title.append("ESCAPE THE VALLEY", style="bold")
     title.append("\n")
     title.append("Ledger Trail", style="dim")
     console.print(Panel(title, border_style="dim", box=box.DOUBLE))
     console.print()
+
+
+def _wrap_gear_line(text: str, max_width: int) -> str:
+    """Wrap comma-separated gear entries cleanly without splitting 'key: val'."""
+    if max_width <= 0 or len(text) <= max_width or not text.startswith("Gear: "):
+        return text
+    items = text[len("Gear: "):].split(", ")
+    lines: list[str] = []
+    cur = "Gear:"
+    for idx, item in enumerate(items):
+        sep = " " if cur == "Gear:" else ", "
+        suffix = "," if idx < len(items) - 1 else ""
+        candidate = f"{cur}{sep}{item}{suffix}"
+        if len(candidate) <= max_width or cur == "Gear:":
+            cur = candidate
+        else:
+            lines.append(cur)
+            cur = f"{item}{suffix}"
+    if cur:
+        lines.append(cur)
+    return "\n".join(lines)
 
 
 def _gear_line(supplies) -> str:
@@ -130,32 +151,58 @@ def show_status(state: RunState) -> None:
     biome = node.biome.value if node else "?"
 
     # Status header
-    header = Table(show_header=False, box=None, padding=(0, 2))
-    header.add_column(width=30)
-    header.add_column(width=25)
-    header.add_column(width=25)
-
-    header.add_row(
-        f"Day {state.day}  |  {state.time_of_day.value.title()}",
-        f"Location: {escape(location_name)}",
-        f"Biome: {escape(biome)}",
+    header = Table(
+        show_header=False,
+        box=None,
+        padding=(0, 1),
+        pad_edge=False,
+        expand=True,
     )
-    header.add_row(
-        f"Pace: {state.wagon.pace.value}",
-        f"Distance to next: {state.distance_remaining} mi",
-        f"Traveled: {state.distance_traveled} mi",
-    )
+    if console.width < 72:
+        header.add_column()
+        header.add_column()
+        header.add_row(
+            f"Day {state.day}  |  {state.time_of_day.value.title()}",
+            f"Pace: {state.wagon.pace.value}",
+        )
+        header.add_row(
+            f"Location: {escape(location_name)}",
+            f"Biome: {escape(biome)}",
+        )
+        header.add_row(
+            f"Distance to next: {state.distance_remaining} mi",
+            f"Traveled: {state.distance_traveled} mi",
+        )
+    else:
+        header.add_column()
+        header.add_column()
+        header.add_column()
+        header.add_row(
+            f"Day {state.day}  |  {state.time_of_day.value.title()}",
+            f"Location: {escape(location_name)}",
+            f"Biome: {escape(biome)}",
+        )
+        header.add_row(
+            f"Pace: {state.wagon.pace.value}",
+            f"Distance to next: {state.distance_remaining} mi",
+            f"Traveled: {state.distance_traveled} mi",
+        )
     console.print(Panel(
         header, title="[bold]Trail Status[/bold]",
         border_style="blue", box=box.ROUNDED,
     ))
 
     # Party
-    party_table = Table(show_header=True, box=box.SIMPLE, header_style="bold")
-    party_table.add_column("Name", width=15)
-    party_table.add_column("Health", width=10)
-    party_table.add_column("Condition", width=12)
-    party_table.add_column("Traits", width=20)
+    party_table = Table(
+        show_header=True,
+        box=box.SIMPLE,
+        header_style="bold",
+        expand=True,
+    )
+    party_table.add_column("Name", no_wrap=True)
+    party_table.add_column("Health", no_wrap=True)
+    party_table.add_column("Condition", no_wrap=True)
+    party_table.add_column("Traits")
 
     for member in state.party.members:
         health_style = "green" if member.health > 60 else "yellow" if member.health > 30 else "red"
@@ -202,9 +249,15 @@ def show_status(state: RunState) -> None:
     # width-80 force_terminal capture cannot wrap '0 (CRITICAL)' in the
     # 8-wide value cell to '(CRITI…'. Cue thresholds come from the catalog
     # (meds/parts warning_low=1), not a global 5.
-    supplies_table = Table(show_header=False, box=None)
-    supplies_table.add_column(width=20)
-    supplies_table.add_column(width=5, justify="right")
+    supplies_table = Table(
+        show_header=False,
+        box=None,
+        padding=(0, 1),
+        pad_edge=False,
+        expand=True,
+    )
+    supplies_table.add_column(no_wrap=True)
+    supplies_table.add_column(justify="right", no_wrap=True)
 
     s = state.supplies
     for name, key in (
@@ -222,18 +275,23 @@ def show_status(state: RunState) -> None:
         elif warning_low > 0 and val <= warning_low:
             style = "yellow"
         else:
-            style = "white"
-        supplies_table.add_row(f"{name}{cue}", f"[{style}]{val}[/]")
+            style = ""
+        val_cell = f"[{style}]{val}[/]" if style else str(val)
+        supplies_table.add_row(f"{name}{cue}", val_cell)
 
+    wagon_cue = _wagon_cue(state.wagon.condition)
     wagon_text = (
-        f"Condition: {_bar(state.wagon.condition)}\n"
-        f"Animals:   {_bar(state.wagon.animals_health)}"
+        f"Condition: {_bar(state.wagon.condition, width=14)}{wagon_cue}\n"
+        f"Animals:   {_bar(state.wagon.animals_health, width=14)}"
     )
 
     # #22: a compact "Gear: ..." row under the five core supplies so an
     # event outcome's "-1 tools" / "+1 rope" has somewhere to be seen and
     # confirmed, instead of only ever flashing by in the outcome callout.
-    supplies_content = Group(supplies_table, Text(_gear_line(s), style="dim"))
+    stacked = console.width < 72
+    supplies_inner_w = (console.width - 4) if stacked else max(27, console.width - 53)
+    gear_text = _wrap_gear_line(_gear_line(s), supplies_inner_w)
+    supplies_content = Group(supplies_table, Text(gear_text, style="dim"))
 
     supplies_panel = Panel(
         supplies_content, title="[bold]Supplies[/bold]",
@@ -243,13 +301,19 @@ def show_status(state: RunState) -> None:
         wagon_text, title="[bold]Wagon[/bold]",
         box=box.ROUNDED, border_style="cyan",
     )
-    if console.width < 72:
+    if stacked:
         console.print(supplies_panel)
         console.print(wagon_panel)
     else:
-        cols = Table(show_header=False, box=None, padding=(0, 3))
-        cols.add_column(width=25)
-        cols.add_column(width=35)
+        cols = Table(
+            show_header=False,
+            box=None,
+            padding=(0, 1),
+            pad_edge=False,
+            expand=True,
+        )
+        cols.add_column(ratio=1)
+        cols.add_column(width=47)
         cols.add_row(supplies_panel, wagon_panel)
         console.print(cols)
 
@@ -523,7 +587,10 @@ def show_game_over(state: RunState) -> None:
 
     if state.ending:
         from .gm import build_deterministic_epilogue
-        epi = build_deterministic_epilogue(state, state.ending)
+        epi = build_deterministic_epilogue(state, state.ending).strip()
+        headline = (state.ending.headline or "").strip()
+        if headline and epi.startswith(headline):
+            epi = epi[len(headline):].lstrip()
         if epi:
             # Short closer — first two sentences, same idea as TUI EndScreen.
             parts = [p.strip() for p in epi.replace("!", ".").split(".") if p.strip()]

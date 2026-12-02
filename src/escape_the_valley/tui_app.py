@@ -28,7 +28,7 @@ from textual.binding import Binding
 from textual.containers import Container, Grid, Vertical, VerticalScroll
 from textual.markup import escape
 from textual.reactive import reactive
-from textual.widgets import Footer, Header, Input, Markdown, Rule, Static
+from textual.widgets import Footer, Header, Input, Markdown, Static
 from textual.worker import WorkerState
 
 from .backpack_ui import ScrollableText
@@ -291,7 +291,6 @@ class EventBar(Vertical):
 
     DEFAULT_CSS = """
     EventBar {
-        dock: bottom;
         height: auto;
         min-height: 3;
         max-height: 6;
@@ -407,16 +406,20 @@ class EventBar(Vertical):
                 f"[b]{_escape_dynamic(c.id)}[/b]) {_escape_dynamic(c.label)}{hint_txt}"
             )
 
-        # Compact two-column packing when adjacent choices fit 74 columns cleanly.
+        # Compact two-column packing when adjacent choices fit available width;
+        # fall back to one choice per line on narrow viewports (<76 cols).
+        term_w = self.size.width or (self.app.size.width if self.is_attached else 80)
+        avail = max(0, term_w - 6)
         packed_lines: list[str] = []
         idx = 0
         while idx < len(choice_lines):
             if (
-                idx + 1 < len(choice_lines)
+                term_w >= 76
+                and idx + 1 < len(choice_lines)
                 and self._plain_choice_len(s.choices[idx])
                 + 2
                 + self._plain_choice_len(s.choices[idx + 1])
-                <= 74
+                <= avail
             ):
                 packed_lines.append(f"{choice_lines[idx]}  {choice_lines[idx + 1]}")
                 idx += 2
@@ -529,13 +532,18 @@ class EndScreen(ScrollableText):
         # blank gap. F-2f661eea: FrameState.epilogue is the confirmed
         # GM-authored (or deterministic-floor) free text this finding traced
         # end-to-end -- escaped here, at the point it is interpolated.
-        lines.append("")
-        lines.append("─" * 30)
-        if s.epilogue:
-            lines.append(_escape_dynamic(s.epilogue))
-        else:
-            lines.append("[dim]The storyteller gathers the last of it...[/dim]")
-        lines.append("─" * 30)
+        epilogue = (s.epilogue or "").strip()
+        headline = (s.ending_headline or "").strip()
+        if headline and epilogue.startswith(headline):
+            epilogue = epilogue[len(headline):].lstrip()
+        if epilogue or not s.epilogue:
+            lines.append("")
+            lines.append("─" * 30)
+            if epilogue:
+                lines.append(_escape_dynamic(epilogue))
+            else:
+                lines.append("[dim]The storyteller gathers the last of it...[/dim]")
+            lines.append("─" * 30)
 
         # The graded facts. label/value are always str (see
         # adapter.build_ending_facts) but can carry engine-derived free text
@@ -670,6 +678,10 @@ class LedgerTrailApp(App):
     # background) so tui.tcss leftover `height: 9` + `border-top: tall` cannot
     # eat a content row of the max-height budget (F-23cf9a9a).
     CSS = """
+    Screen {
+        layers: base overlay;
+        overflow-y: hidden;
+    }
     #main {
         height: 1fr;
         grid-size: 3 1;
@@ -684,9 +696,6 @@ class LedgerTrailApp(App):
         grid-columns: 1fr;
         grid-rows: 1fr 2fr 1fr;
         overflow-y: auto;
-    }
-    #main.-stack .hud-divider {
-        display: none;
     }
     #left, #center, #right {
         border: none;
@@ -707,26 +716,26 @@ class LedgerTrailApp(App):
         min-height: 1;
         overflow-y: auto;
         padding: 0 1;
-        border: tall #223040;
+        border: round #223040;
     }
     #map {
         height: 1fr;
-        min-height: 3;
+        min-height: 8;
         overflow-y: auto;
         padding: 0 1;
-        border: tall #223040;
+        border: round #223040;
     }
     #narration {
         height: 2fr;
         overflow-y: auto;
         padding: 0 1;
-        border: tall #223040;
+        border: round #223040;
     }
     #party {
         height: 1fr;
         overflow-y: auto;
         padding: 0 1;
-        border: tall #223040;
+        border: round #223040;
     }
     #main.-stack #status,
     #main.-stack #supplies,
@@ -748,7 +757,6 @@ class LedgerTrailApp(App):
         padding: 0 1;
     }
     #eventbar {
-        dock: bottom;
         height: auto;
         min-height: 3;
         max-height: 6;
@@ -774,14 +782,20 @@ class LedgerTrailApp(App):
         height: auto;
     }
     #eventbar_scroll:focus {
-        background: #131d2a;
+        border-left: thick #5ea8ff;
+        padding-left: 1;
+        background: #1a2738;
     }
     #help:focus,
     #journal:focus,
     #end_screen:focus,
     #ledger_menu:focus,
+    #nudge:focus,
+    #enable_flow:focus,
     #wallet_info:focus,
     #learn_more:focus,
+    #parcel_notify:focus,
+    #send_parcel:focus,
     #ledger_proof:focus,
     #status:focus,
     #supplies:focus,
@@ -790,11 +804,174 @@ class LedgerTrailApp(App):
     #party:focus {
         border: round #5ea8ff;
     }
+    #main.-stack #status:focus,
+    #main.-stack #supplies:focus,
+    #main.-stack #map:focus,
+    #main.-stack #narration:focus,
+    #main.-stack #party:focus {
+        border: round #5ea8ff;
+    }
+    #overlays {
+        layer: overlay;
+        layers: modal drawer;
+        display: none;
+        width: 100%;
+        height: 100%;
+        padding: 1 0;
+        background: transparent;
+        align: center middle;
+    }
+    #help {
+        display: none;
+        width: 70%;
+        min-width: 44;
+        max-width: 76;
+        height: 75%;
+        margin: 0;
+        padding: 1 2;
+        border: round #3a4b60;
+        background: #0f1620;
+        overflow-y: auto;
+    }
+    #journal {
+        display: none;
+        layer: drawer;
+        dock: right;
+        width: 40%;
+        min-width: 30;
+        max-width: 52;
+        height: 100%;
+        border: round #2a3440;
+        background: #0f1620;
+        padding: 1 2;
+        overflow-y: auto;
+    }
+    #end_screen {
+        display: none;
+        width: 90%;
+        height: 92%;
+        margin: 0;
+        padding: 1 3;
+        border: round #3a4b60;
+        background: #0b0f14;
+        overflow-y: auto;
+    }
+    #ledger_menu {
+        display: none;
+        width: 66%;
+        min-width: 44;
+        max-width: 72;
+        height: auto;
+        min-height: 9;
+        max-height: 75%;
+        margin: 0;
+        padding: 1 2;
+        border: round #3a6040;
+        background: #0f1620;
+        overflow-y: auto;
+    }
+    #nudge {
+        display: none;
+        width: 66%;
+        min-width: 44;
+        max-width: 72;
+        height: auto;
+        min-height: 6;
+        max-height: 55%;
+        margin: 0;
+        padding: 1 2;
+        border: round #605a30;
+        background: #0f1620;
+        overflow-y: auto;
+    }
+    #enable_flow {
+        display: none;
+        width: 66%;
+        min-width: 44;
+        max-width: 72;
+        height: auto;
+        min-height: 6;
+        max-height: 70%;
+        margin: 0;
+        padding: 1 2;
+        border: round #3a6040;
+        background: #0f1620;
+        overflow-y: auto;
+    }
+    #wallet_info {
+        display: none;
+        width: 66%;
+        min-width: 44;
+        max-width: 72;
+        height: auto;
+        min-height: 9;
+        max-height: 75%;
+        margin: 0;
+        padding: 1 2;
+        border: round #3a4b60;
+        background: #0f1620;
+        overflow-y: auto;
+    }
+    #learn_more {
+        display: none;
+        width: 66%;
+        min-width: 44;
+        max-width: 72;
+        height: auto;
+        min-height: 9;
+        max-height: 80%;
+        margin: 0;
+        padding: 1 2;
+        border: round #3a4b60;
+        background: #0f1620;
+        overflow-y: auto;
+    }
+    #parcel_notify {
+        display: none;
+        width: 66%;
+        min-width: 44;
+        max-width: 72;
+        height: auto;
+        min-height: 6;
+        max-height: 60%;
+        margin: 0;
+        padding: 1 2;
+        border: round #604030;
+        background: #0f1620;
+        overflow-y: auto;
+    }
+    #send_parcel {
+        display: none;
+        width: 70%;
+        min-width: 44;
+        max-width: 64;
+        height: auto;
+        min-height: 6;
+        max-height: 55%;
+        margin: 0;
+        padding: 1 2;
+        border: round #3a6040;
+        background: #0f1620;
+        overflow-y: auto;
+    }
+    #parcel_input {
+        display: none;
+        width: 70%;
+        min-width: 44;
+        max-width: 64;
+        margin: 0;
+        border: round #3a6040;
+        background: #0f1620;
+    }
     #ledger_proof {
         display: none;
-        width: 50%;
-        height: 60%;
-        margin: 2 0 0 0;
+        width: 66%;
+        min-width: 44;
+        max-width: 72;
+        height: auto;
+        min-height: 9;
+        max-height: 75%;
+        margin: 0;
         padding: 1 2;
         border: round #3a4b60;
         background: #0f1620;
@@ -898,12 +1075,10 @@ class LedgerTrailApp(App):
         with Grid(id="main"):
             with Vertical(id="left"):
                 yield StatusPanel(id="status")
-                yield Rule(classes="hud-divider")
                 yield SuppliesPanel(id="supplies")
 
             with Vertical(id="center"):
                 yield MapPanel(id="map")
-                yield Rule(classes="hud-divider")
                 yield NarrationPanel(id="narration")
 
             with Vertical(id="right"):
@@ -940,7 +1115,7 @@ class LedgerTrailApp(App):
             # can_focus starts False so the hidden input doesn't steal initial
             # focus from the gameplay key bindings; it's enabled when shown.
             parcel_input = Input(
-                placeholder="<address> <supply> <amount>  (Esc to cancel)",
+                placeholder="addr supply amt (Esc cancels)",
                 id="parcel_input",
             )
             parcel_input.can_focus = False
@@ -952,6 +1127,13 @@ class LedgerTrailApp(App):
 
     def on_resize(self, event) -> None:
         self._reflow_hud()
+        try:
+            eventbar = self.query_one("#eventbar", EventBar)
+            eventbar.update_from(
+                self._frame, busy=self._in_flight, streaming=self._streaming,
+            )
+        except Exception:
+            pass
 
     def _reflow_hud(self) -> None:
         """Stack the three HUD columns under ~100 cols (F-a0f79af3).
@@ -1081,8 +1263,11 @@ class LedgerTrailApp(App):
         self.query_one("#narration", NarrationPanel).update_from(s)
         self.query_one("#party", PartyPanel).update_from(s)
         # cli-tui-B-02: while a worker is running, the event bar shows a
-        # loading state instead of the choices.
-        self.query_one("#eventbar", EventBar).update_from(s, busy=self._in_flight)
+        # loading state instead of the choices. Hide EventBar while EndScreen
+        # is active so it never paints over the end-of-run screen.
+        eventbar = self.query_one("#eventbar", EventBar)
+        eventbar.display = not self.show_end
+        eventbar.update_from(s, busy=self._in_flight)
         self.query_one("#journal", JournalDrawer).update_from(s)
         # EC-04 / FEAT-CLITUI-01: keep the end screen's content fresh (the GM
         # epilogue lands asynchronously, so this re-renders when it arrives).
@@ -1093,11 +1278,11 @@ class LedgerTrailApp(App):
             ("show_journal", "#journal", True),
             ("show_ledger", "#ledger_menu", True),
             ("show_nudge", "#nudge", False),
-            ("show_enable_flow", "#enable_flow", False),
+            ("show_enable_flow", "#enable_flow", True),
             ("show_wallet_info", "#wallet_info", True),
             ("show_learn_more", "#learn_more", True),
             ("show_send_parcel", "#send_parcel", False),
-            ("show_parcel_notify", "#parcel_notify", False),
+            ("show_parcel_notify", "#parcel_notify", True),
             ("show_ledger_proof", "#ledger_proof", True),
             ("show_end", "#end_screen", True),
         )
@@ -1108,7 +1293,7 @@ class LedgerTrailApp(App):
             visible = bool(getattr(self, flag_name))
             w = self.query_one(sel)
             w.display = visible
-            if focusable:
+            if focusable or isinstance(w, ScrollableText):
                 w.can_focus = visible
             overlay_widgets.append(w)
             if visible and active_key is None:
@@ -1125,6 +1310,8 @@ class LedgerTrailApp(App):
         if self.show_send_parcel:
             active_key = "parcel_input"
             focus_target = parcel_input
+
+        self.query_one("#overlays").display = bool(active_key or self.show_end)
 
         try:
             prev_key = self._active_modal_key
