@@ -207,6 +207,11 @@ jobs:
             echo "See CHANGELOG.md for details." >> "${NOTES_FILE}"
           fi
 
+          PRERELEASE_FLAG=""
+          if [[ "${GITHUB_REF_NAME}" == *-* ]]; then
+            PRERELEASE_FLAG="--prerelease"
+          fi
+
           # Idempotent: skip creation if the release already exists (re-pushed
           # tag / workflow_dispatch re-run). Publishing the release lets the
           # downstream workflow_run chain (publish.yml + release-binaries.yml) run.
@@ -216,7 +221,8 @@ jobs:
             gh release create "${GITHUB_REF_NAME}" \
               --title "Escape the Valley ${GITHUB_REF_NAME}" \
               --notes-file "${NOTES_FILE}" \
-              --verify-tag
+              --verify-tag \
+              ${PRERELEASE_FLAG:+"$PRERELEASE_FLAG"}
           fi
 
       # F-f5e1f24d: intentionally last. npm publish is irreversible and NOT
@@ -225,4 +231,9 @@ jobs:
       # above has already succeeded -- see the comment on that step for the
       # full ordering rationale and the manual recovery/compensator steps.
       - name: Publish to npm with provenance (OIDC trusted publisher)
-        run: npm publish --provenance --access public
+        run: |
+          if [[ "${GITHUB_REF_NAME}" == *-* ]]; then
+            npm publish --provenance --access public --tag next
+          else
+            npm publish --provenance --access public
+          fi
