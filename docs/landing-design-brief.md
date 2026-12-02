@@ -36,7 +36,7 @@ An Oregon-Trail-style **survival game for adults** who grew up on the genre. Thr
 5. **A terminal that never freezes** — a full-screen Textual TUI with async narration ("the storyteller is thinking…"), reachable last-resort escape valves, an end-of-run postcard, and honest signals when the AI or network is degraded.
 6. **Hardened** — 1,194 tests, **0 critical / 0 high**, crash-safe atomic saves, testnet-only-in-code. Forged by a full dogfood-swarm hardening pass.
 
-**Quick Start (3 terminal cards):** Install (`pip install escape-the-valley` for default Ollama text narration; `pip install "escape-the-valley[voice]"` for `--voice` spoken Kokoro TTS; `[xrpl]` extra; or `-e ".[dev,xrpl,voice]"`), Play (`trail tui --seed 42` / `--voice` / `--gm-off`), Commands (`trail tui --continue`, `trail status`, `trail journal -n 5`, `trail ledger enable`, `trail self-check`).
+**Quick Start (3 terminal cards):** Install (`pip install escape-the-valley` for default Ollama text narration; `pip install "escape-the-valley[voice]"` for `--voice` spoken Kokoro TTS; `pip install "escape-the-valley[xrpl]"` for XRPL testnet ledger commands (`trail ledger enable`); or `-e ".[dev,xrpl,voice]"`), Play (`trail tui --seed 42` / `--voice` / `--gm-off`), Commands (`trail tui --continue`, `trail status`, `trail journal -n 5`, `trail ledger enable`, `trail self-check`).
 
 **GM Profiles (table):** Chronicler — *grounded, practical, spare* — for players who want facts. Fireside — *serious campfire narrator (default)* — first playthrough. Lantern-Bearer — *uncanny and liminal* — experienced players. (Caption: "The narrator shapes the tone, not the mechanics. All three play the same game.")
 
