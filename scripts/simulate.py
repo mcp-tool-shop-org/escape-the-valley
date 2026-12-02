@@ -91,7 +91,7 @@ def _pick_action(state) -> PlayerIntent:
 def simulate_run(seed: int, max_steps: int = 600) -> dict:
     """Run one headless game with simple survival heuristics."""
     state = create_new_run(seed=seed)
-    engine = StepEngine(state, gm_config=GMConfig(enabled=False))
+    engine = StepEngine(state, gm_config=GMConfig(enabled=False), autosave=False)
 
     for _ in range(max_steps):
         if engine.phase == GamePhase.GAME_OVER:
