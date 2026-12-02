@@ -46,7 +46,7 @@ def test_live_four_tier_gate(seed: int, expected: str) -> None:
         gm_profile=GMProfile.FIRESIDE,
         weirdness_level=2,
     )
-    engine = StepEngine(state, gm_config=GMConfig(enabled=False))
+    engine = StepEngine(state, gm_config=GMConfig(enabled=False), autosave=False)
     for _ in range(MAX_STEPS):
         if engine.phase == GamePhase.GAME_OVER:
             break

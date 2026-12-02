@@ -13,18 +13,22 @@ from __future__ import annotations
 
 import sys
 from collections import Counter
+from pathlib import Path
 
-from escape_the_valley.gm import GMConfig
-from escape_the_valley.intent import GamePhase, IntentAction, PlayerIntent
-from escape_the_valley.models import Condition
-from escape_the_valley.physics import (
+_REPO_ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(_REPO_ROOT / "src"))
+
+from escape_the_valley.gm import GMConfig  # noqa: E402
+from escape_the_valley.intent import GamePhase, IntentAction, PlayerIntent  # noqa: E402
+from escape_the_valley.models import Condition  # noqa: E402
+from escape_the_valley.physics import (  # noqa: E402
     can_abandon_cargo,
     can_desperate_repair,
     can_hard_ration,
     journey_pressure,
 )
-from escape_the_valley.step_engine import StepEngine
-from escape_the_valley.worldgen import create_new_run
+from escape_the_valley.step_engine import StepEngine  # noqa: E402
+from escape_the_valley.worldgen import create_new_run  # noqa: E402
 
 TRAVEL = PlayerIntent(IntentAction.TRAVEL)
 REST = PlayerIntent(IntentAction.REST)
@@ -118,8 +122,22 @@ def simulate_run(seed: int, max_steps: int = 600) -> dict:
     }
 
 
-def main() -> None:
-    num_runs = int(sys.argv[1]) if len(sys.argv) > 1 else 20
+def main(argv: list[str] | None = None) -> int:
+    args = sys.argv[1:] if argv is None else argv
+    if args:
+        try:
+            num_runs = int(args[0])
+        except ValueError:
+            print(f"[ERROR] invalid num_runs: {args[0]!r}", file=sys.stderr)
+            return 2
+    else:
+        num_runs = 20
+    if num_runs < 1:
+        print(
+            f"[ERROR] num_runs must be >= 1 (got {num_runs})",
+            file=sys.stderr,
+        )
+        return 2
     results = []
 
     for i in range(num_runs):
@@ -179,6 +197,8 @@ def main() -> None:
             f"{result}"
         )
 
+    return 0
+
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

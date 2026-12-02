@@ -7,6 +7,7 @@ from escape_the_valley.models import (
 from escape_the_valley.physics import (
     check_health_effects,
     determine_cause_of_death,
+    hard_ration,
 )
 from escape_the_valley.worldgen import create_new_run
 
@@ -23,8 +24,8 @@ class TestProximateDeathCause:
         rng = SeededRNG(42)
         check_health_effects(state, rng)
         m = state.party.members[0]
-        if not m.is_alive():
-            assert m.death_cause == "Starvation"
+        assert not m.is_alive()
+        assert m.death_cause == "Starvation"
 
     def test_dehydration_cause(self):
         state = create_new_run(seed=42)
@@ -34,8 +35,8 @@ class TestProximateDeathCause:
         rng = SeededRNG(42)
         check_health_effects(state, rng)
         m = state.party.members[0]
-        if not m.is_alive():
-            assert m.death_cause == "Dehydration"
+        assert not m.is_alive()
+        assert m.death_cause == "Dehydration"
 
     def test_dehydration_wins_over_starvation(self):
         """When both food and water are 0, dehydration takes priority."""
@@ -46,42 +47,55 @@ class TestProximateDeathCause:
         rng = SeededRNG(42)
         check_health_effects(state, rng)
         m = state.party.members[0]
-        if not m.is_alive():
-            assert m.death_cause == "Dehydration"
+        assert not m.is_alive()
+        assert m.death_cause == "Dehydration"
 
     def test_disease_cause(self):
         state = create_new_run(seed=42)
+        state.supplies.food = 50
+        state.supplies.water = 50
+        state.supplies.meds = 0
         state.party.members[0].health = 1
         state.party.members[0].condition = Condition.SICK
         rng = SeededRNG(42)
         check_health_effects(state, rng)
         m = state.party.members[0]
-        if not m.is_alive():
-            assert m.death_cause == "Disease"
+        assert not m.is_alive()
+        assert m.death_cause == "Disease"
 
     def test_injury_cause(self):
         state = create_new_run(seed=42)
+        state.supplies.food = 50
+        state.supplies.water = 50
         state.party.members[0].health = 1
         state.party.members[0].condition = Condition.INJURED
-        rng = SeededRNG(42)
-        check_health_effects(state, rng)
+        hard_ration(state)
         m = state.party.members[0]
-        if not m.is_alive():
-            assert m.death_cause == "Injury"
+        assert not m.is_alive()
+        assert m.death_cause == "Injury"
 
     def test_exhaustion_cause(self):
         state = create_new_run(seed=42)
+        state.supplies.food = 50
+        state.supplies.water = 50
         state.party.members[0].health = 1
         state.party.members[0].condition = Condition.EXHAUSTED
-        # Need a stressor — low morale sickness check may not fire,
-        # but exhaustion alone doesn't deal damage. Use food=0 to kill.
+        hard_ration(state)
+        m = state.party.members[0]
+        assert not m.is_alive()
+        assert m.death_cause == "Exhaustion"
+
+    def test_starvation_wins_over_exhaustion(self):
+        state = create_new_run(seed=42)
         state.supplies.food = 0
+        state.supplies.water = 50
+        state.party.members[0].health = 1
+        state.party.members[0].condition = Condition.EXHAUSTED
         rng = SeededRNG(42)
         check_health_effects(state, rng)
         m = state.party.members[0]
-        if not m.is_alive():
-            # Food=0 means starvation takes priority
-            assert m.death_cause == "Starvation"
+        assert not m.is_alive()
+        assert m.death_cause == "Starvation"
 
     def test_alive_members_no_cause(self):
         state = create_new_run(seed=42)
@@ -99,6 +113,7 @@ class TestProximateDeathCause:
         rng = SeededRNG(42)
         effects = check_health_effects(state, rng)
         died = [e for e in effects if e["type"] == "died"]
+        assert len(died) >= 1
         for d in died:
             assert "cause" in d
             assert d["cause"] != ""

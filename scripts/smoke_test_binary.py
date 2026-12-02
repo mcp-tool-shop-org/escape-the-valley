@@ -45,6 +45,7 @@ from __future__ import annotations
 import os
 import subprocess
 import sys
+from collections.abc import Mapping
 from pathlib import Path
 
 # 260 events exist today: 60 hardcoded in events.py + ~200 loaded from
@@ -55,6 +56,19 @@ from pathlib import Path
 MIN_EXPECTED_EVENTS = 200
 
 TIMEOUT_SECONDS = 60
+
+_SMOKE_HOOK_VARS = (
+    "ESCAPE_THE_VALLEY_SMOKE_EVENT_COUNT",
+    "ESCAPE_THE_VALLEY_SMOKE_TUI_CHECK",
+)
+
+
+def sanitized_env(base_env: Mapping[str, str] | None = None) -> dict[str, str]:
+    """Return a copy of `base_env` (or `os.environ`) with smoke hook vars stripped."""
+    env = dict(os.environ if base_env is None else base_env)
+    for var in _SMOKE_HOOK_VARS:
+        env.pop(var, None)
+    return env
 
 
 def _run(binary: str, *args: str, env: dict | None = None) -> subprocess.CompletedProcess:
@@ -90,11 +104,13 @@ def main() -> int:
         print(f"SMOKE TEST FAILED: binary not found at {binary}", file=sys.stderr)
         return 1
 
+    base_env = sanitized_env()
+
     # 1. Does the binary even start? This alone would have caught F-a4d8291c's
     #    relative-import crash (ImportError on every invocation, including
     #    --help).
     print(f"[smoke] running: {binary} --help")
-    result = _run(binary, "--help")
+    result = _run(binary, "--help", env=base_env)
     if result.returncode != 0:
         return _fail(f"`--help` exited {result.returncode}", result)
     print("[smoke] --help OK")
@@ -105,7 +121,7 @@ def main() -> int:
     #    fine, then silently plays a quarter-game.
     print("[smoke] running event-count self-test "
           "(ESCAPE_THE_VALLEY_SMOKE_EVENT_COUNT=1)")
-    env = dict(os.environ)
+    env = dict(base_env)
     env["ESCAPE_THE_VALLEY_SMOKE_EVENT_COUNT"] = "1"
     result = _run(binary, env=env)
     if result.returncode != 0:
@@ -136,7 +152,7 @@ def main() -> int:
     #    actually opens the `tui` subcommand.
     print("[smoke] running TUI stylesheet self-test "
           "(ESCAPE_THE_VALLEY_SMOKE_TUI_CHECK=1)")
-    env = dict(os.environ)
+    env = dict(base_env)
     env["ESCAPE_THE_VALLEY_SMOKE_TUI_CHECK"] = "1"
     result = _run(binary, env=env)
     if result.returncode != 0:
@@ -153,7 +169,7 @@ def main() -> int:
     #    Uses `self-check` with an unroutable local OLLAMA_HOST so the probe
     #    runs completely offline in milliseconds.
     print("[smoke] running self-check for xrpl extra")
-    env = dict(os.environ)
+    env = dict(base_env)
     env["OLLAMA_HOST"] = "http://127.0.0.1:1"
     result = _run(binary, "self-check", env=env)
     if result.returncode != 0:
@@ -171,7 +187,7 @@ def main() -> int:
     #    (issue #28) Asserts the game's own license, CPython's PSF license,
     #    and at least xrpl-py, rich, and textual are present in the output.
     print("[smoke] running: licenses")
-    result = _run(binary, "licenses")
+    result = _run(binary, "licenses", env=base_env)
     if result.returncode != 0:
         return _fail(f"`licenses` exited {result.returncode}", result)
     required_markers = (
