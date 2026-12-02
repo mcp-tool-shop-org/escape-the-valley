@@ -38,10 +38,12 @@ jobs:
   build:
     # Skip prereleases (alpha/beta/rc) — they must not land on PyPI's stable
     # index. Under workflow_run, only proceed if the upstream Release succeeded
-    # (release / workflow_dispatch set workflow_run to null, which keeps the
-    # success check truthy — we only short-circuit FAILED workflow_run events).
-    if: ${{ (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success') && (github.event_name != 'release' || !github.event.release.prerelease) }}
+    # AND the triggering tag is not a prerelease (contains '-'). (release /
+    # workflow_dispatch set workflow_run to null, which keeps the workflow_run
+    # check truthy — we only short-circuit FAILED or prerelease workflow_run events).
+    if: ${{ (github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && !contains(github.event.workflow_run.head_branch, '-'))) && (github.event_name != 'release' || (!github.event.release.prerelease && !contains(github.event.release.tag_name, '-'))) }}
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read
     steps:
@@ -72,8 +74,9 @@ jobs:
 
   publish:
     needs: build
-    if: ${{ (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success') && (github.event_name != 'release' || !github.event.release.prerelease) }}
+    if: ${{ (github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && !contains(github.event.workflow_run.head_branch, '-'))) && (github.event_name != 'release' || (!github.event.release.prerelease && !contains(github.event.release.tag_name, '-'))) }}
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     environment: pypi
     permissions:
       id-token: write  # required for trusted publisher OIDC exchange
