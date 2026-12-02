@@ -29,6 +29,13 @@ dependencies = [
     "textual>=0.70",
 ]
 
+[project.urls]
+Homepage = "https://mcp-tool-shop-org.github.io/escape-the-valley/"
+Documentation = "https://mcp-tool-shop-org.github.io/escape-the-valley/"
+Repository = "https://github.com/mcp-tool-shop-org/escape-the-valley"
+Issues = "https://github.com/mcp-tool-shop-org/escape-the-valley/issues"
+Changelog = "https://github.com/mcp-tool-shop-org/escape-the-valley/blob/main/CHANGELOG.md"
+
 [project.scripts]
 trail = "escape_the_valley.cli:app"
 
