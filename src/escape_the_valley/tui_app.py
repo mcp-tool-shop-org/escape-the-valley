@@ -1639,13 +1639,14 @@ class LedgerTrailApp(App):
     def _enable_blocking(self):
         """The blocking enable round-trip. Returns the EnableResult."""
         from .backpack import BackpackManager
+        from .backpack_models import has_partial_backpack_setup
 
         mgr = BackpackManager(persist=self._persist_hook())
         try:
             result = mgr.enable(self._engine.state)
         finally:
             mgr.close()
-        if result.success:
+        if result.success or has_partial_backpack_setup(self._engine.state.backpack):
             self._save()
         self._finish_enable(result)
         return result
@@ -1653,6 +1654,7 @@ class LedgerTrailApp(App):
     @work(thread=True, exclusive=True, group="ledger", exit_on_error=False)
     def _enable_worker(self) -> None:
         from .backpack import BackpackManager
+        from .backpack_models import has_partial_backpack_setup
 
         try:
             mgr = BackpackManager(persist=self._persist_hook())
@@ -1660,9 +1662,14 @@ class LedgerTrailApp(App):
                 result = mgr.enable(self._engine.state)
             finally:
                 mgr.close()
-            if result.success:
+            if result.success or has_partial_backpack_setup(self._engine.state.backpack):
                 self._save()
         except Exception as exc:
+            if has_partial_backpack_setup(self._engine.state.backpack):
+                try:
+                    self._save()
+                except Exception:
+                    pass
             self.call_from_thread(self._worker_failed, "ledger enable", exc)
             return
         self.call_from_thread(self._finish_enable, result)

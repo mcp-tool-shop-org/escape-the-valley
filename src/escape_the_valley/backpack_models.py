@@ -179,6 +179,19 @@ def _encode_minted_txid(snapshot: dict[str, int]) -> str:
     )
 
 
+def has_partial_backpack_setup(bp: BackpackState) -> bool:
+    """Return True if any wallet, trust-line, or mint setup state was recorded."""
+    return bool(
+        bp.wallet_address
+        or bp.wallet_secret
+        or bp.issuer_address
+        or bp.issuer_secret
+        or bp.trust_lines_ready
+        or bp.last_settled_supplies
+        or bp.minted_initial
+    )
+
+
 def _parse_minted_txid(txid: str) -> dict[str, int]:
     """Decode a mint snapshot from the reserved permit's txid field."""
     out: dict[str, int] = {}

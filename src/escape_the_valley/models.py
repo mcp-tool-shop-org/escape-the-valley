@@ -352,6 +352,9 @@ class RunState:
     # Warning callout presentation level
     callout_level: str = "verbose"  # "verbose" or "minimal"
 
+    # Active GamePhase.EVENT snapshot for mid-event save/resume (None otherwise).
+    pending_event: dict[str, Any] | None = None
+
     @staticmethod
     def generate_run_id(seed: int) -> str:
         prefix = hashlib.sha256(str(seed).encode()).hexdigest()[:8]

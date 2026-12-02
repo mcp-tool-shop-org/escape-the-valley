@@ -472,7 +472,8 @@ def self_check(
             models = resp.json().get("models", [])
             all_names = [m.get("name", "?") for m in models]
             console.print(f"  [green]Ollama reachable[/green] at {escape(host)}")
-            console.print(f"  Models: {', '.join(all_names[:5])}")
+            safe_names = ", ".join(escape(str(name)) for name in all_names[:5])
+            console.print(f"  Models: {safe_names}")
             # cli-tui-B-05: reachable but the configured game model is missing
             # is a silent failure waiting to happen — name the exact pull.
             if not _model_present(model, all_names):
@@ -801,13 +802,15 @@ def stats(
         console.print(json.dumps(data, indent=2))
     else:
         console.print("[bold]Run Statistics[/bold]\n")
-        console.print(f"  Run:       {state.run_id} (seed {state.seed})")
-        console.print(f"  Day:       {data['day']} ({data['time_of_day']})")
+        console.print(f"  Run:       {escape(str(state.run_id))} (seed {state.seed})")
+        console.print(
+            f"  Day:       {data['day']} ({escape(str(data['time_of_day']))})"
+        )
         console.print(f"  Party:     {alive}/{total} alive")
         pct = (state.distance_traveled / state.total_distance * 100) if state.total_distance else 0
         console.print(f"  Distance:  {state.distance_traveled}/{state.total_distance} ({pct:.0f}%)")
         console.print(f"  Wagon:     {state.wagon.condition}% condition")
-        console.print(f"  GM:        {data['gm_profile']}")
+        console.print(f"  GM:        {escape(str(data['gm_profile']))}")
         console.print(f"  Journal:   {journal_count} entries")
         console.print(f"  Memories:  {memories} cards")
         console.print(f"  Twists:    {twists}")
@@ -820,8 +823,8 @@ def stats(
                 else "[yellow]unreachable[/yellow]"
             )
             console.print(
-                f"  GM host:   {gm_diag['host']} "
-                f"({gm_diag['model']}) — {reach}"
+                f"  GM host:   {escape(str(gm_diag['host']))} "
+                f"({escape(str(gm_diag['model']))}) — {reach}"
             )
             c = gm_diag["session_counters"]
             console.print(
@@ -856,7 +859,7 @@ def postcard(
 
     lines = _postcard_lines(state)
     for ln in lines:
-        console.print(ln)
+        console.print(ln, markup=False)
 
     if save:
         path = write_postcard_file(state, lines)
@@ -901,6 +904,7 @@ def ledger_enable() -> None:
         raise typer.Exit(0)
 
     from .backpack import BackpackManager
+    from .backpack_models import has_partial_backpack_setup
     from .save import save_game
 
     mgr = BackpackManager(persist=save_game)
@@ -915,8 +919,10 @@ def ledger_enable() -> None:
     if result.success:
         save_game(state)
         console.print(f"[green]{escape(result.message)}[/green]")
-        console.print(f"  Wallet: {result.wallet_address}")
+        console.print(f"  Wallet: {escape(str(result.wallet_address))}")
     else:
+        if has_partial_backpack_setup(state.backpack):
+            save_game(state)
         console.print(f"[red]{escape(result.message)}[/red]")
         _network_hint("Try again at the next town: trail ledger enable")
         raise typer.Exit(1)
@@ -965,7 +971,7 @@ def ledger_settle() -> None:
     mgr = BackpackManager(persist=save_game)
     try:
         result = _run_with_spinner(
-            f"Settling checkpoint at {location}...",
+            f"Settling checkpoint at {escape(location)}...",
             lambda: mgr.settle(state, location),
         )
     finally:
@@ -975,6 +981,7 @@ def ledger_settle() -> None:
         save_game(state)
         console.print(f"[green]{escape(result.message)}[/green]")
     else:
+        save_game(state)
         # cli-tui-003: surface settlement failure via a non-zero exit so
         # automation can detect it (was exit 0 with only a red line).
         console.print(f"[red]{escape(result.message)}[/red]")
@@ -1048,7 +1055,7 @@ def ledger_proof() -> None:
     from .ledger_proof import proof_player_save
 
     result = proof_player_save(state)
-    console.print(result.markdown)
+    console.print(result.markdown, markup=False)
     if result.verdict == "FAIL":
         raise typer.Exit(1)
     if result.verdict == "INCONCLUSIVE":
@@ -1130,7 +1137,7 @@ def parcel_send(
     mgr = BackpackManager(persist=save_game)
     try:
         result = _run_with_spinner(
-            f"Sending {amount} {supply} to {address[:8]}...",
+            f"Sending {amount} {escape(supply)} to {escape(address[:8])}...",
             lambda: mgr.send_parcel(state, address, supply.lower(), amount),
         )
     finally:

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import json
 import logging
 import os
@@ -89,7 +90,7 @@ def save_game(state: RunState, base_path: Path | None = None) -> Path:
     save_dir.mkdir(parents=True, exist_ok=True)
     save_path = save_dir / SAVE_FILE
 
-    data = _state_to_dict(state)
+    data = _state_to_dict(state, include_pending_event=True)
     payload = json.dumps(data, indent=2, default=_enum_to_str)
     _atomic_write_text(save_path, payload)
 
@@ -301,9 +302,20 @@ def has_save(base_path: Path | None = None) -> bool:
     return (base / SAVE_DIR / SAVE_FILE).exists()
 
 
-def _state_to_dict(state: RunState) -> dict:
-    """Convert RunState to serializable dict."""
-    return {
+def _state_to_dict(
+    state: RunState,
+    *,
+    include_pending_event: bool = False,
+) -> dict:
+    """Convert RunState to serializable dict.
+
+    ``include_pending_event`` defaults to False so callers computing the
+    canonical per-step state hash (including the ab628aa 200-seed oracle on
+    GamePhase.EVENT steps) remain invariant; ``save_game()`` passes True so
+    active pending events round-trip cleanly to disk while remaining omitted
+    whenever ``state.pending_event`` is None.
+    """
+    data = {
         # ENG-B-04: format version, read+branched on load.
         "save_version": SAVE_VERSION,
         "run_id": state.run_id,
@@ -405,6 +417,9 @@ def _state_to_dict(state: RunState) -> dict:
         "backpack": _backpack_to_dict(state.backpack),
         "callout_level": state.callout_level,
     }
+    if include_pending_event and state.pending_event is not None:
+        data["pending_event"] = copy.deepcopy(state.pending_event)
+    return data
 
 
 def _dict_to_state(data: dict) -> RunState:
@@ -556,7 +571,55 @@ def _dict_to_state(data: dict) -> RunState:
         last_spoilage_day=data.get("last_spoilage_day", 0),
         backpack=_load_backpack(data.get("backpack", {})),
         callout_level=data.get("callout_level") or "verbose",
+        pending_event=_load_pending_event(data.get("pending_event")),
     )
+
+
+def _load_pending_event(raw) -> dict | None:
+    """Normalize an optional pending_event snapshot on load."""
+    if raw is None:
+        return None
+    if not isinstance(raw, dict):
+        log.warning("dropping malformed pending_event (%s)", type(raw).__name__)
+        return None
+    event_id = raw.get("event_id")
+    if not isinstance(event_id, str) or not event_id:
+        log.warning("dropping pending_event without valid event_id")
+        return None
+    raw_choices = raw.get("choices")
+    if not isinstance(raw_choices, list):
+        log.warning("dropping pending_event with non-list choices")
+        return None
+    choices = []
+    for item in raw_choices:
+        if not isinstance(item, dict):
+            continue
+        cid = item.get("id")
+        if not isinstance(cid, str) or not cid:
+            continue
+        choices.append({
+            "id": cid,
+            "label": str(item.get("label") or "?"),
+            "risk_hint": str(item.get("risk_hint") or ""),
+            "cost_hint": str(item.get("cost_hint") or ""),
+        })
+    if not choices:
+        return None
+    result: dict = {
+        "event_id": event_id,
+        "title": str(raw.get("title") or ""),
+        "narration": str(raw.get("narration") or ""),
+        "choices": choices,
+    }
+    scene = raw.get("scene")
+    if isinstance(scene, dict):
+        result["scene"] = copy.deepcopy(scene)
+    cb_ids = raw.get("brief_callback_ids")
+    if isinstance(cb_ids, list):
+        clean_ids = [x for x in cb_ids if isinstance(x, str) and x]
+        if clean_ids:
+            result["brief_callback_ids"] = clean_ids
+    return result
 
 
 def _coerce_rng_state(raw) -> object | None:

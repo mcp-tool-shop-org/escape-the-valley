@@ -218,11 +218,13 @@ class OutcomeResponse:
         # not just `memory_proposals`. Every default below is already this
         # field's natural empty value, so blanket `or` never masks a
         # falsy-but-meaningful value.
+        raw_callout = data.get("callout")
+        callout = _as_prose(raw_callout) if raw_callout is not None else None
         return cls(
             scene_id=data.get("scene_id") or "",
             outcome_title=data.get("outcome_title") or "",
             outcome_narration=data.get("outcome_narration") or "",
-            callout=data.get("callout") or "",
+            callout=callout or "",
             oregon_nod=data.get("oregon_nod") or "",
             memory_proposals=data.get("memory_proposals") or [],
         )
@@ -1062,6 +1064,10 @@ def _validate_outcome(data: dict) -> bool:
         if coerced_title is None:
             return False
         data["outcome_title"] = coerced_title
+
+    if "callout" in data:
+        coerced_callout = _as_prose(data.get("callout"))
+        data["callout"] = coerced_callout if coerced_callout is not None else ""
     return True
 
 

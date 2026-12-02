@@ -249,7 +249,157 @@ class StepEngine:
     def _check_initial_phase(self) -> None:
         """Set phase based on current state (e.g. after load)."""
         if self.state.game_over:
+            self._clear_pending_event()
             self.phase = GamePhase.GAME_OVER
+            return
+        if self.state.pending_event is not None:
+            self._hydrate_pending_event(self.state.pending_event)
+
+    def _clear_pending_event(self) -> None:
+        """Reset both engine-local and persisted pending-event state."""
+        self._pending_event = None
+        self._pending_event_choices = []
+        self._pending_event_scene = None
+        self._pending_event_brief = None
+        self._pending_event_title = ""
+        self._pending_event_narration = ""
+        self.state.pending_event = None
+
+    def _build_pending_event_snapshot(self) -> dict | None:
+        """Build a JSON-safe snapshot of the active pending event."""
+        event = self._pending_event
+        if event is None or not self._pending_event_choices:
+            return None
+        snapshot: dict = {
+            "event_id": event.event_id,
+            "title": self._pending_event_title,
+            "narration": self._pending_event_narration,
+            "choices": [
+                {
+                    "id": c.id,
+                    "label": c.label,
+                    "risk_hint": c.risk_hint,
+                    "cost_hint": c.cost_hint,
+                }
+                for c in self._pending_event_choices
+            ],
+        }
+        scene = self._pending_event_scene
+        if scene is not None:
+            snapshot["scene"] = {
+                "scene_id": str(getattr(scene, "scene_id", "") or ""),
+                "title": str(getattr(scene, "title", "") or ""),
+                "narration": str(getattr(scene, "narration", "") or ""),
+                "profile": str(getattr(scene, "profile", "") or ""),
+                "uncanny_intensity": str(
+                    getattr(scene, "uncanny_intensity", "none") or "none"
+                ),
+                "choices": list(getattr(scene, "choices", []) or []),
+                "tags": list(getattr(scene, "tags", []) or []),
+                "gm_aside": str(getattr(scene, "gm_aside", "") or ""),
+                "memory_proposals": list(
+                    getattr(scene, "memory_proposals", []) or []
+                ),
+            }
+        brief = self._pending_event_brief
+        callbacks = getattr(brief, "callbacks", None) if brief is not None else None
+        if callbacks:
+            cb_ids = [c.id for c in callbacks if getattr(c, "id", None)]
+            if cb_ids:
+                snapshot["brief_callback_ids"] = cb_ids
+        return snapshot
+
+    def _hydrate_pending_event(self, pending: dict) -> None:
+        """Restore GamePhase.EVENT from a saved pending_event snapshot."""
+        if not isinstance(pending, dict):
+            self._clear_pending_event()
+            self.phase = GamePhase.CAMP
+            return
+
+        event_id = pending.get("event_id")
+        event = next(
+            (ev for ev in self.event_library if ev.event_id == event_id),
+            None,
+        )
+        if event is None:
+            log.warning(
+                "Saved pending_event %r not found in event library; "
+                "falling back to CAMP",
+                event_id,
+            )
+            self._clear_pending_event()
+            self.phase = GamePhase.CAMP
+            return
+
+        valid_letters = set(_template_choice_letters(event))
+        choices: list[EventChoiceInfo] = []
+        seen_ids: set[str] = set()
+        for item in pending.get("choices") or []:
+            if not isinstance(item, dict):
+                continue
+            cid = str(item.get("id") or "")
+            if cid not in valid_letters or cid in seen_ids:
+                continue
+            seen_ids.add(cid)
+            choices.append(
+                EventChoiceInfo(
+                    id=cid,
+                    label=str(item.get("label") or "?"),
+                    risk_hint=str(item.get("risk_hint") or ""),
+                    cost_hint=str(item.get("cost_hint") or ""),
+                )
+            )
+        if not choices:
+            choices = [
+                EventChoiceInfo(
+                    id=c.choice_id,
+                    label=c.label,
+                    risk_hint=c.risk_hint,
+                    cost_hint=c.cost_hint,
+                )
+                for c in event.fallback_choices
+            ]
+        if not choices:
+            self._clear_pending_event()
+            self.phase = GamePhase.CAMP
+            return
+
+        scene = None
+        raw_scene = pending.get("scene")
+        if isinstance(raw_scene, dict):
+            from .gm import SceneResponse
+
+            scene = SceneResponse.from_dict(raw_scene)
+
+        brief = None
+        cb_ids = pending.get("brief_callback_ids")
+        if isinstance(cb_ids, list) and cb_ids:
+            by_id = {c.id: c for c in self.state.memory_cards}
+            matched = [by_id[cid] for cid in cb_ids if cid in by_id]
+            if matched:
+                from .memory import GMBrief
+
+                brief = GMBrief(
+                    situation="",
+                    pressures=[],
+                    themes=[],
+                    callbacks=matched,
+                )
+
+        title = str(pending.get("title") or event.title)
+        narration = str(pending.get("narration") or event.fallback_narration)
+
+        self._pending_event = event
+        self._pending_event_choices = choices
+        self._pending_event_scene = scene
+        self._pending_event_brief = brief
+        self._pending_event_title = title
+        self._pending_event_narration = narration
+        self.phase = GamePhase.EVENT
+
+        self.msgs.event_title = title
+        self.msgs.event_narration = narration
+        self.msgs.event_choices = choices
 
     def step(self, intent: PlayerIntent) -> StepMessages:
         """Process one player action. Returns messages for the UI."""
@@ -285,14 +435,8 @@ class StepEngine:
         # Check game over after any action
         self._check_game_over()
 
-        # Autosave — skip disk write while an EVENT is pending (F-ce34f088)
-        # so quitting/crashing mid-event preserves the pre-event CAMP save
-        # instead of committing RNG/tag draws while discarding the event.
-        if self.phase == GamePhase.EVENT:
-            self.state.rng_counter = self.rng.counter
-            self.state.rng_state = self.rng.getstate()
-        else:
-            self._save()
+        # Autosave (including active EVENT phase via state.pending_event)
+        self._save()
 
         return self.msgs
 
@@ -942,6 +1086,7 @@ class StepEngine:
         self._pending_event_brief = brief
         self._pending_event_title = title
         self._pending_event_narration = narration
+        self.state.pending_event = self._build_pending_event_snapshot()
         self.phase = GamePhase.EVENT
 
         self.msgs.event_title = title
@@ -965,6 +1110,7 @@ class StepEngine:
 
         event = self._pending_event
         if not event:
+            self._clear_pending_event()
             self.phase = GamePhase.CAMP
             return
 
@@ -1088,12 +1234,7 @@ class StepEngine:
         check_resource_crises(self.state)
 
         # Clear pending, back to camp
-        self._pending_event = None
-        self._pending_event_choices = []
-        self._pending_event_scene = None
-        self._pending_event_brief = None
-        self._pending_event_title = ""
-        self._pending_event_narration = ""
+        self._clear_pending_event()
         self.phase = GamePhase.CAMP
 
         self.state.rng_counter = self.rng.counter
@@ -1375,6 +1516,8 @@ class StepEngine:
         guard exactly, so a mid-settlement persist can never write when
         the end-of-step autosave wouldn't have.
         """
+        if state is self.state:
+            self._sync_runtime_to_state()
         if not self._autosave:
             return
         save_game(state, self._base_path)
@@ -1478,6 +1621,7 @@ class StepEngine:
                 self.msgs.lines.append(
                     f"The journey ends. Cause: {cause}."
                 )
+            self._clear_pending_event()
             self.phase = GamePhase.GAME_OVER
             # EC-04: grade the ending exactly once, on the terminal transition.
             # Reads only existing state, draws no RNG → deterministic with GM off.
@@ -1515,18 +1659,28 @@ class StepEngine:
                     and self.state.supplies.parts <= 0
                     else "The trail"
                 )
+            self._clear_pending_event()
             self.phase = GamePhase.GAME_OVER
 
         ending = compute_ending(self.state)
         self.state.ending = ending
         return ending
 
+    def _sync_runtime_to_state(self) -> None:
+        """Keep RunState RNG position and pending_event snapshot current."""
+        self.state.rng_counter = self.rng.counter
+        self.state.rng_state = self.rng.getstate()
+        if self.phase == GamePhase.EVENT and self._pending_event is not None:
+            if self.state.pending_event is None:
+                self.state.pending_event = self._build_pending_event_snapshot()
+        else:
+            self.state.pending_event = None
+
     def _save(self) -> None:
         # The RNG bookkeeping is unconditional: state.rng_counter/rng_state
         # are read by callers that never save (the testnet proof runner), so
         # they must stay current even when the write is skipped.
-        self.state.rng_counter = self.rng.counter
-        self.state.rng_state = self.rng.getstate()
+        self._sync_runtime_to_state()
         if not self._autosave:
             return
         save_game(self.state, self._base_path)
