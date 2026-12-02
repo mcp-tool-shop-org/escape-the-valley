@@ -9,6 +9,7 @@ from pathlib import Path
 from rich.console import Console
 
 from escape_the_valley import ui
+from escape_the_valley.adapter import state_to_frame
 from escape_the_valley.gm import GMConfig
 from escape_the_valley.step_engine import StepEngine
 from escape_the_valley.tui_app import LedgerTrailApp
@@ -65,9 +66,9 @@ def test_tui_end_screen_hides_eventbar_and_deduplicates_headline() -> None:
             assert end_screen.display is True
             assert eventbar.display is False
 
-            snap = tui_app.adapter.snapshot()
-            if snap.ending_headline:
-                assert end_screen.plain_text.count(snap.ending_headline) == 1
+            snap = state_to_frame(eng)
+            assert snap.ending_headline
+            assert end_screen.plain_text.count(snap.ending_headline) == 1
 
     asyncio.run(_run())
 

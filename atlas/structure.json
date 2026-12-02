@@ -9463,7 +9463,7 @@
       "testRunners": [
         "pytest"
       ],
-      "testedBy": 33,
+      "testedBy": 34,
       "unresolvedNamed": [
         {
           "path": "src/escape_the_valley/notices.py",
@@ -10143,6 +10143,38 @@
         },
         {
           "exports": [
+            "test_cli_show_status_wagon_cue_and_light_terminal_safety",
+            "test_site_favicon_and_starlight_theme_harmony",
+            "test_tui_end_screen_hides_eventbar_and_deduplicates_headline",
+            "test_tui_hud_visible_without_overlay_mask_or_footer_overlap"
+          ],
+          "hash": "079e3fa45b27740192defdfb90234f1726df551fd48f41f4d22c8ec6dba0e789",
+          "importOrder": [
+            "src/escape_the_valley/__init__.py",
+            "src/escape_the_valley/ui.py",
+            "src/escape_the_valley/adapter.py",
+            "src/escape_the_valley/gm.py",
+            "src/escape_the_valley/step_engine.py",
+            "src/escape_the_valley/tui_app.py",
+            "src/escape_the_valley/worldgen.py"
+          ],
+          "importsFiles": [
+            "src/escape_the_valley/__init__.py",
+            "src/escape_the_valley/adapter.py",
+            "src/escape_the_valley/gm.py",
+            "src/escape_the_valley/step_engine.py",
+            "src/escape_the_valley/tui_app.py",
+            "src/escape_the_valley/ui.py",
+            "src/escape_the_valley/worldgen.py"
+          ],
+          "names": [
+            "site/astro.config.mjs"
+          ],
+          "path": "tests/test_stage_d_regressions.py",
+          "pytestStyle": true
+        },
+        {
+          "exports": [
             "test_ledger_proof_help_survives_legacy_console_encodings",
             "test_ledger_proof_main_persists_and_survives_console_encodings",
             "test_ledger_proof_writes_reports_before_printing_markdown_and_handles_no_reconfigure",
@@ -10601,7 +10633,7 @@
         {
           "boundary": "tests",
           "depth": 0,
-          "files": 36
+          "files": 37
         },
         {
           "boundary": "agents",
@@ -10655,7 +10687,7 @@
       "tests": [
         {
           "config": "pyproject.toml",
-          "files": 36,
+          "files": 37,
           "job": "test",
           "junit": true,
           "runner": "pytest",
@@ -11565,7 +11597,7 @@
         {
           "boundary": "tests",
           "depth": 0,
-          "files": 36
+          "files": 37
         },
         {
           "boundary": "agents",
@@ -11630,7 +11662,7 @@
       "tests": [
         {
           "config": "pyproject.toml",
-          "files": 36,
+          "files": 37,
           "job": "gate/test",
           "junit": true,
           "runner": "pytest",
@@ -11832,8 +11864,8 @@
   ],
   "engine": "1.27.0",
   "generatedFrom": {
-    "commit": "236b5c3333dda2f19f2e2c62966a36b386f06c9c",
-    "tracked": 723
+    "commit": "123d621e8a8b907fc9280677ff98cf37a62d7a64",
+    "tracked": 724
   },
   "landings": [
     {
@@ -12356,6 +12388,6 @@
   ],
   "submodules": [],
   "symlinks": [],
-  "testFiles": 37,
+  "testFiles": 38,
   "unassigned": []
 }

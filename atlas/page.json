@@ -70,42 +70,26 @@
   ],
   "changes": {
     "fileCounts": {
-      "added": 2,
+      "added": 1,
       "assigned": 0,
-      "changed": 23,
+      "changed": 0,
       "moved": 0,
-      "parts": 5,
+      "parts": 1,
       "removed": 0,
       "unassigned": 0
     },
     "items": [
       {
-        "kind": "landing",
-        "sentence": "scripts/ledger_proof.py is now also read by tests/test_stage_d_scripts.py.",
-        "subjects": [
-          "scripts/ledger_proof.py",
-          "tests/test_stage_d_scripts.py"
-        ]
-      },
-      {
-        "kind": "landing",
-        "sentence": "scripts/sim_skilled.py is now also read by tests/test_stage_d_scripts.py.",
-        "subjects": [
-          "scripts/sim_skilled.py",
-          "tests/test_stage_d_scripts.py"
-        ]
-      },
-      {
         "kind": "counts",
-        "sentence": "2 files added and 23 changed content, across 5 parts.",
+        "sentence": "Nothing structural changed since 2026-12-02; 1 file added.",
         "subjects": []
       }
     ],
     "since": {
-      "commit": "18f9a9d1b073f73f563b7348f26b82ec133bffcd",
-      "generatedAt": "2026-12-02T23:24:32.239Z"
+      "commit": "236b5c3333dda2f19f2e2c62966a36b386f06c9c",
+      "generatedAt": "2026-12-02T23:56:06.125Z"
     },
-    "unchanged": false
+    "unchanged": true
   },
   "changesTogether": [
     {
@@ -190,9 +174,9 @@
     "Window: 180 days; a pair counts from 3 shared commits, since 14 source files reach 10 revisions; the floor rises to 10 when 25 do."
   ],
   "changesTogetherWithTests": 7,
-  "commit": "236b5c3333dda2f19f2e2c62966a36b386f06c9c",
+  "commit": "123d621e8a8b907fc9280677ff98cf37a62d7a64",
   "defaultBranch": "main",
-  "derived": "10 parts, mostly Python (74 files), shell (13), CSS (2), JavaScript (2), TypeScript (2) and HTML (1). Work enters through 8 doors; CI and Release each reach 4 parts, and CI is followed because a pull request goes through it. It publishes to npm and PyPI. It deploys a site to GitHub Pages. People run escape-the-valley and trail.",
+  "derived": "10 parts, mostly Python (75 files), shell (13), CSS (2), JavaScript (2), TypeScript (2) and HTML (1). Work enters through 8 doors; CI and Release each reach 4 parts, and CI is followed because a pull request goes through it. It publishes to npm and PyPI. It deploys a site to GitHub Pages. People run escape-the-valley and trail.",
   "doors": [
     {
       "checks": [
@@ -220,7 +204,7 @@
         {
           "boundary": "tests",
           "depth": 0,
-          "files": 36
+          "files": 37
         },
         {
           "boundary": "agents",
@@ -271,7 +255,7 @@
         {
           "boundary": "tests",
           "depth": 0,
-          "files": 36
+          "files": 37
         },
         {
           "boundary": "agents",
@@ -516,7 +500,7 @@
   ],
   "engine": "1.27.0",
   "generated": [],
-  "generatedAt": "2026-12-02T23:56:06.125Z",
+  "generatedAt": "2026-12-02T23:57:01.065Z",
   "limits": [
     "3 imports could not be resolved: `src/escape_the_valley/notices.py` imports a path built at run time; `tests/test_smoke_test_binary.py` imports a path built at run time; `tests/test_stage_d_scripts.py` imports a path built at run time.",
     "3 writes and 7 reads use paths built at run time and are not named here.",
@@ -549,12 +533,12 @@
   ],
   "summary": null,
   "summaryFrom": null,
-  "testFiles": 37,
+  "testFiles": 38,
   "testedBy": {
     "agents": 2,
     "bin": 0,
     "scripts": 3,
-    "src": 33
+    "src": 34
   },
   "testedCodeParts": 4,
   "unnamedWrites": 3,
