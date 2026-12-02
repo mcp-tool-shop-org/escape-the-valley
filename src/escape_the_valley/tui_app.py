@@ -14,8 +14,10 @@ Keys:
 
 from __future__ import annotations
 
+import concurrent.futures
 import re
 import sys
+import threading
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal
@@ -741,6 +743,10 @@ class LedgerTrailApp(App):
         # the app so a frame re-sync after game-over re-applies it.
         self._epilogue_text = ""
         self._current_parcel = None
+        self._unmounted = False
+        self._worker_lock = threading.Lock()
+        self._active_workers = 0
+        self._engine_closed = False
 
     def compose(self) -> ComposeResult:
         yield Header(show_clock=True)
@@ -984,6 +990,8 @@ class LedgerTrailApp(App):
 
     def _after_step(self) -> None:
         """Sync frame, render, optionally narrate, and check nudge."""
+        if self._unmounted:
+            return
         self._sync_frame()
         self._render_all()
 
@@ -1072,10 +1080,12 @@ class LedgerTrailApp(App):
         # Reflect the quieted state in the event bar / footer immediately.
         self._render_all()
 
-    def on_unmount(self) -> None:
-        """Clean shutdown of voice worker and engine clients."""
-        if self._voice_bridge:
-            self._voice_bridge.stop()
+    def _close_engine_clients(self) -> None:
+        """Close engine/GM clients safely once all worker threads finish."""
+        with self._worker_lock:
+            if self._engine_closed:
+                return
+            self._engine_closed = True
         if self._engine is not None:
             close_fn = getattr(self._engine, "close", None)
             if callable(close_fn):
@@ -1085,6 +1095,56 @@ class LedgerTrailApp(App):
                 gm_close = getattr(gm, "close", None)
                 if callable(gm_close):
                     gm_close()
+
+    def _enter_worker(self) -> None:
+        with self._worker_lock:
+            self._active_workers += 1
+
+    def _leave_worker(self) -> None:
+        with self._worker_lock:
+            if self._active_workers > 0:
+                self._active_workers -= 1
+            should_close = self._unmounted and self._active_workers == 0
+        if should_close:
+            self._close_engine_clients()
+
+    def _dispatch_ui(self, fn, *args) -> None:
+        """Run a marshalled UI callback only while the app is mounted."""
+        if self._unmounted:
+            return
+        try:
+            fn(*args)
+        except Exception as exc:
+            from textual.css.query import NoMatches
+
+            if self._unmounted or isinstance(exc, (RuntimeError, NoMatches)):
+                return
+            raise
+
+    def _call_ui(self, fn, *args) -> None:
+        """Marshal a UI callback safely, ignoring teardown errors."""
+        if self._unmounted:
+            return
+        try:
+            self.call_from_thread(self._dispatch_ui, fn, *args)
+        except (RuntimeError, concurrent.futures.CancelledError):
+            return
+
+    def on_unmount(self) -> None:
+        """Clean shutdown of voice worker, workers, and engine clients."""
+        self._unmounted = True
+        workers = getattr(self, "workers", None)
+        if workers is not None:
+            try:
+                workers.cancel_all()
+            except Exception:
+                pass
+        if self._voice_bridge:
+            self._voice_bridge.stop()
+        with self._worker_lock:
+            idle = self._active_workers == 0
+        if idle:
+            self._close_engine_clients()
 
     def _any_overlay_open(self, *, include_nudge: bool = True) -> bool:
         """True when the journal drawer or a blocking overlay is visible."""
@@ -1346,26 +1406,19 @@ class LedgerTrailApp(App):
         self._gm_wrapped = True
 
     def _on_narration_token(self, delta: str) -> None:
-        """GM streaming callback — runs on the WORKER thread (gm-feat-01).
-
-        Every widget mutation must be marshalled back onto the UI thread, so we
-        hand the delta to _apply_narration_token via call_from_thread. The first
-        token of a step flips _streaming True, which lets the event bar drop the
-        'thinking…' line and the narration panel begin showing prose. A buggy
-        renderer can never brick generation: gm._safe_emit already swallows any
-        exception this callback raises.
-        """
-        if not delta:
+        if not delta or self._unmounted:
             return
         try:
             self.call_from_thread(self._apply_narration_token, delta)
-        except Exception:
-            # No live loop (defensive): drop the delta; the final render still
-            # paints the complete narration.
+        except (RuntimeError, concurrent.futures.CancelledError, Exception):
+            # No live loop / torn down (defensive): drop the delta; the final
+            # render still paints the complete narration.
             pass
 
     def _apply_narration_token(self, delta: str) -> None:
         """UI-thread half of streaming: grow the narration panel (gm-feat-01)."""
+        if self._unmounted:
+            return
         first = not self._streaming
         self._streaming = True
         panel = self.query_one("#narration", NarrationPanel)
@@ -1413,10 +1466,18 @@ class LedgerTrailApp(App):
         text = self._compute_epilogue(ending)
         self._finish_epilogue(text)
 
-    @work(thread=True, exclusive=True, group="epilogue")
+    @work(thread=True, exclusive=True, group="epilogue", exit_on_error=False)
     def _epilogue_worker(self, ending) -> None:
-        text = self._compute_epilogue(ending)
-        self.call_from_thread(self._finish_epilogue, text)
+        self._enter_worker()
+        try:
+            try:
+                text = self._compute_epilogue(ending)
+            except Exception as exc:
+                self._call_ui(self._worker_failed, "epilogue", exc)
+                return
+            self._call_ui(self._finish_epilogue, text)
+        finally:
+            self._leave_worker()
 
     def _compute_epilogue(self, ending) -> str:
         """Call the (fallback-safe) GM epilogue API; never raises, never None.
@@ -1553,7 +1614,7 @@ class LedgerTrailApp(App):
         exit_on_error=False, so Textual's default 'crash the whole app on an
         unhandled worker exception' handling never pre-empts this recovery.
         """
-        if event.state is not WorkerState.ERROR:
+        if self._unmounted or event.state is not WorkerState.ERROR:
             return
         worker = event.worker
         error = worker.error or RuntimeError("unknown worker failure")
@@ -1576,13 +1637,17 @@ class LedgerTrailApp(App):
     @work(thread=True, exclusive=True, group="step", exit_on_error=False)
     def _step_worker(self, intent) -> None:
         """Thread worker: the actual blocking engine step + frame sync."""
+        self._enter_worker()
         try:
-            self._engine.step(intent)
-        except Exception as exc:
-            self.call_from_thread(self._worker_failed, "step", exc)
-            return
-        # Marshal all widget/state mutations back onto the UI thread.
-        self.call_from_thread(self._finish_step)
+            try:
+                self._engine.step(intent)
+            except Exception as exc:
+                self._call_ui(self._worker_failed, "step", exc)
+                return
+            # Marshal all widget/state mutations back onto the UI thread.
+            self._call_ui(self._finish_step)
+        finally:
+            self._leave_worker()
 
     def _finish_step(self) -> None:
         """UI-thread completion: clear busy state, sync, render, narrate."""
@@ -1656,23 +1721,27 @@ class LedgerTrailApp(App):
         from .backpack import BackpackManager
         from .backpack_models import has_partial_backpack_setup
 
+        self._enter_worker()
         try:
-            mgr = BackpackManager(persist=self._persist_hook())
             try:
-                result = mgr.enable(self._engine.state)
-            finally:
-                mgr.close()
-            if result.success or has_partial_backpack_setup(self._engine.state.backpack):
-                self._save()
-        except Exception as exc:
-            if has_partial_backpack_setup(self._engine.state.backpack):
+                mgr = BackpackManager(persist=self._persist_hook())
                 try:
+                    result = mgr.enable(self._engine.state)
+                finally:
+                    mgr.close()
+                if result.success or has_partial_backpack_setup(self._engine.state.backpack):
                     self._save()
-                except Exception:
-                    pass
-            self.call_from_thread(self._worker_failed, "ledger enable", exc)
-            return
-        self.call_from_thread(self._finish_enable, result)
+            except Exception as exc:
+                if has_partial_backpack_setup(self._engine.state.backpack):
+                    try:
+                        self._save()
+                    except Exception:
+                        pass
+                self._call_ui(self._worker_failed, "ledger enable", exc)
+                return
+            self._call_ui(self._finish_enable, result)
+        finally:
+            self._leave_worker()
 
     def _finish_enable(self, result) -> None:
         """UI-thread completion for the enable flow."""
@@ -1754,17 +1823,21 @@ class LedgerTrailApp(App):
     def _settle_worker(self, location: str) -> None:
         from .backpack import BackpackManager
 
+        self._enter_worker()
         try:
-            mgr = BackpackManager(persist=self._persist_hook())
             try:
-                result = mgr.settle(self._engine.state, location)
-            finally:
-                mgr.close()
-            self._save()
-        except Exception as exc:
-            self.call_from_thread(self._worker_failed, "ledger settle", exc)
-            return
-        self.call_from_thread(self._finish_settle, result)
+                mgr = BackpackManager(persist=self._persist_hook())
+                try:
+                    result = mgr.settle(self._engine.state, location)
+                finally:
+                    mgr.close()
+                self._save()
+            except Exception as exc:
+                self._call_ui(self._worker_failed, "ledger settle", exc)
+                return
+            self._call_ui(self._finish_settle, result)
+        finally:
+            self._leave_worker()
 
     def _finish_settle(self, result) -> None:
         self._in_flight = False
@@ -1811,16 +1884,20 @@ class LedgerTrailApp(App):
     def _wallet_info_worker(self) -> None:
         from .backpack import BackpackManager
 
+        self._enter_worker()
         try:
-            mgr = BackpackManager(persist=self._persist_hook())
             try:
-                info = mgr.wallet_info(self._engine.state)
-            finally:
-                mgr.close()
-        except Exception as exc:
-            self.call_from_thread(self._worker_failed, "wallet info", exc)
-            return
-        self.call_from_thread(self._finish_wallet_info, info)
+                mgr = BackpackManager(persist=self._persist_hook())
+                try:
+                    info = mgr.wallet_info(self._engine.state)
+                finally:
+                    mgr.close()
+            except Exception as exc:
+                self._call_ui(self._worker_failed, "wallet info", exc)
+                return
+            self._call_ui(self._finish_wallet_info, info)
+        finally:
+            self._leave_worker()
 
     def _finish_wallet_info(self, info) -> None:
         self._in_flight = False
@@ -1864,12 +1941,16 @@ class LedgerTrailApp(App):
     def _ledger_proof_worker(self) -> None:
         from .ledger_proof import proof_player_save
 
+        self._enter_worker()
         try:
-            result = proof_player_save(self._engine.state)
-        except Exception as exc:
-            self.call_from_thread(self._worker_failed, "ledger proof", exc)
-            return
-        self.call_from_thread(self._finish_ledger_proof, result)
+            try:
+                result = proof_player_save(self._engine.state)
+            except Exception as exc:
+                self._call_ui(self._worker_failed, "ledger proof", exc)
+                return
+            self._call_ui(self._finish_ledger_proof, result)
+        finally:
+            self._leave_worker()
 
     def _finish_ledger_proof(self, result) -> None:
         self._in_flight = False
@@ -2010,18 +2091,22 @@ class LedgerTrailApp(App):
     ) -> None:
         from .backpack import BackpackManager
 
+        self._enter_worker()
         try:
-            mgr = BackpackManager(persist=self._persist_hook())
             try:
-                result = mgr.send_parcel(self._engine.state, address, supply, amount)
-            finally:
-                mgr.close()
-            if result.success:
-                self._save()
-        except Exception as exc:
-            self.call_from_thread(self._worker_failed, "send parcel", exc)
-            return
-        self.call_from_thread(self._finish_send_parcel, result)
+                mgr = BackpackManager(persist=self._persist_hook())
+                try:
+                    result = mgr.send_parcel(self._engine.state, address, supply, amount)
+                finally:
+                    mgr.close()
+                if result.success:
+                    self._save()
+            except Exception as exc:
+                self._call_ui(self._worker_failed, "send parcel", exc)
+                return
+            self._call_ui(self._finish_send_parcel, result)
+        finally:
+            self._leave_worker()
 
     def _finish_send_parcel(self, result) -> None:
         self._in_flight = False

@@ -5,6 +5,7 @@ from __future__ import annotations
 import copy
 import json
 import logging
+import math
 import os
 import tempfile
 from dataclasses import dataclass
@@ -183,18 +184,40 @@ def _read_secrets_sidecar(save_dir: Path, run_id: str) -> dict:
     """Read wallet/issuer seeds for run_id from .trail/secrets.json.
 
     Returns an empty dict if the sidecar or entry is absent/unreadable.
+    Logs a warning (without exposing secret values) on corrupt or
+    unreadable files so missing secrets can be diagnosed cleanly.
     """
     secrets_path = save_dir / SECRETS_FILE
     try:
         if not secrets_path.exists():
             return {}
         store = json.loads(secrets_path.read_text(encoding="utf-8"))
-    except (json.JSONDecodeError, UnicodeDecodeError, OSError):
+    except (json.JSONDecodeError, UnicodeDecodeError, OSError) as e:
+        log.warning(
+            "%s could not be read (%s); wallet/issuer secrets unavailable",
+            SECRETS_FILE,
+            e,
+        )
         return {}
     if not isinstance(store, dict):
+        log.warning(
+            "%s has non-object JSON (%s); wallet/issuer secrets unavailable",
+            SECRETS_FILE,
+            type(store).__name__,
+        )
         return {}
-    entry = store.get(run_id, {})
-    return entry if isinstance(entry, dict) else {}
+    entry = store.get(run_id)
+    if entry is None:
+        return {}
+    if not isinstance(entry, dict):
+        log.warning(
+            "%s entry for run %s has invalid shape (%s)",
+            SECRETS_FILE,
+            run_id,
+            type(entry).__name__,
+        )
+        return {}
+    return entry
 
 
 def _backup_corrupt_save(save_path: Path) -> Path | None:
@@ -259,11 +282,17 @@ def load_game_result(base_path: Path | None = None) -> LoadResult:
 
     # ENG-B-04: version branch. A save from a newer build is "incompatible"
     # rather than "corrupt" — distinct, actionable reason for the caller.
-    version = data.get("save_version", 0)
-    if isinstance(version, int) and version > SAVE_VERSION:
+    raw_version = data.get("save_version", 0)
+    try:
+        version = _parse_save_version(raw_version)
+    except (TypeError, ValueError) as e:
+        log.warning("save_version invalid (%s); backing up as corrupt", e)
+        _backup_corrupt_save(save_path)
+        return LoadResult(ok=False, reason="corrupt")
+    if version > SAVE_VERSION:
         log.warning(
             "save_version %s is newer than supported %s (incompatible)",
-            version, SAVE_VERSION,
+            raw_version, SAVE_VERSION,
         )
         return LoadResult(ok=False, reason="incompatible")
 
@@ -275,12 +304,24 @@ def load_game_result(base_path: Path | None = None) -> LoadResult:
         return LoadResult(ok=False, reason="corrupt")
 
     # Re-populate wallet/issuer seeds from the local sidecar (ENG-A-04). If the
-    # sidecar is absent, the backpack keeps empty secrets — re-derivable/
-    # re-enableable; do not crash.
+    # sidecar is absent or corrupt, keep empty secrets and log a diagnostic
+    # warning so BackpackManager/self-check surface the local failure clearly.
     secrets = _read_secrets_sidecar(save_dir, state.run_id)
     if secrets:
-        state.backpack.wallet_secret = secrets.get("wallet_secret", "")
-        state.backpack.issuer_secret = secrets.get("issuer_secret", "")
+        raw_wallet = secrets.get("wallet_secret")
+        raw_issuer = secrets.get("issuer_secret")
+        state.backpack.wallet_secret = raw_wallet if isinstance(raw_wallet, str) else ""
+        state.backpack.issuer_secret = raw_issuer if isinstance(raw_issuer, str) else ""
+
+    bp = state.backpack
+    if (bp.enabled or bp.wallet_address or bp.issuer_address) and (
+        not bp.wallet_secret or not bp.issuer_secret
+    ):
+        log.warning(
+            "%s is missing wallet/issuer secret(s) for run %s",
+            SECRETS_FILE,
+            state.run_id,
+        )
 
     return LoadResult(ok=True, state=state)
 
@@ -422,6 +463,146 @@ def _state_to_dict(
     return data
 
 
+def _parse_save_version(raw: object) -> int | float:
+    """Parse save_version as an int or finite float (rejecting booleans)."""
+    if raw is None:
+        return 0
+    if isinstance(raw, bool):
+        raise ValueError(f"invalid save_version {raw!r}")
+    if isinstance(raw, int):
+        return raw
+    if isinstance(raw, float):
+        if math.isnan(raw) or math.isinf(raw):
+            raise ValueError(f"invalid save_version {raw!r}")
+        return raw
+    if isinstance(raw, str):
+        text = raw.strip()
+        if not text:
+            raise ValueError("empty save_version")
+        try:
+            return int(text)
+        except ValueError:
+            val = float(text)
+            if math.isnan(val) or math.isinf(val):
+                raise ValueError(f"invalid save_version {raw!r}") from None
+            return val
+    raise TypeError(f"save_version must be numeric, got {type(raw).__name__}")
+
+
+def _require_dict(val: object, field: str, *, strict: bool = False) -> dict:
+    if val is None and not strict:
+        return {}
+    if not isinstance(val, dict):
+        raise TypeError(f"{field} must be a dict, got {type(val).__name__}")
+    return val
+
+
+def _require_list(val: object, field: str, *, strict: bool = False) -> list:
+    if val is None and not strict:
+        return []
+    if not isinstance(val, list):
+        raise TypeError(f"{field} must be a list, got {type(val).__name__}")
+    return val
+
+
+def _require_str(val: object, field: str) -> str:
+    if not isinstance(val, str):
+        raise TypeError(f"{field} must be a str, got {type(val).__name__}")
+    return val
+
+
+def _opt_str(
+    val: object,
+    field: str,
+    default: str = "",
+    *,
+    blank_as_default: bool = False,
+) -> str:
+    if val is None:
+        return default
+    if not isinstance(val, str):
+        raise TypeError(f"{field} must be a str, got {type(val).__name__}")
+    if blank_as_default and not val:
+        return default
+    return val
+
+
+def _require_str_list(val: object, field: str) -> list[str]:
+    items = _require_list(val, field)
+    for idx, item in enumerate(items):
+        if not isinstance(item, str):
+            raise TypeError(
+                f"{field}[{idx}] must be a str, got {type(item).__name__}"
+            )
+    return list(items)
+
+
+def _coerce_int(val: object, field: str, default: int | None = None) -> int:
+    if val is None:
+        if default is not None:
+            return default
+        raise ValueError(f"{field} cannot be null")
+    if isinstance(val, bool):
+        raise TypeError(f"{field} must be an int, got bool")
+    if isinstance(val, int):
+        return val
+    if isinstance(val, float):
+        if math.isnan(val) or math.isinf(val) or not val.is_integer():
+            raise ValueError(f"{field} must be an integer, got {val!r}")
+        return int(val)
+    if isinstance(val, str):
+        text = val.strip()
+        if not text:
+            raise ValueError(f"{field} cannot be empty")
+        return int(text)
+    raise TypeError(f"{field} must be an int, got {type(val).__name__}")
+
+
+def _coerce_float(
+    val: object, field: str, default: float | None = None,
+) -> float:
+    if val is None:
+        if default is not None:
+            return default
+        raise ValueError(f"{field} cannot be null")
+    if isinstance(val, bool):
+        raise TypeError(f"{field} must be a float, got bool")
+    if isinstance(val, (int, float)):
+        num = float(val)
+    elif isinstance(val, str):
+        text = val.strip()
+        if not text:
+            raise ValueError(f"{field} cannot be empty")
+        num = float(text)
+    else:
+        raise TypeError(f"{field} must be a float, got {type(val).__name__}")
+    if math.isnan(num) or math.isinf(num):
+        raise ValueError(f"{field} must be finite, got {val!r}")
+    return num
+
+
+def _coerce_bool(val: object, field: str, default: bool = False) -> bool:
+    if val is None:
+        return default
+    if isinstance(val, bool):
+        return val
+    if isinstance(val, int) and val in (0, 1):
+        return bool(val)
+    raise TypeError(f"{field} must be a bool, got {type(val).__name__}")
+
+
+def _coerce_int_dict(val: object, field: str) -> dict[str, int]:
+    raw = _require_dict(val, field)
+    out: dict[str, int] = {}
+    for k, v in raw.items():
+        if not isinstance(k, str):
+            raise TypeError(
+                f"{field} key must be a str, got {type(k).__name__}"
+            )
+        out[k] = _coerce_int(v, f"{field}[{k!r}]")
+    return out
+
+
 def _dict_to_state(data: dict) -> RunState:
     """Reconstruct RunState from saved dict.
 
@@ -430,7 +611,8 @@ def _dict_to_state(data: dict) -> RunState:
     defaults already provide forward/backward compatibility for added keys.
     A future incompatible bump would dispatch to a dedicated reader here.
     """
-    save_version = data.get("save_version", 0)
+    _require_dict(data, "save", strict=True)
+    save_version = _parse_save_version(data.get("save_version", 0))
     if save_version > SAVE_VERSION:
         # Defense in depth — load_game_result() screens this first, but a direct
         # _dict_to_state() caller must not silently misread a newer format.
@@ -438,22 +620,157 @@ def _dict_to_state(data: dict) -> RunState:
             f"save_version {save_version} newer than supported {SAVE_VERSION}"
         )
 
-    party_data = data["party"]
-    members = [
-        PartyMember(
-            name=m["name"],
-            health=m["health"],
-            condition=Condition(m["condition"]),
-            traits=[Trait(t) for t in (m["traits"] or [])],
-            death_cause=m.get("death_cause") or "",
+    party_data = _require_dict(data["party"], "party", strict=True)
+    raw_members = _require_list(
+        party_data["members"], "party.members", strict=True,
+    )
+    members = []
+    for idx, m in enumerate(raw_members):
+        item = _require_dict(m, f"party.members[{idx}]", strict=True)
+        members.append(
+            PartyMember(
+                name=_require_str(
+                    item["name"], f"party.members[{idx}].name",
+                ),
+                health=_coerce_int(
+                    item["health"], f"party.members[{idx}].health",
+                ),
+                condition=Condition(item["condition"]),
+                traits=[
+                    Trait(t)
+                    for t in _require_list(
+                        item.get("traits"), f"party.members[{idx}].traits",
+                    )
+                ],
+                death_cause=_opt_str(
+                    item.get("death_cause"), f"party.members[{idx}].death_cause",
+                ),
+            )
         )
-        for m in party_data["members"]
-    ]
 
-    wagon_data = data["wagon"]
-    supplies_data = data["supplies"]
-    map_data = data.get("map_nodes") or []
-    journal_data = data.get("journal") or []
+    wagon_data = _require_dict(data["wagon"], "wagon", strict=True)
+    supplies_data = _require_dict(data["supplies"], "supplies", strict=True)
+    map_data = _require_list(data.get("map_nodes"), "map_nodes")
+    journal_data = _require_list(data.get("journal"), "journal")
+    memory_data = _require_list(data.get("memory_cards"), "memory_cards")
+
+    journal_entries = []
+    for idx, raw_entry in enumerate(journal_data):
+        e = _require_dict(raw_entry, f"journal[{idx}]", strict=True)
+        journal_entries.append(
+            JournalEntry(
+                day=_coerce_int(e["day"], f"journal[{idx}].day"),
+                location=_require_str(
+                    e["location"], f"journal[{idx}].location",
+                ),
+                event_id=_require_str(
+                    e["event_id"], f"journal[{idx}].event_id",
+                ),
+                scene_title=_opt_str(
+                    e.get("scene_title"), f"journal[{idx}].scene_title",
+                ),
+                narration=_opt_str(
+                    e.get("narration"), f"journal[{idx}].narration",
+                ),
+                choice_made=_opt_str(
+                    e.get("choice_made"), f"journal[{idx}].choice_made",
+                ),
+                outcome=_opt_str(
+                    e.get("outcome"), f"journal[{idx}].outcome",
+                ),
+                deltas=dict(
+                    _require_dict(e.get("deltas"), f"journal[{idx}].deltas"),
+                ),
+                tags=_require_str_list(
+                    e.get("tags"), f"journal[{idx}].tags",
+                ),
+            )
+        )
+
+    map_nodes = []
+    for idx, raw_node in enumerate(map_data):
+        n = _require_dict(raw_node, f"map_nodes[{idx}]", strict=True)
+        raw_cache = n.get("cache_supplies")
+        cache_supplies = (
+            _coerce_int_dict(raw_cache, f"map_nodes[{idx}].cache_supplies")
+            if raw_cache is not None
+            else None
+        )
+        map_nodes.append(
+            MapNode(
+                node_id=_require_str(
+                    n["node_id"], f"map_nodes[{idx}].node_id",
+                ),
+                name=_require_str(n["name"], f"map_nodes[{idx}].name"),
+                biome=Biome(n["biome"]),
+                hazard=_coerce_int(n["hazard"], f"map_nodes[{idx}].hazard"),
+                water_available=_coerce_bool(
+                    n.get("water_available"),
+                    f"map_nodes[{idx}].water_available",
+                    default=True,
+                ),
+                temperature=_coerce_int(
+                    n.get("temperature"),
+                    f"map_nodes[{idx}].temperature",
+                    default=15,
+                ),
+                is_town=_coerce_bool(
+                    n.get("is_town"),
+                    f"map_nodes[{idx}].is_town",
+                    default=False,
+                ),
+                connections=_require_str_list(
+                    n.get("connections"), f"map_nodes[{idx}].connections",
+                ),
+                distance_to=_coerce_int_dict(
+                    n.get("distance_to"), f"map_nodes[{idx}].distance_to",
+                ),
+                cache_supplies=cache_supplies,
+            )
+        )
+
+    memory_cards = []
+    for idx, raw_card in enumerate(memory_data):
+        mc = _require_dict(raw_card, f"memory_cards[{idx}]", strict=True)
+        memory_cards.append(
+            MemoryCard(
+                id=_require_str(mc["id"], f"memory_cards[{idx}].id"),
+                kind=_require_str(mc["kind"], f"memory_cards[{idx}].kind"),
+                title=_require_str(mc["title"], f"memory_cards[{idx}].title"),
+                text=_require_str(mc["text"], f"memory_cards[{idx}].text"),
+                tags=_require_str_list(
+                    mc.get("tags"), f"memory_cards[{idx}].tags",
+                ),
+                day_created=_coerce_int(
+                    mc.get("day_created"),
+                    f"memory_cards[{idx}].day_created",
+                    default=1,
+                ),
+                day_last_seen=_coerce_int(
+                    mc.get("day_last_seen"),
+                    f"memory_cards[{idx}].day_last_seen",
+                    default=1,
+                ),
+                entities=_require_str_list(
+                    mc.get("entities"), f"memory_cards[{idx}].entities",
+                ),
+                salience=_coerce_float(
+                    mc.get("salience"),
+                    f"memory_cards[{idx}].salience",
+                    default=0.5,
+                ),
+                cooldown_until=_coerce_int(
+                    mc.get("cooldown_until"),
+                    f"memory_cards[{idx}].cooldown_until",
+                    default=0,
+                ),
+                source=_opt_str(
+                    mc.get("source"),
+                    f"memory_cards[{idx}].source",
+                    default="engine",
+                ),
+            )
+        )
 
     # F-e86c2e71: destination_id is loaded with NO referential check against
     # map_data, on purpose -- considered and deliberately rejected, not an
@@ -479,98 +796,105 @@ def _dict_to_state(data: dict) -> RunState:
     # engine already knows how to play through safely. Closing the write
     # site is the engine's job now, not the loader's.
     return RunState(
-        run_id=data["run_id"],
-        seed=data["seed"],
-        day=data["day"],
+        run_id=_require_str(data["run_id"], "run_id"),
+        seed=_coerce_int(data["seed"], "seed"),
+        day=_coerce_int(data["day"], "day"),
         time_of_day=TimeOfDay(data.get("time_of_day", "morning")),
-        location_id=data["location_id"],
-        destination_id=data.get("destination_id") or "",
-        distance_remaining=data["distance_remaining"],
-        total_distance=data.get("total_distance", 0),
-        distance_traveled=data.get("distance_traveled", 0),
-        mode=data.get("mode", "offline"),
-        weirdness_level=data.get("weirdness_level", 2),
-        uncanny_tokens=data.get("uncanny_tokens", 2),
+        location_id=_require_str(data["location_id"], "location_id"),
+        destination_id=_opt_str(data.get("destination_id"), "destination_id"),
+        distance_remaining=_coerce_int(
+            data["distance_remaining"], "distance_remaining",
+        ),
+        total_distance=_coerce_int(
+            data.get("total_distance"), "total_distance", default=0,
+        ),
+        distance_traveled=_coerce_int(
+            data.get("distance_traveled"), "distance_traveled", default=0,
+        ),
+        mode=_opt_str(
+            data.get("mode"), "mode", default="offline", blank_as_default=True,
+        ),
+        weirdness_level=_coerce_int(
+            data.get("weirdness_level"), "weirdness_level", default=2,
+        ),
+        uncanny_tokens=_coerce_int(
+            data.get("uncanny_tokens"), "uncanny_tokens", default=2,
+        ),
         gm_profile=GMProfile(data.get("gm_profile", "fireside")),
-        twists=[TwistModifier(t) for t in (data.get("twists") or [])],
-        game_over=data.get("game_over", False),
-        victory=data.get("victory", False),
-        cause_of_death=data.get("cause_of_death") or "",
-        rng_counter=data.get("rng_counter", 0),
+        twists=[
+            TwistModifier(t)
+            for t in _require_list(data.get("twists"), "twists")
+        ],
+        game_over=_coerce_bool(
+            data.get("game_over"), "game_over", default=False,
+        ),
+        victory=_coerce_bool(
+            data.get("victory"), "victory", default=False,
+        ),
+        cause_of_death=_opt_str(data.get("cause_of_death"), "cause_of_death"),
+        rng_counter=_coerce_int(
+            data.get("rng_counter"), "rng_counter", default=0,
+        ),
         # Legacy saves predate rng_state → None triggers counter-replay fallback
         # in the engine (no regression: those runs were already non-deterministic).
         # F-76bab66d: a parseable-but-malformed rng_state must not survive into
         # engine construction (SeededRNG.setstate would raise). Same fallback.
         rng_state=_coerce_rng_state(data.get("rng_state")),
-        recent_event_tags=data.get("recent_event_tags") or [],
-        party=PartyState(members=members, morale=party_data.get("morale", 70)),
+        recent_event_tags=_require_str_list(
+            data.get("recent_event_tags"), "recent_event_tags",
+        ),
+        party=PartyState(
+            members=members,
+            morale=_coerce_int(
+                party_data.get("morale"), "party.morale", default=70,
+            ),
+        ),
         wagon=WagonState(
-            condition=wagon_data["condition"],
-            animals_health=wagon_data.get("animals_health", 90),
-            capacity=wagon_data.get("capacity", 200),
+            condition=_coerce_int(wagon_data["condition"], "wagon.condition"),
+            animals_health=_coerce_int(
+                wagon_data.get("animals_health"),
+                "wagon.animals_health",
+                default=90,
+            ),
+            capacity=_coerce_int(
+                wagon_data.get("capacity"), "wagon.capacity", default=200,
+            ),
             pace=Pace(wagon_data.get("pace", "steady")),
         ),
         supplies=_load_supplies(supplies_data),
-        journal=[
-            JournalEntry(
-                day=e["day"],
-                location=e["location"],
-                event_id=e["event_id"],
-                scene_title=e.get("scene_title") or "",
-                narration=e.get("narration") or "",
-                choice_made=e.get("choice_made") or "",
-                outcome=e.get("outcome") or "",
-                deltas=e.get("deltas") or {},
-                tags=e.get("tags") or [],
-            )
-            for e in journal_data
-        ],
-        map_nodes=[
-            MapNode(
-                node_id=n["node_id"],
-                name=n["name"],
-                biome=Biome(n["biome"]),
-                hazard=n["hazard"],
-                water_available=n.get("water_available", True),
-                temperature=n.get("temperature", 15),
-                is_town=n.get("is_town", False),
-                connections=n.get("connections") or [],
-                distance_to=n.get("distance_to") or {},
-                cache_supplies=n.get("cache_supplies"),
-            )
-            for n in map_data
-        ],
-        memory_cards=[
-            MemoryCard(
-                id=mc["id"],
-                kind=mc["kind"],
-                title=mc["title"],
-                text=mc["text"],
-                tags=mc.get("tags") or [],
-                day_created=mc.get("day_created", 1),
-                day_last_seen=mc.get("day_last_seen", 1),
-                entities=mc.get("entities") or [],
-                salience=mc.get("salience", 0.5),
-                cooldown_until=mc.get("cooldown_until", 0),
-                source=mc.get("source", "engine"),
-            )
-            for mc in (data.get("memory_cards") or [])
-        ],
-        resource_crises_seen=data.get("resource_crises_seen") or [],
-        doctrine=data.get("doctrine") or "",
-        taboo=data.get("taboo") or "",
-        rationing_steps=data.get("rationing_steps", 0),
-        escape_valve_cooldown=data.get("escape_valve_cooldown", 0),
-        last_action=data.get("last_action") or "",
-        maintained_turns_remaining=data.get(
-            "maintained_turns_remaining", 0,
+        journal=journal_entries,
+        map_nodes=map_nodes,
+        memory_cards=memory_cards,
+        resource_crises_seen=_require_str_list(
+            data.get("resource_crises_seen"), "resource_crises_seen",
+        ),
+        doctrine=_opt_str(data.get("doctrine"), "doctrine"),
+        taboo=_opt_str(data.get("taboo"), "taboo"),
+        rationing_steps=_coerce_int(
+            data.get("rationing_steps"), "rationing_steps", default=0,
+        ),
+        escape_valve_cooldown=_coerce_int(
+            data.get("escape_valve_cooldown"), "escape_valve_cooldown", default=0,
+        ),
+        last_action=_opt_str(data.get("last_action"), "last_action"),
+        maintained_turns_remaining=_coerce_int(
+            data.get("maintained_turns_remaining"),
+            "maintained_turns_remaining",
+            default=0,
         ),
         # Legacy saves predate this guard -> 0 ("never fired"), same as a
         # fresh run. Worst case for an old in-flight save is one extra
         # spoilage roll on the very next qualifying day, not a regression.
-        last_spoilage_day=data.get("last_spoilage_day", 0),
-        backpack=_load_backpack(data.get("backpack", {})),
-        callout_level=data.get("callout_level") or "verbose",
+        last_spoilage_day=_coerce_int(
+            data.get("last_spoilage_day"), "last_spoilage_day", default=0,
+        ),
+        backpack=_load_backpack(data.get("backpack")),
+        callout_level=_opt_str(
+            data.get("callout_level"),
+            "callout_level",
+            default="verbose",
+            blank_as_default=True,
+        ),
         pending_event=_load_pending_event(data.get("pending_event")),
     )
 
@@ -752,90 +1076,182 @@ def _backpack_to_dict(bp: BackpackState) -> dict:
     return data
 
 
-def _load_backpack(data: dict) -> BackpackState:
-    """Load BackpackState with full backward compat."""
-    if not data:
+def _load_settlement_list(raw: object, field: str) -> list[SettlementRecord]:
+    """Validate and coerce saved SettlementRecord items."""
+    records = []
+    for idx, entry in enumerate(_require_list(raw, field)):
+        s = _require_dict(entry, f"{field}[{idx}]", strict=True)
+        records.append(
+            SettlementRecord(
+                day=_coerce_int(s.get("day"), f"{field}[{idx}].day", default=0),
+                location=_opt_str(s.get("location"), f"{field}[{idx}].location"),
+                deltas=_coerce_int_dict(
+                    s.get("deltas"), f"{field}[{idx}].deltas",
+                ),
+                txids=_require_str_list(s.get("txids"), f"{field}[{idx}].txids"),
+                status=_opt_str(
+                    s.get("status"), f"{field}[{idx}].status", default="pending",
+                ),
+                memo=_opt_str(s.get("memo"), f"{field}[{idx}].memo"),
+                timestamp=_opt_str(
+                    s.get("timestamp"), f"{field}[{idx}].timestamp",
+                ),
+            )
+        )
+    return records
+
+
+def _load_backpack(data: dict | None) -> BackpackState:
+    """Load BackpackState with full backward compat and type validation."""
+    if data is None:
         return BackpackState()
     if not isinstance(data, dict):
         raise TypeError(f"backpack must be a dict, got {type(data).__name__}")
+    if not data:
+        return BackpackState()
 
     raw_minted = data.get("minted_initial")
-    minted_initial: dict[str, int] = {}
-    if isinstance(raw_minted, dict):
-        for k, v in raw_minted.items():
-            if isinstance(k, str):
-                try:
-                    minted_initial[k] = int(v)
-                except (TypeError, ValueError):
-                    continue
+    minted_initial = (
+        _coerce_int_dict(raw_minted, "backpack.minted_initial")
+        if raw_minted is not None
+        else {}
+    )
+    raw_ws = data.get("wallet_secret")
+    raw_is = data.get("issuer_secret")
+
+    parcels = []
+    for idx, entry in enumerate(_require_list(data.get("parcels"), "backpack.parcels")):
+        p = _require_dict(entry, f"backpack.parcels[{idx}]", strict=True)
+        parcels.append(
+            ParcelRecord(
+                parcel_id=_opt_str(
+                    p.get("parcel_id"), f"backpack.parcels[{idx}].parcel_id",
+                ),
+                sender=_opt_str(
+                    p.get("sender"), f"backpack.parcels[{idx}].sender",
+                ),
+                contents=_coerce_int_dict(
+                    p.get("contents"), f"backpack.parcels[{idx}].contents",
+                ),
+                txid=_opt_str(p.get("txid"), f"backpack.parcels[{idx}].txid"),
+                accepted=_coerce_bool(
+                    p.get("accepted"),
+                    f"backpack.parcels[{idx}].accepted",
+                    default=False,
+                ),
+                day_received=_coerce_int(
+                    p.get("day_received"),
+                    f"backpack.parcels[{idx}].day_received",
+                    default=0,
+                ),
+            )
+        )
+
+    sent_parcels = []
+    for idx, entry in enumerate(
+        _require_list(data.get("sent_parcels"), "backpack.sent_parcels")
+    ):
+        sp = _require_dict(entry, f"backpack.sent_parcels[{idx}]", strict=True)
+        sent_parcels.append(
+            SentParcelRecord(
+                recipient=_opt_str(
+                    sp.get("recipient"),
+                    f"backpack.sent_parcels[{idx}].recipient",
+                ),
+                supply=_opt_str(
+                    sp.get("supply"), f"backpack.sent_parcels[{idx}].supply",
+                ),
+                amount=_coerce_int(
+                    sp.get("amount"),
+                    f"backpack.sent_parcels[{idx}].amount",
+                    default=0,
+                ),
+                txid=_opt_str(
+                    sp.get("txid"), f"backpack.sent_parcels[{idx}].txid",
+                ),
+                day_sent=_coerce_int(
+                    sp.get("day_sent"),
+                    f"backpack.sent_parcels[{idx}].day_sent",
+                    default=0,
+                ),
+                memo=_opt_str(
+                    sp.get("memo"), f"backpack.sent_parcels[{idx}].memo",
+                ),
+            )
+        )
+
+    permits = []
+    for idx, entry in enumerate(_require_list(data.get("permits"), "backpack.permits")):
+        p = _require_dict(entry, f"backpack.permits[{idx}]", strict=True)
+        permits.append(
+            PermitRecord(
+                permit_id=_opt_str(
+                    p.get("permit_id"), f"backpack.permits[{idx}].permit_id",
+                ),
+                txid=_opt_str(p.get("txid"), f"backpack.permits[{idx}].txid"),
+                used=_coerce_bool(
+                    p.get("used"), f"backpack.permits[{idx}].used", default=False,
+                ),
+                day_earned=_coerce_int(
+                    p.get("day_earned"),
+                    f"backpack.permits[{idx}].day_earned",
+                    default=0,
+                ),
+                day_used=_coerce_int(
+                    p.get("day_used"),
+                    f"backpack.permits[{idx}].day_used",
+                    default=0,
+                ),
+            )
+        )
 
     return BackpackState(
-        enabled=data.get("enabled", False),
-        wallet_address=data.get("wallet_address") or "",
-        wallet_secret=data.get("wallet_secret") or "",
-        issuer_address=data.get("issuer_address") or "",
-        issuer_secret=data.get("issuer_secret") or "",
-        trust_lines_ready=data.get("trust_lines_ready", False),
-        last_settled_supplies=data.get("last_settled_supplies") or {},
-        last_settlement_day=data.get("last_settlement_day", 0),
+        enabled=_coerce_bool(
+            data.get("enabled"), "backpack.enabled", default=False,
+        ),
+        wallet_address=_opt_str(
+            data.get("wallet_address"), "backpack.wallet_address",
+        ),
+        wallet_secret=raw_ws if isinstance(raw_ws, str) else "",
+        issuer_address=_opt_str(
+            data.get("issuer_address"), "backpack.issuer_address",
+        ),
+        issuer_secret=raw_is if isinstance(raw_is, str) else "",
+        trust_lines_ready=_coerce_bool(
+            data.get("trust_lines_ready"),
+            "backpack.trust_lines_ready",
+            default=False,
+        ),
+        last_settled_supplies=_coerce_int_dict(
+            data.get("last_settled_supplies"),
+            "backpack.last_settled_supplies",
+        ),
+        last_settlement_day=_coerce_int(
+            data.get("last_settlement_day"),
+            "backpack.last_settlement_day",
+            default=0,
+        ),
         minted_initial=minted_initial,
-        settlements=[
-            SettlementRecord(
-                day=s.get("day", 0),
-                location=s.get("location") or "",
-                deltas=s.get("deltas") or {},
-                txids=s.get("txids") or [],
-                status=s.get("status", "pending"),
-                memo=s.get("memo") or "",
-                timestamp=s.get("timestamp") or "",
-            )
-            for s in (data.get("settlements") or [])
-        ],
-        pending_settlements=[
-            SettlementRecord(
-                day=s.get("day", 0),
-                location=s.get("location") or "",
-                deltas=s.get("deltas") or {},
-                txids=s.get("txids") or [],
-                status=s.get("status", "pending"),
-                memo=s.get("memo") or "",
-                timestamp=s.get("timestamp") or "",
-            )
-            for s in (data.get("pending_settlements") or [])
-        ],
-        parcels=[
-            ParcelRecord(
-                parcel_id=p.get("parcel_id") or "",
-                sender=p.get("sender") or "",
-                contents=p.get("contents") or {},
-                txid=p.get("txid") or "",
-                accepted=p.get("accepted", False),
-                day_received=p.get("day_received", 0),
-            )
-            for p in (data.get("parcels") or [])
-        ],
-        sent_parcels=[
-            SentParcelRecord(
-                recipient=sp.get("recipient") or "",
-                supply=sp.get("supply") or "",
-                amount=sp.get("amount", 0),
-                txid=sp.get("txid") or "",
-                day_sent=sp.get("day_sent", 0),
-                memo=sp.get("memo") or "",
-            )
-            for sp in (data.get("sent_parcels") or [])
-        ],
-        permits=[
-            PermitRecord(
-                permit_id=p.get("permit_id") or "",
-                txid=p.get("txid") or "",
-                used=p.get("used", False),
-                day_earned=p.get("day_earned", 0),
-                day_used=p.get("day_used", 0),
-            )
-            for p in (data.get("permits") or [])
-        ],
-        nudge_shown=data.get("nudge_shown", False),
-        nudge_dismissed=data.get("nudge_dismissed", False),
-        last_settle_failed=bool(data.get("last_settle_failed", False)),
+        settlements=_load_settlement_list(
+            data.get("settlements"), "backpack.settlements",
+        ),
+        pending_settlements=_load_settlement_list(
+            data.get("pending_settlements"), "backpack.pending_settlements",
+        ),
+        parcels=parcels,
+        sent_parcels=sent_parcels,
+        permits=permits,
+        nudge_shown=_coerce_bool(
+            data.get("nudge_shown"), "backpack.nudge_shown", default=False,
+        ),
+        nudge_dismissed=_coerce_bool(
+            data.get("nudge_dismissed"),
+            "backpack.nudge_dismissed",
+            default=False,
+        ),
+        last_settle_failed=_coerce_bool(
+            data.get("last_settle_failed"),
+            "backpack.last_settle_failed",
+            default=False,
+        ),
     )

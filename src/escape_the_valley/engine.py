@@ -129,29 +129,37 @@ class GameEngine:
             while not self.state.game_over:
                 action = self._prompt_camp_action()
 
-                if action == "1":
-                    self._do_travel()
-                elif action == "2":
-                    self._do_rest()
-                elif action == "3":
-                    self._do_hunt()
-                elif action == "4":
-                    self._do_repair()
-                elif action == "5":
-                    show_status(self.state)
-                elif action == "6":
-                    self._do_change_pace()
-                elif action == "7":
-                    show_journal(self.state.journal)
-                elif action == "8":
-                    self._do_abandon_cargo()
-                elif action == "9":
-                    self._do_desperate_repair()
-                elif action == "0":
-                    self._do_hard_ration()
-                elif action == "Q":
+                if action == "Q":
                     self._save()
                     show_message("Game saved.", "bold green")
+                    return
+
+                try:
+                    if action == "1":
+                        self._do_travel()
+                    elif action == "2":
+                        self._do_rest()
+                    elif action == "3":
+                        self._do_hunt()
+                    elif action == "4":
+                        self._do_repair()
+                    elif action == "5":
+                        show_status(self.state)
+                    elif action == "6":
+                        self._do_change_pace()
+                    elif action == "7":
+                        show_journal(self.state.journal)
+                    elif action == "8":
+                        self._do_abandon_cargo()
+                    elif action == "9":
+                        self._do_desperate_repair()
+                    elif action == "0":
+                        self._do_hard_ration()
+                except EOFError:
+                    show_message(
+                        "Input closed (EOF). Exiting without saving the incomplete turn.",
+                        "yellow",
+                    )
                     return
 
                 # F-f806dbe2: CLI play supersedes any saved TUI mid-event snapshot.
@@ -451,7 +459,10 @@ class GameEngine:
         console.print()
         valid_keys = sorted(a[0] for a in actions)
         while True:
-            raw = console.input("[bold]What do you do? [/bold]").strip()
+            try:
+                raw = console.input("[bold]What do you do? [/bold]").strip()
+            except EOFError:
+                return "Q"
             resolved = resolve_action_choice(raw, actions)
             if resolved is not None:
                 return resolved

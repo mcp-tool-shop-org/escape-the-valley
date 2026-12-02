@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
+import io
 import os
 import re
+import shutil
+import sys
+from contextlib import contextmanager
 from pathlib import Path
 
 import typer
@@ -79,10 +83,27 @@ def _version_callback(value: bool) -> None:
         raise typer.Exit()
 
 
+@contextmanager
+def _handle_broken_pipe():
+    """Exit cleanly (status 0) if stdout closes early (e.g. piped to `head`)."""
+    try:
+        yield
+    except BrokenPipeError:
+        try:
+            fd = sys.stdout.fileno()
+        except Exception:
+            sys.stdout = io.StringIO()
+        else:
+            devnull = os.open(os.devnull, os.O_WRONLY)
+            try:
+                os.dup2(devnull, fd)
+            finally:
+                os.close(devnull)
+        raise typer.Exit(0) from None
+
+
 def _emit_licenses_text() -> None:
     """Emit THIRD_PARTY_NOTICES.txt with LF line endings on all platforms (N2)."""
-    import sys
-
     from .notices import get_third_party_notices_text
 
     text = get_third_party_notices_text().replace("\r\n", "\n").replace("\r", "\n")
@@ -92,7 +113,8 @@ def _emit_licenses_text() -> None:
             reconfigure(encoding="utf-8", errors="replace", newline="\n")
         except Exception:
             pass
-    typer.echo(text, nl=False)
+    with _handle_broken_pipe():
+        typer.echo(text, nl=False)
 
 
 def _licenses_callback(value: bool) -> None:
@@ -397,7 +419,8 @@ def status() -> None:
     """Show current party, wagon, and supplies."""
     state = _require_save()
 
-    show_status(state)
+    with _handle_broken_pipe():
+        show_status(state)
 
 
 @app.command()
@@ -407,7 +430,8 @@ def journal(
     """Show recent journal entries."""
     state = _require_save()
 
-    show_journal(state.journal, limit)
+    with _handle_broken_pipe():
+        show_journal(state.journal, limit)
 
 
 def _model_present(configured: str, available: list[str]) -> bool:
@@ -450,6 +474,19 @@ def self_check(
             console.print(
                 f"  [green]Save found:[/green] Run {escape(str(st.run_id))}, Day {st.day}"
             )
+            bp = getattr(st, "backpack", None)
+            if bp is not None and (
+                bp.enabled or bp.wallet_address or bp.issuer_address
+            ):
+                missing_wallet = bool(bp.wallet_address and not bp.wallet_secret)
+                missing_issuer = bool(bp.issuer_address and not bp.issuer_secret)
+                if missing_wallet or missing_issuer or (
+                    bp.enabled and (not bp.wallet_secret or not bp.issuer_secret)
+                ):
+                    console.print(
+                        "  [yellow]Backpack secrets missing:[/yellow] "
+                        ".trail/secrets.json lacks wallet/issuer seed(s) for this save."
+                    )
         elif load_res.reason == "corrupt":
             console.print(
                 "  [yellow]Save file is corrupt (backed up in .trail/).[/yellow]"
@@ -465,27 +502,11 @@ def self_check(
 
     # Check Ollama
     host = _normalize_ollama_host(os.environ.get("OLLAMA_HOST", "http://localhost:11434"))
+    resp = None
     try:
         import httpx
+
         resp = httpx.get(f"{host}/api/tags", timeout=5)
-        if resp.status_code == 200:
-            models = resp.json().get("models", [])
-            all_names = [m.get("name", "?") for m in models]
-            console.print(f"  [green]Ollama reachable[/green] at {escape(host)}")
-            safe_names = ", ".join(escape(str(name)) for name in all_names[:5])
-            console.print(f"  Models: {safe_names}")
-            # cli-tui-B-05: reachable but the configured game model is missing
-            # is a silent failure waiting to happen — name the exact pull.
-            if not _model_present(model, all_names):
-                console.print(
-                    f"  [yellow]model '{escape(model)}' not found[/yellow] "
-                    f"-- run: ollama pull {escape(model)}"
-                )
-        else:
-            console.print(f"  [yellow]Ollama returned {resp.status_code}[/yellow]")
-            console.print(
-                "  [dim]hint: the GM is optional -- play with --gm-off[/dim]"
-            )
     except Exception:
         # cli-tui-B-05: unreachable Ollama gets an actionable next step, not
         # just a red line. The GM is optional, so name the no-GM escape too.
@@ -494,6 +515,43 @@ def self_check(
             "  [dim]hint: start Ollama (ollama serve) "
             "or play without the GM: trail tui --gm-off[/dim]"
         )
+
+    if resp is not None:
+        if resp.status_code == 200:
+            try:
+                payload = resp.json()
+                if not isinstance(payload, dict) or not isinstance(
+                    payload.get("models"), list
+                ):
+                    raise ValueError("unexpected /api/tags payload")
+            except Exception:
+                console.print(
+                    f"  [yellow]Ollama reachable at {escape(host)}, "
+                    "but /api/tags returned an unexpected response[/yellow]"
+                )
+                console.print(
+                    "  [dim]hint: check OLLAMA_HOST "
+                    "or play without the GM: trail tui --gm-off[/dim]"
+                )
+            else:
+                from .gm import _tag_names
+
+                all_names = _tag_names(resp)
+                console.print(f"  [green]Ollama reachable[/green] at {escape(host)}")
+                safe_names = ", ".join(escape(str(name)) for name in all_names[:5])
+                console.print(f"  Models: {safe_names}")
+                # cli-tui-B-05: reachable but the configured game model is missing
+                # is a silent failure waiting to happen — name the exact pull.
+                if not _model_present(model, all_names):
+                    console.print(
+                        f"  [yellow]model '{escape(model)}' not found[/yellow] "
+                        f"-- run: ollama pull {escape(model)}"
+                    )
+        else:
+            console.print(f"  [yellow]Ollama returned {resp.status_code}[/yellow]")
+            console.print(
+                "  [dim]hint: the GM is optional -- play with --gm-off[/dim]"
+            )
 
     # F-6af2cd01: event-library count, voice extra import/liveness, xrpl extra
     # present/absent, tui.tcss. Non-failing probes — skip/degraded lines and
@@ -539,10 +597,15 @@ def self_check(
 
         voice_status = VoiceBridge(VoiceConfig(enabled=False)).status()
         if voice_status.get("installed"):
-            if voice_status.get("available"):
+            available = bool(voice_status.get("available"))
+            reason = voice_status.get("last_error") or "unavailable"
+            if available and sys.platform != "win32":
+                if not (shutil.which("aplay") or shutil.which("ffplay")):
+                    available = False
+                    reason = "no audio player found (aplay/ffplay)"
+            if available:
                 console.print("  [green]voice extra present[/green] (live)")
             else:
-                reason = voice_status.get("last_error") or "unavailable"
                 console.print(
                     f"  [yellow]voice extra present but not live:[/yellow] "
                     f"{escape(str(reason))}"
@@ -797,45 +860,53 @@ def stats(
     if gm_diag is not None:
         data["gm"] = gm_diag
 
-    if json_output:
-        import json
-        console.print(json.dumps(data, indent=2))
-    else:
-        console.print("[bold]Run Statistics[/bold]\n")
-        console.print(f"  Run:       {escape(str(state.run_id))} (seed {state.seed})")
-        console.print(
-            f"  Day:       {data['day']} ({escape(str(data['time_of_day']))})"
-        )
-        console.print(f"  Party:     {alive}/{total} alive")
-        pct = (state.distance_traveled / state.total_distance * 100) if state.total_distance else 0
-        console.print(f"  Distance:  {state.distance_traveled}/{state.total_distance} ({pct:.0f}%)")
-        console.print(f"  Wagon:     {state.wagon.condition}% condition")
-        console.print(f"  GM:        {escape(str(data['gm_profile']))}")
-        console.print(f"  Journal:   {journal_count} entries")
-        console.print(f"  Memories:  {memories} cards")
-        console.print(f"  Twists:    {twists}")
-        if state.game_over:
-            outcome = "Victory!" if state.victory else f"Defeated: {state.cause_of_death}"
-            console.print(f"  Outcome:   {escape(outcome)}")
-        if gm_diag is not None:
-            reach = (
-                "[green]reachable[/green]" if gm_diag["reachable"]
-                else "[yellow]unreachable[/yellow]"
+    with _handle_broken_pipe():
+        if json_output:
+            import json
+            console.print(json.dumps(data, indent=2))
+        else:
+            console.print("[bold]Run Statistics[/bold]\n")
+            console.print(f"  Run:       {escape(str(state.run_id))} (seed {state.seed})")
+            console.print(
+                f"  Day:       {data['day']} ({escape(str(data['time_of_day']))})"
+            )
+            console.print(f"  Party:     {alive}/{total} alive")
+            pct = (
+                (state.distance_traveled / state.total_distance * 100)
+                if state.total_distance
+                else 0
             )
             console.print(
-                f"  GM host:   {escape(str(gm_diag['host']))} "
-                f"({escape(str(gm_diag['model']))}) — {reach}"
+                f"  Distance:  {state.distance_traveled}/{state.total_distance} "
+                f"({pct:.0f}%)"
             )
-            c = gm_diag["session_counters"]
-            console.print(
-                "  GM calls (this session): "
-                f"{c['attempts']} attempts, {c['successes']} ok, "
-                f"{c['json_rejects']} json-reject, "
-                f"{c['tone_rejects']} tone-reject, "
-                f"{c['timeouts']} timeout, "
-                f"{c['connect_errors']} connect-err"
-            )
-        console.print()
+            console.print(f"  Wagon:     {state.wagon.condition}% condition")
+            console.print(f"  GM:        {escape(str(data['gm_profile']))}")
+            console.print(f"  Journal:   {journal_count} entries")
+            console.print(f"  Memories:  {memories} cards")
+            console.print(f"  Twists:    {twists}")
+            if state.game_over:
+                outcome = "Victory!" if state.victory else f"Defeated: {state.cause_of_death}"
+                console.print(f"  Outcome:   {escape(outcome)}")
+            if gm_diag is not None:
+                reach = (
+                    "[green]reachable[/green]" if gm_diag["reachable"]
+                    else "[yellow]unreachable[/yellow]"
+                )
+                console.print(
+                    f"  GM host:   {escape(str(gm_diag['host']))} "
+                    f"({escape(str(gm_diag['model']))}) — {reach}"
+                )
+                c = gm_diag["session_counters"]
+                console.print(
+                    "  GM calls (this session): "
+                    f"{c['attempts']} attempts, {c['successes']} ok, "
+                    f"{c['json_rejects']} json-reject, "
+                    f"{c['tone_rejects']} tone-reject, "
+                    f"{c['timeouts']} timeout, "
+                    f"{c['connect_errors']} connect-err"
+                )
+            console.print()
 
 
 @app.command()
@@ -858,13 +929,14 @@ def postcard(
     )
 
     lines = _postcard_lines(state)
-    for ln in lines:
-        console.print(ln, markup=False)
+    with _handle_broken_pipe():
+        for ln in lines:
+            console.print(ln, markup=False)
 
-    if save:
-        path = write_postcard_file(state, lines)
-        console.print()
-        console.print(f"[green]Saved to {escape(str(path))}[/green]")
+        if save:
+            path = write_postcard_file(state, lines)
+            console.print()
+            console.print(f"[green]Saved to {escape(str(path))}[/green]")
 
 
 # ── Ledger subcommands ──────────────────────────────────────────
@@ -878,18 +950,19 @@ def ledger_status() -> None:
     """Show backpack status."""
     state = _require_save()
 
-    from .backpack import BackpackManager
+    from .backpack import BackpackManager, _shorten_address
     from .save import save_game
 
     mgr = BackpackManager(persist=save_game)
     try:
         console.print(mgr.status_line(state))
 
-        if state.backpack.enabled:
-            info = mgr.wallet_info(state)
-            console.print(f"  Address: {info.get('address_short', '?')}")
-            console.print(f"  Settlements: {info.get('settlements', 0)}")
-            console.print(f"  Pending: {info.get('pending', 0)}")
+        bp = state.backpack
+        if bp.enabled:
+            addr = _shorten_address(bp.wallet_address) if bp.wallet_address else "?"
+            console.print(f"  Address: {escape(addr)}")
+            console.print(f"  Settlements: {len(bp.settlements)}")
+            console.print(f"  Pending: {len(bp.pending_settlements)}")
     finally:
         mgr.close()
 
@@ -1068,11 +1141,15 @@ def ledger_wallet() -> None:
     state = _require_save()
 
     from .backpack import BackpackManager
+    from .backpack_models import XRPL_EXTRA_PIP
     from .save import save_game
 
     mgr = BackpackManager(persist=save_game)
     try:
-        info = mgr.wallet_info(state)
+        info = _run_with_spinner(
+            "Checking XRPL wallet balances...",
+            lambda: mgr.wallet_info(state),
+        )
     finally:
         mgr.close()
 
@@ -1080,8 +1157,8 @@ def ledger_wallet() -> None:
         console.print("[dim]No wallet. Enable backpack first.[/dim]")
         raise typer.Exit(0)
 
-    console.print(f"  Address: {info.get('address', '?')}")
-    console.print(f"  Issuer: {info.get('issuer', '?')}")
+    console.print(f"  Address: {escape(str(info.get('address', '?')))}")
+    console.print(f"  Issuer: {escape(str(info.get('issuer', '?')))}")
     console.print(f"  Trust lines: {'Yes' if info.get('trust_lines') else 'No'}")
     console.print(f"  Settlements: {info.get('settlements', 0)}")
     console.print(f"  Pending: {info.get('pending', 0)}")
@@ -1090,11 +1167,20 @@ def ledger_wallet() -> None:
     if balances:
         console.print("  Balances:")
         for code, amount in balances.items():
-            console.print(f"    {code}: {amount}")
+            console.print(f"    {escape(str(code))}: {amount}")
+    elif info.get("extra_missing"):
+        console.print(
+            "  [yellow]Balances: unavailable (xrpl extra missing).[/yellow] "
+            f"Install with: {escape(XRPL_EXTRA_PIP)}"
+        )
     elif info.get("account_missing"):
         console.print(
             "  Balances: this account is not on the XRPL Testnet any more "
             "(the Testnet was most likely reset)."
+        )
+    elif info.get("balances_error"):
+        console.print(
+            "  [yellow]Balances: unavailable (couldn't reach the ledger)[/yellow]"
         )
 
 

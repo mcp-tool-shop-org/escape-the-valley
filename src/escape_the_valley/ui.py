@@ -444,7 +444,10 @@ def show_action_menu() -> str:
     console.print()
     valid_keys = sorted(a[0] for a in actions)
     while True:
-        raw = console.input("[bold]What do you do? [/bold]").strip()
+        try:
+            raw = console.input("[bold]What do you do? [/bold]").strip()
+        except EOFError:
+            return "Q"
         resolved = resolve_action_choice(raw, actions)
         if resolved is not None:
             return resolved
@@ -464,7 +467,10 @@ def show_pace_menu(current: Pace) -> Pace:
         console.print(f"  [bold]{key}[/bold]. {desc}{marker}")
 
     while True:
-        answer = console.input("\n[bold]Set pace: [/bold]").strip()
+        try:
+            answer = console.input("\n[bold]Set pace: [/bold]").strip()
+        except EOFError:
+            return current
         for key, pace, _ in paces:
             if answer == key:
                 return pace

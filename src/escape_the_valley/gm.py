@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import time
 from collections.abc import Callable
 from dataclasses import dataclass
 
@@ -131,6 +132,25 @@ class GMConfig:
         return f"{_normalize_ollama_host(self.host)}/api/generate"
 
 
+def _as_str_field(value: object, default: str = "") -> str:
+    """Return value if it is a non-empty str, else default."""
+    return value if isinstance(value, str) and value else default
+
+
+def _as_str_tags(value: object) -> list[str]:
+    """Coerce raw GM tags field to a list of non-empty strings."""
+    if not isinstance(value, list):
+        return []
+    return [t for t in value if isinstance(t, str) and t]
+
+
+def _as_proposals_list(value: object) -> list[dict]:
+    """Coerce raw GM memory_proposals field to a list of dicts."""
+    if not isinstance(value, list):
+        return []
+    return [dict(p) for p in value if isinstance(p, dict)]
+
+
 def _normalize_choice_hints(choice: dict) -> None:
     """Coerce optional risk_hint/cost_hint fields on a scene choice dict to str."""
     for hint_key in ("risk_hint", "cost_hint"):
@@ -188,16 +208,18 @@ class SceneResponse:
                 _normalize_choice_hints(item)
                 choices.append(item)
         return cls(
-            scene_id=data.get("scene_id") or "",
-            title=data.get("title") or "",
-            narration=data.get("narration") or "",
-            profile=data.get("profile") or "",
-            uncanny_intensity=data.get("uncanny_intensity") or "none",
+            scene_id=_as_str_field(data.get("scene_id")),
+            title=_as_prose(data.get("title")) or "",
+            narration=_as_prose(data.get("narration")) or "",
+            profile=_as_str_field(data.get("profile")),
+            uncanny_intensity=_as_str_field(
+                data.get("uncanny_intensity"), "none",
+            ),
             choices=choices,
-            tags=data.get("tags") or [],
-            gm_aside=data.get("gm_aside") or "",
-            raw_json=data,
-            memory_proposals=data.get("memory_proposals") or [],
+            tags=_as_str_tags(data.get("tags")),
+            gm_aside=_as_str_field(data.get("gm_aside")),
+            raw_json=data if isinstance(data, dict) else {},
+            memory_proposals=_as_proposals_list(data.get("memory_proposals")),
         )
 
 
@@ -212,21 +234,17 @@ class OutcomeResponse:
 
     @classmethod
     def from_dict(cls, data: dict) -> OutcomeResponse:
-        # F-9b0797f9 / F-7cd35cbf — see SceneResponse.from_dict: an explicit
-        # JSON `null` on ANY optional field must degrade to that field's
-        # empty value, not propagate as None — applied to every field here,
-        # not just `memory_proposals`. Every default below is already this
-        # field's natural empty value, so blanket `or` never masks a
-        # falsy-but-meaningful value.
+        # F-9b0797f9 / F-7cd35cbf / F-a845bc3d — coerce null and wrong-typed
+        # fields safely to each field's empty value.
         raw_callout = data.get("callout")
         callout = _as_prose(raw_callout) if raw_callout is not None else None
         return cls(
-            scene_id=data.get("scene_id") or "",
-            outcome_title=data.get("outcome_title") or "",
-            outcome_narration=data.get("outcome_narration") or "",
+            scene_id=_as_str_field(data.get("scene_id")),
+            outcome_title=_as_prose(data.get("outcome_title")) or "",
+            outcome_narration=_as_prose(data.get("outcome_narration")) or "",
             callout=callout or "",
-            oregon_nod=data.get("oregon_nod") or "",
-            memory_proposals=data.get("memory_proposals") or [],
+            oregon_nod=_as_str_field(data.get("oregon_nod")),
+            memory_proposals=_as_proposals_list(data.get("memory_proposals")),
         )
 
 
@@ -307,12 +325,15 @@ def _http_error_body(resp: object) -> str:
     return ""
 
 
+_MAX_STREAM_CHARS = 65_536
+
+
 class GMClient:
     """Ollama GameMaster client with strict JSON parsing and graceful fallback."""
 
     def __init__(self, config: GMConfig | None = None):
         self.config = config or GMConfig()
-        self._client = httpx.Client(timeout=self.config.timeout)
+        self._client_instance: httpx.Client | None = None
         # gm-B-03 — per-outcome counters the 'stats' command surfaces. These
         # are the observable shape of the GM's reliability: how often it was
         # asked, how often it produced usable JSON, and why it didn't when it
@@ -333,6 +354,17 @@ class GMClient:
         self.last_error: str | None = None
         self._host_up = False
         self._available = False
+
+    @property
+    def _client(self) -> httpx.Client:
+        """Lazily allocate the httpx.Client on first HTTP use (F-a74176b2)."""
+        if self._client_instance is None:
+            self._client_instance = httpx.Client(timeout=self.config.timeout)
+        return self._client_instance
+
+    @_client.setter
+    def _client(self, value: httpx.Client | None) -> None:
+        self._client_instance = value
 
     def status(self) -> dict:
         """Readable GM status for the UI (F-254eedb6).
@@ -716,6 +748,8 @@ class GMClient:
         # Streamed path.
         payload["stream"] = True
         streamer = _NarrationStreamer(narration_key)
+        deadline = time.monotonic() + max(0.0, float(self.config.timeout))
+        total_chars = 0
         with self._client.stream(
             "POST", self.config.generate_url, json=payload,
         ) as resp:
@@ -724,14 +758,23 @@ class GMClient:
                 resp.read()
                 return resp.status_code, _http_error_body(resp)
             for line in resp.iter_lines():
+                if time.monotonic() > deadline:
+                    raise httpx.ReadTimeout("GM stream exceeded wall-clock deadline")
                 if not line:
                     continue
                 try:
                     obj = json.loads(line)
                 except json.JSONDecodeError:
                     continue
+                if not isinstance(obj, dict):
+                    continue
                 fragment = obj.get("response", "")
+                if not isinstance(fragment, str):
+                    continue
                 if fragment:
+                    total_chars += len(fragment)
+                    if total_chars > _MAX_STREAM_CHARS:
+                        raise httpx.ReadTimeout("GM stream exceeded response size cap")
                     _safe_emit(on_token, streamer.feed(fragment))
         return 200, streamer.raw
 
@@ -952,13 +995,21 @@ class GMClient:
         self._host_up = True
         self.stats["successes"] += 1
 
-    def _count_profile_drift(self, returned: str, requested: str) -> None:
+    def _count_profile_drift(self, returned: object, requested: str) -> None:
         """gm-B-03 — count when the model wore a different profile than asked."""
-        if requested and returned and returned.lower() != requested.lower():
+        if (
+            isinstance(requested, str)
+            and isinstance(returned, str)
+            and requested
+            and returned
+            and returned.lower() != requested.lower()
+        ):
             self.stats["profile_drifts"] += 1
 
     def close(self) -> None:
-        self._client.close()
+        if self._client_instance is not None:
+            self._client_instance.close()
+            self._client_instance = None
 
 
 def _parse_json(text: str) -> dict | None:
@@ -1038,6 +1089,16 @@ def _validate_scene(data: dict) -> bool:
             return False
         choice["label"] = label
         _normalize_choice_hints(choice)
+
+    if "tags" in data:
+        data["tags"] = _as_str_tags(data.get("tags"))
+    if "memory_proposals" in data:
+        data["memory_proposals"] = _as_proposals_list(data.get("memory_proposals"))
+    for key in ("scene_id", "profile", "gm_aside"):
+        if key in data and not isinstance(data.get(key), str):
+            data[key] = ""
+    if "uncanny_intensity" in data and not _as_str_field(data.get("uncanny_intensity")):
+        data["uncanny_intensity"] = "none"
     return True
 
 
