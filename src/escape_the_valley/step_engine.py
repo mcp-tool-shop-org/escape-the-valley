@@ -215,8 +215,10 @@ class StepEngine:
             "memory_card_failures": 0,
         }
 
-        # ENG-B-05: emit the "GM narration unavailable" note only once per session.
+        # ENG-B-05: emit the "GM narration unavailable" note only once per session
+        # (unless the actionable gm.last_error reason itself changes).
         self._gm_degraded_noted = False
+        self._last_gm_error_noted = ""
 
         # Pending state for multi-step flows
         self._pending_event: EventSkeleton | None = None
@@ -948,18 +950,25 @@ class StepEngine:
         """Record that a GM call returned nothing and the engine fell back to
         deterministic narration (ENG-B-05 / CONTRACT).
 
-        Sets the per-step degraded signal the UI renders, bumps the
-        gm_fallbacks diagnostic, and — the first time it happens in a session —
-        appends a single, calm line so the player understands the shift in voice
-        without it nagging on every event thereafter.
+        Sets the per-step degraded signal the UI renders (preferring any
+        actionable recovery message in ``gm.last_error``), bumps the
+        gm_fallbacks diagnostic, and — once per session or when the error
+        changes — appends a single, calm line so the player understands why
+        and how to recover without nagging on every event thereafter.
         """
+        detail = (getattr(self.gm, "last_error", None) or "").strip()
+        effective = detail or reason
         self.diagnostics["gm_fallbacks"] += 1
         self.msgs.gm_degraded = True
-        self.msgs.gm_degraded_reason = reason
-        if not self._gm_degraded_noted:
+        self.msgs.gm_degraded_reason = effective
+        if not self._gm_degraded_noted or (
+            detail and detail != self._last_gm_error_noted
+        ):
             self._gm_degraded_noted = True
+            if detail:
+                self._last_gm_error_noted = detail
             self.msgs.lines.append(
-                "GM narration unavailable -- using the trail's own voice."
+                f"GM narration unavailable ({effective}) -- using the trail's own voice."
             )
 
     def _apply_memory_proposals(self, proposals, source: str) -> None:

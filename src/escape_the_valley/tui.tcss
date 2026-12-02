@@ -38,10 +38,23 @@ Screen {
 
 #eventbar {
   dock: bottom;
-  height: 9;
-  border-top: tall #2a3440;
-  padding: 1 2;
+  height: auto;
+  min-height: 3;
+  max-height: 6;
+  padding: 0 1;
   background: #0f1620;
+}
+
+#help:focus,
+#journal:focus,
+#end_screen:focus,
+#ledger_menu:focus,
+#wallet_info:focus,
+#learn_more:focus,
+#ledger_proof:focus,
+#narration:focus,
+#supplies:focus {
+  border: round #5ea8ff;
 }
 
 #overlays {

@@ -117,6 +117,7 @@ class EnableResult:
     success: bool
     message: str
     wallet_address: str = ""
+    error_kind: str = ""
 
 
 @dataclass
@@ -125,6 +126,7 @@ class SettlementResult:
     message: str
     txids: list[str] | None = None
     record: SettlementRecord | None = None
+    error_kind: str = ""
 
 
 @dataclass
@@ -132,6 +134,7 @@ class SendResult:
     success: bool
     message: str
     txid: str = ""
+    error_kind: str = ""
 
 
 # ── Helpers ───────────────────────────────────────────────────────
@@ -356,6 +359,37 @@ _MISSING_SECRETS_MSG = (
 )
 
 
+def accepted_parcel_deltas(
+    contents: dict[str, int],
+    cap: int = PARCEL_ACCEPT_CAP,
+) -> tuple[dict[str, int], bool]:
+    """Return actual clamped parcel deltas applied and whether cap triggered."""
+    applied: dict[str, int] = {}
+    capped = False
+    for key, amount in contents.items():
+        if key not in XRPL_TOKEN_MAP:
+            continue
+        clamped = max(0, min(amount, cap))
+        if amount > cap:
+            capped = True
+        applied[key] = clamped
+    return applied, capped
+
+
+def format_accepted_parcel(
+    contents: dict[str, int],
+    cap: int = PARCEL_ACCEPT_CAP,
+) -> str:
+    """Format accepted parcel deltas accurately (including cap notice)."""
+    applied, capped = accepted_parcel_deltas(contents, cap=cap)
+    if not applied:
+        return "no valid supplies"
+    summary = ", ".join(f"+{v} {k}" for k, v in applied.items())
+    if capped:
+        summary += f" (capped at {cap})"
+    return summary
+
+
 def _marker_key(marker: object) -> str:
     """Canonical hashable key for AccountTx pagination markers."""
     try:
@@ -497,6 +531,9 @@ class BackpackManager:
         # Set by _retry_pending when a saved account is gone from the
         # ledger (a Testnet reset), so `trail ledger reconcile` can say why.
         self.missing_account: str | None = None
+        # Error kind from last _retry_pending pass ("", "extra_missing",
+        # "missing_secrets", "network") so reconcile CLI hints accurately.
+        self.last_retry_error_kind: str = ""
 
     def _persist_state(self, state: RunState) -> None:
         """Invoke the ``persist`` hook, if any, tolerating its failure.
@@ -545,6 +582,7 @@ class BackpackManager:
             return EnableResult(
                 success=False,
                 message=XRPL_EXTRA_MISSING_MSG,
+                error_kind="extra_missing",
             )
 
         bp = state.backpack
@@ -571,6 +609,7 @@ class BackpackManager:
             return EnableResult(
                 success=False,
                 message=_MISSING_SECRETS_MSG,
+                error_kind="missing_secrets",
             )
 
         if bp.wallet_address and bp.issuer_secret and _setup_complete(bp):
@@ -712,6 +751,7 @@ class BackpackManager:
                     "Ledger Backpack stays OFF. "
                     "You can try again at the next town."
                 ),
+                error_kind="network",
             )
 
     def settle(self, state: RunState, location: str) -> SettlementResult:
@@ -748,12 +788,18 @@ class BackpackManager:
         """
         if not _HAS_XRPL:
             return SettlementResult(
-                success=False, message=XRPL_EXTRA_MISSING_MSG,
+                success=False,
+                message=XRPL_EXTRA_MISSING_MSG,
+                error_kind="extra_missing",
             )
 
         bp = state.backpack
         if not bp.enabled or not bp.wallet_address:
-            return SettlementResult(success=False, message="Backpack not enabled")
+            return SettlementResult(
+                success=False,
+                message="Backpack not enabled. Run: trail ledger enable",
+                error_kind="not_enabled",
+            )
 
         if not bp.wallet_secret or not bp.issuer_secret:
             log.warning(
@@ -763,6 +809,7 @@ class BackpackManager:
             return SettlementResult(
                 success=False,
                 message=_MISSING_SECRETS_MSG,
+                error_kind="missing_secrets",
             )
 
         # Retry any pending settlements first
@@ -940,6 +987,7 @@ class BackpackManager:
             ),
             txids=confirmed_txids or None,
             record=pending_record,
+            error_kind="network",
         )
 
     def _find_missing_account(self, client, bp) -> str | None:
@@ -994,10 +1042,12 @@ class BackpackManager:
         # Only this pass's finding counts: a reused manager must not carry
         # an earlier pass's missing account.
         self.missing_account = None
+        self.last_retry_error_kind = ""
         if not bp.pending_settlements:
             return
 
         if not _HAS_XRPL:
+            self.last_retry_error_kind = "extra_missing"
             return
 
         # F-86a4c19c: skip unknown pending keys like accept_parcel so a
@@ -1025,6 +1075,7 @@ class BackpackManager:
                 "Retry settlement skipped for run %s: missing local secrets",
                 state.run_id,
             )
+            self.last_retry_error_kind = "missing_secrets"
             return
 
         try:
@@ -1035,6 +1086,7 @@ class BackpackManager:
         except Exception as e:  # noqa: BLE001 - degrade; retry later
             log.warning("Retry settlement setup failed: %s", e)
             bp.last_settle_failed = True
+            self.last_retry_error_kind = "network"
             return
 
         if missing:
@@ -1206,6 +1258,7 @@ class BackpackManager:
         )
         if bp.pending_settlements:
             bp.last_settle_failed = True
+            self.last_retry_error_kind = "network"
         elif moved:
             bp.last_settle_failed = False
 
@@ -1225,7 +1278,8 @@ class BackpackManager:
         if not bp.enabled or not bp.wallet_address:
             return SendResult(
                 success=False,
-                message="Ledger Backpack is not enabled.",
+                message="Ledger Backpack is not enabled. Run: trail ledger enable",
+                error_kind="not_enabled",
             )
 
         # Input validation (no xrpl-py needed)
@@ -1234,26 +1288,37 @@ class BackpackManager:
             return SendResult(
                 success=False,
                 message=f"Unknown supply '{supply}'. Valid: {valid}",
+                error_kind="validation",
             )
 
         if amount <= 0:
-            return SendResult(success=False, message="Amount must be positive.")
+            return SendResult(
+                success=False,
+                message="Amount must be positive.",
+                error_kind="validation",
+            )
 
         current = state.supplies.get(supply)
         if current < amount:
             return SendResult(
                 success=False,
                 message=f"Not enough {supply} (have {current}, need {amount}).",
+                error_kind="validation",
             )
 
         if recipient == bp.wallet_address:
-            return SendResult(success=False, message="Cannot send to yourself.")
+            return SendResult(
+                success=False,
+                message="Cannot send to yourself.",
+                error_kind="validation",
+            )
 
         # XRPL required for actual send (F-64e78470: same pip extra as enable)
         if not _HAS_XRPL:
             return SendResult(
                 success=False,
                 message=XRPL_EXTRA_MISSING_MSG,
+                error_kind="extra_missing",
             )
 
         if not bp.wallet_secret:
@@ -1264,6 +1329,7 @@ class BackpackManager:
             return SendResult(
                 success=False,
                 message=_MISSING_SECRETS_MSG,
+                error_kind="missing_secrets",
             )
 
         # Build memo and send XRP micropayment (12 drops = minimum)
@@ -1315,6 +1381,7 @@ class BackpackManager:
                     "The ledger is quiet. Couldn't send the parcel right now. "
                     "Your supplies are unchanged."
                 ),
+                error_kind="network",
             )
 
     def check_parcels(self, state: RunState) -> list[ParcelRecord]:
@@ -1475,10 +1542,8 @@ class BackpackManager:
         if parcel.accepted or parcel.parcel_id.startswith("refused:"):
             return False
 
-        for key, amount in parcel.contents.items():
-            if key not in XRPL_TOKEN_MAP:
-                continue
-            capped_amount = max(0, min(amount, cap))
+        applied, _ = accepted_parcel_deltas(parcel.contents, cap=cap)
+        for key, capped_amount in applied.items():
             current = state.supplies.get(key)
             state.supplies.set(key, current + capped_amount)
 

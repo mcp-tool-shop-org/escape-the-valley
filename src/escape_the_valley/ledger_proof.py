@@ -560,7 +560,7 @@ def proof_player_save(state, *, manager=None) -> PlayerProofResult:
     (balance, conservation with a real snapshot, on-chain memo) is FAIL.
     """
     from .backpack import BackpackManager
-    from .backpack_models import XRPL_EXTRA_MISSING_MSG
+    from .backpack_models import XRPL_EXTRA_MISSING_MSG, XRPL_EXTRA_PIP
 
     bp = state.backpack
     notes: list[str] = []
@@ -569,8 +569,8 @@ def proof_player_save(state, *, manager=None) -> PlayerProofResult:
         md = _banner(
             "INCONCLUSIVE",
             "Backpack is not enabled on this save. "
-            "Enable it, play, then run `trail ledger proof` on the loaded run "
-            "— not the throwaway faucet harness.",
+            "Enable Ledger Backpack, play the run, then run `trail ledger proof` "
+            "to check your receipts.",
         )
         return PlayerProofResult(
             verdict="INCONCLUSIVE",
@@ -588,7 +588,7 @@ def proof_player_save(state, *, manager=None) -> PlayerProofResult:
                 verdict="INCONCLUSIVE",
                 report=None,
                 markdown=md,
-                notes=["xrpl extra missing"],
+                notes=[f"xrpl extra missing (install: {XRPL_EXTRA_PIP})"],
             )
 
         minted = minted_snapshot_of(bp)

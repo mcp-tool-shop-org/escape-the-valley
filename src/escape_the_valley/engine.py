@@ -110,6 +110,27 @@ class GameEngine:
                 )
         self.event_library = build_event_library()
         self.gm = GMClient(gm_config)
+        self._gm_degraded_noted = False
+        self._last_gm_error_noted = ""
+
+    def _note_gm_fallback(
+        self, fallback_detail: str = "storyteller unavailable",
+    ) -> None:
+        """Surface gm.last_error calmly once per session or error change."""
+        if not self.gm.config.enabled:
+            return
+        detail = (getattr(self.gm, "last_error", None) or "").strip()
+        effective = detail or fallback_detail
+        if not self._gm_degraded_noted or (
+            detail and detail != self._last_gm_error_noted
+        ):
+            self._gm_degraded_noted = True
+            if detail:
+                self._last_gm_error_noted = detail
+            show_message(
+                f"GM narration unavailable ({effective}) -- using the trail's own voice.",
+                "dim",
+            )
 
     def close(self) -> None:
         """Release engine resources (e.g. GM HTTP client)."""
@@ -774,6 +795,8 @@ class GameEngine:
                 for letter, c in zip(letters, scene.choices, strict=False)
             ]
         else:
+            if self.gm.config.enabled:
+                self._note_gm_fallback("scene narration unavailable")
             title = event.title
             narration = event.fallback_narration
             choices = [
@@ -869,6 +892,8 @@ class GameEngine:
                 callout = gm_outcome.callout
 
         if not outcome_narration:
+            if self.gm.config.enabled and scene:
+                self._note_gm_fallback("outcome narration unavailable")
             outcome_title = "Outcome"
             outcome_narration = _build_fallback_callout(outcome)
             callout = ""
