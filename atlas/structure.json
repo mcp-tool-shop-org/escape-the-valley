@@ -8688,7 +8688,7 @@
           ]
         },
         {
-          "hash": "338eca873b3941bf9f6b6c66f25871b166e8fac065bffc07ef25a0539fbb98ea",
+          "hash": "86dae76187a3d7cdcc4db7691c89395e366959bc513bd449c43cd41ea4c3fd8f",
           "path": "src/escape_the_valley/tui.tcss"
         },
         {
@@ -8701,82 +8701,77 @@
             {
               "in": "_reflow_hud",
               "kind": "except",
-              "line": 962
+              "line": 966
             },
             {
               "in": "_render_all",
               "kind": "except",
-              "line": 1149
+              "line": 1153
             },
             {
               "in": "_dispatch_ui",
               "kind": "except",
-              "line": 1298
+              "line": 1302
             },
             {
               "in": "_dispatch_ui",
               "kind": "raise",
-              "line": 1303
+              "line": 1307
             },
             {
               "in": "_call_ui",
               "kind": "except",
-              "line": 1311
+              "line": 1315
             },
             {
               "in": "on_unmount",
               "kind": "except",
-              "line": 1321
+              "line": 1325
             },
             {
               "in": "action_change_pace",
               "kind": "except",
-              "line": 1507
+              "line": 1511
             },
             {
               "in": "_on_narration_token",
               "kind": "except",
-              "line": 1598
+              "line": 1602
             },
             {
               "in": "_epilogue_worker",
               "kind": "except",
-              "line": 1660
+              "line": 1664
             },
             {
               "in": "_compute_epilogue",
               "kind": "except",
-              "line": 1682
+              "line": 1686
             },
             {
               "in": "action_copy_postcard",
               "kind": "except",
-              "line": 1720
+              "line": 1724
             },
             {
               "in": "_has_worker_runtime",
               "kind": "except",
-              "line": 1734
+              "line": 1738
             },
             {
               "in": "_worker_failed",
               "kind": "except",
-              "line": 1800
+              "line": 1804
             },
             {
               "in": "_worker_failed",
               "kind": "except",
-              "line": 1811
+              "line": 1815
             },
             {
               "in": "_step_worker",
               "kind": "except",
-              "line": 1858
-            },
-            {
-              "in": "_enable_worker",
-              "kind": "except",
-              "line": 1949
+              "line": 1862
             },
             {
               "in": "_enable_worker",
@@ -8784,37 +8779,42 @@
               "line": 1953
             },
             {
+              "in": "_enable_worker",
+              "kind": "except",
+              "line": 1957
+            },
+            {
               "in": "_settle_worker",
               "kind": "except",
-              "line": 2050
+              "line": 2054
             },
             {
               "in": "_wallet_info_worker",
               "kind": "except",
-              "line": 2110
+              "line": 2114
             },
             {
               "in": "_ledger_proof_worker",
               "kind": "except",
-              "line": 2163
+              "line": 2167
             },
             {
               "in": "action_send_parcel",
               "kind": "except",
-              "line": 2213
+              "line": 2217
             },
             {
               "in": "on_input_submitted",
               "kind": "except",
-              "line": 2253
+              "line": 2257
             },
             {
               "in": "_send_parcel_worker",
               "kind": "except",
-              "line": 2323
+              "line": 2327
             }
           ],
-          "hash": "689a9c7e8487a23d35525249329250f6e85e2bc1efbe172f145f7890bcd4366b",
+          "hash": "cf64d0e2f53571d6f23a66f60fb0cbba43d7febf6d5e8e2e1df56a1bbd211644",
           "importOrder": [
             "src/escape_the_valley/backpack_ui.py",
             "src/escape_the_valley/resources.py",
@@ -10103,14 +10103,28 @@
             "test_journal_rejects_non_positive_limit",
             "test_ledger_settle_disabled_names_enable_command",
             "test_parcel_accept_cli_reports_clamped_cap_honestly",
-            "test_postcard_help_is_free_of_internal_ticket_ids"
+            "test_postcard_help_is_free_of_internal_ticket_ids",
+            "test_tui_narrow_stack_focus_and_end_screen_overlay_order"
           ],
-          "hash": "f7a4e1687767e89a5900dbaafa1f4cd55386b026d7fa32ff3427ed7d4bf758df",
-          "importsFiles": [
+          "hash": "d2d6ad07efc01349ce8aa10184765e041a043d71ecb95ba11d3815ed3eb71724",
+          "importOrder": [
             "src/escape_the_valley/backpack.py",
             "src/escape_the_valley/backpack_models.py",
             "src/escape_the_valley/cli.py",
             "src/escape_the_valley/save.py",
+            "src/escape_the_valley/worldgen.py",
+            "src/escape_the_valley/gm.py",
+            "src/escape_the_valley/step_engine.py",
+            "src/escape_the_valley/tui_app.py"
+          ],
+          "importsFiles": [
+            "src/escape_the_valley/backpack.py",
+            "src/escape_the_valley/backpack_models.py",
+            "src/escape_the_valley/cli.py",
+            "src/escape_the_valley/gm.py",
+            "src/escape_the_valley/save.py",
+            "src/escape_the_valley/step_engine.py",
+            "src/escape_the_valley/tui_app.py",
             "src/escape_the_valley/worldgen.py"
           ],
           "path": "tests/test_stage_c_regressions.py",
@@ -11778,7 +11792,7 @@
   ],
   "engine": "1.27.0",
   "generatedFrom": {
-    "commit": "b80433278cb799d6533080dfc46f655f1d7686e3",
+    "commit": "18f9a9d1b073f73f563b7348f26b82ec133bffcd",
     "tracked": 721
   },
   "landings": [

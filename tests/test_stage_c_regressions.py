@@ -63,3 +63,42 @@ def test_parcel_accept_cli_reports_clamped_cap_honestly(tmp_path: Path, monkeypa
     assert res.exit_code == 0
     assert f"+{PARCEL_ACCEPT_CAP} food" in res.output
     assert "+50 food" not in res.output
+
+
+def test_tui_narrow_stack_focus_and_end_screen_overlay_order() -> None:
+    """60x24 mount keeps #status focused at scroll_y=0; EndScreen transient overlays focus."""
+    import asyncio
+
+    from escape_the_valley.gm import GMConfig
+    from escape_the_valley.step_engine import StepEngine
+    from escape_the_valley.tui_app import LedgerTrailApp
+
+    async def _run() -> None:
+        eng = StepEngine(create_new_run(seed=7), GMConfig(enabled=False), autosave=False)
+        tui_app = LedgerTrailApp(engine=eng)
+        async with tui_app.run_test(size=(60, 24)) as pilot:
+            await pilot.pause()
+            assert tui_app.focused is not None
+            assert tui_app.focused.id == "status"
+            assert tui_app.query_one("#main").scroll_y == 0.0
+
+            eng.state.game_over = True
+            tui_app._begin_end_screen()
+            await pilot.pause()
+            assert tui_app.focused is not None
+            assert tui_app.focused.id == "end_screen"
+
+            await pilot.press("question_mark")
+            await pilot.pause()
+            assert tui_app.show_help is True
+            assert tui_app.focused is not None
+            assert tui_app.focused.id == "help"
+
+            await pilot.press("escape")
+            await pilot.pause()
+            assert tui_app.show_help is False
+            assert tui_app.focused is not None
+            assert tui_app.focused.id == "end_screen"
+
+    asyncio.run(_run())
+
