@@ -101,14 +101,29 @@ class TestSmokeTestBinary:
         assert "ESCAPE_THE_VALLEY_SMOKE_TUI_CHECK" not in recorded[1][1]
         assert "ESCAPE_THE_VALLEY_SMOKE_EVENT_COUNT" not in recorded[2][1]
 
-    def test_main_usage_and_missing_binary(self, tmp_path, monkeypatch):
+    def test_main_usage_and_missing_binary(self, tmp_path, monkeypatch, capsys):
         monkeypatch.setattr(sys, "argv", ["smoke_test_binary.py"])
-        assert _SMOKE_MOD.main() == 2
+        with pytest.raises(SystemExit) as exc:
+            _SMOKE_MOD.main()
+        assert exc.value.code == 2
+        assert "usage:" in capsys.readouterr().err.lower()
+
+        with pytest.raises(SystemExit) as exc_extra:
+            _SMOKE_MOD.main(["a", "b"])
+        assert exc_extra.value.code == 2
 
         monkeypatch.setattr(
             sys, "argv", ["smoke_test_binary.py", str(tmp_path / "missing")]
         )
         assert _SMOKE_MOD.main() == 1
+
+    def test_main_help_exits_zero(self, capsys):
+        with pytest.raises(SystemExit) as exc:
+            _SMOKE_MOD.main(["--help"])
+        assert exc.value.code == 0
+        out = capsys.readouterr().out
+        assert "usage:" in out.lower()
+        assert "binary" in out.lower()
 
     def test_run_passes_stdin_devnull(self, monkeypatch):
         captured: dict = {}
@@ -269,6 +284,52 @@ class TestSimScriptsValidation:
         assert "num_runs must be >= 1" in capsys.readouterr().err
         assert simulate.main(["-3"]) == 2
         assert "num_runs must be >= 1" in capsys.readouterr().err
+
+    def test_sim_scripts_help_and_extra_args(self, capsys):
+        sim_skilled = _load_script("scripts/sim_skilled.py", "sim_skilled")
+        simulate = _load_script("scripts/simulate.py", "simulate")
+        for mod in (simulate, sim_skilled):
+            with pytest.raises(SystemExit) as exc_help:
+                mod.main(["--help"])
+            assert exc_help.value.code == 0
+            assert "num_runs" in capsys.readouterr().out
+
+            with pytest.raises(SystemExit) as exc_extra:
+                mod.main(["5", "extra"])
+            assert exc_extra.value.code == 2
+            assert capsys.readouterr().err
+
+    def test_ledger_proof_cli_validation_and_stderr(self, monkeypatch, capsys):
+        ledger_mod = _load_script("scripts/ledger_proof.py", "ledger_proof_script")
+
+        with pytest.raises(SystemExit) as exc_help:
+            ledger_mod.main(["--help"])
+        assert exc_help.value.code == 0
+        assert "--max-steps" in capsys.readouterr().out
+
+        assert ledger_mod.main(["--max-steps", "0"]) == 2
+        assert "--max-steps must be >= 1" in capsys.readouterr().err
+
+        def fake_run_proof(seed, max_steps=600, on_progress=None):
+            if on_progress is not None:
+                from escape_the_valley.worldgen import create_new_run
+
+                on_progress(create_new_run(seed=seed))
+            raise RuntimeError("faucet offline")
+
+        monkeypatch.setattr(ledger_mod, "run_proof", fake_run_proof)
+        assert ledger_mod.main(["--seed", "42"]) == 2
+        captured = capsys.readouterr()
+        assert "[ERROR] faucet offline" in captured.err
+        assert "[ERROR]" not in captured.out
+
+    def test_yaml_to_json_help_exits_zero(self, capsys):
+        yaml_mod = _load_script("scripts/yaml_to_json.py", "yaml_to_json")
+        with pytest.raises(SystemExit) as exc:
+            yaml_mod.main(["--help"])
+        assert exc.value.code == 0
+        out = capsys.readouterr().out
+        assert "event_skeletons.json" in out
 
     @pytest.mark.parametrize(
         "argv,flag",

@@ -42,6 +42,7 @@ Exits 0 on success, 1 on any smoke-test failure, 2 on usage error.
 """
 from __future__ import annotations
 
+import argparse
 import os
 import subprocess
 import sys
@@ -122,12 +123,14 @@ def _fail(message: str, result: subprocess.CompletedProcess | None = None) -> in
     return 1
 
 
-def main() -> int:
-    if len(sys.argv) != 2:
-        print("usage: smoke_test_binary.py <path-to-binary>", file=sys.stderr)
-        return 2
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        description="Post-build smoke test for the PyInstaller-frozen escape-the-valley binary.",
+    )
+    parser.add_argument("binary", help="Path to the built release binary")
+    args = parser.parse_args(argv)
 
-    binary = str(Path(sys.argv[1]).resolve())
+    binary = str(Path(args.binary).resolve())
     if not Path(binary).exists():
         print(f"SMOKE TEST FAILED: binary not found at {binary}", file=sys.stderr)
         return 1
