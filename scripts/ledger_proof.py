@@ -28,7 +28,7 @@ from escape_the_valley.ledger_proof import (  # noqa: E402
 )
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="XRPL ledger reconciliation proof")
     parser.add_argument("--seed", type=int, default=1015,
                         help="RNG seed (default 1015 — a known-winning run)")
@@ -36,7 +36,13 @@ def main() -> int:
                         help="output directory for the report")
     parser.add_argument("--max-steps", type=int, default=600,
                         help="max engine steps before giving up")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
+    if args.max_steps < 1:
+        print(
+            f"[ERROR] --max-steps must be >= 1 (got {args.max_steps})",
+            file=sys.stderr,
+        )
+        return 2
 
     print(f"Ledger reconciliation proof — seed {args.seed} (Testnet)")
     print("Funding throwaway faucet wallets and driving a full run...")
@@ -52,12 +58,13 @@ def main() -> int:
             f"food {state.supplies.food:>3} water {state.supplies.water:>3}  "
             f"settled {settled} pending {pending}",
             end="\r",
+            flush=True,
         )
 
     try:
         report = run_proof(args.seed, max_steps=args.max_steps, on_progress=_progress)
     except RuntimeError as exc:
-        print(f"\n[ERROR] {exc}")
+        print(f"\n[ERROR] {exc}", file=sys.stderr)
         return 2
 
     elapsed = time.perf_counter() - started

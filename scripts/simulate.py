@@ -11,6 +11,7 @@ The bot plays a maintenance-aware survival strategy:
 
 from __future__ import annotations
 
+import argparse
 import sys
 from collections import Counter
 from pathlib import Path
@@ -123,15 +124,18 @@ def simulate_run(seed: int, max_steps: int = 600) -> dict:
 
 
 def main(argv: list[str] | None = None) -> int:
-    args = sys.argv[1:] if argv is None else argv
-    if args:
-        try:
-            num_runs = int(args[0])
-        except ValueError:
-            print(f"[ERROR] invalid num_runs: {args[0]!r}", file=sys.stderr)
-            return 2
-    else:
-        num_runs = 20
+    parser = argparse.ArgumentParser(
+        description="Run N headless survival simulations (GM off).",
+    )
+    parser.add_argument(
+        "num_runs",
+        nargs="?",
+        type=int,
+        default=20,
+        help="number of simulation runs (default: 20)",
+    )
+    parsed = parser.parse_args(argv)
+    num_runs = parsed.num_runs
     if num_runs < 1:
         print(
             f"[ERROR] num_runs must be >= 1 (got {num_runs})",

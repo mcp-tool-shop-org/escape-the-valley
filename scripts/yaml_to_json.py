@@ -12,6 +12,7 @@ cleanup pass may want to delete this script outright now that its inputs are
 gone, but that is a separate, larger decision than closing the immediate
 data-loss hole.
 """
+import argparse
 import json
 from pathlib import Path
 
@@ -155,7 +156,16 @@ def parse_yaml_events(text: str) -> list[dict]:
     return events
 
 
-def main():
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        description=(
+            "Legacy one-time converter: parses event skeletons*.txt files into "
+            "src/escape_the_valley/data/event_skeletons.json (source .txt files "
+            "are no longer tracked; refuses to overwrite with <100 events)."
+        ),
+    )
+    parser.parse_args(argv)
+
     files = [
         ("f1", ROOT / "event skeletons.txt"),
         ("f2", ROOT / "event skeletons_2.txt"),
@@ -200,7 +210,8 @@ def main():
 
     out.write_text(json.dumps(all_events, indent=2), encoding="utf-8")
     print(f"\nWrote {len(all_events)} events to {out}")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
