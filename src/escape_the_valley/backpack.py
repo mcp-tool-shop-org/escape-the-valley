@@ -597,6 +597,12 @@ class BackpackManager:
             if XRPL_RESOURCES - bp.last_settled_supplies.keys():
                 for key, (code, _display) in XRPL_TOKEN_MAP.items():
                     if key in bp.last_settled_supplies:
+                        # F-28796a70: restore partial mint snapshot from prior
+                        # Step 4 progress before skipping so stamp_minted_snapshot()
+                        # below sees all 5 keys once the remaining resources mint.
+                        bp.minted_initial.setdefault(
+                            key, int(bp.last_settled_supplies[key]),
+                        )
                         continue  # already minted (or needed none) previously
                     amount = state.supplies.get(key)
                     if amount > 0:

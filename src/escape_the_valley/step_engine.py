@@ -249,13 +249,13 @@ class StepEngine:
     def _check_initial_phase(self) -> None:
         """Set phase based on current state (e.g. after load)."""
         if self.state.game_over:
-            self._clear_pending_event()
+            self._clear_pending_event(clear_msgs=True)
             self.phase = GamePhase.GAME_OVER
             return
         if self.state.pending_event is not None:
             self._hydrate_pending_event(self.state.pending_event)
 
-    def _clear_pending_event(self) -> None:
+    def _clear_pending_event(self, *, clear_msgs: bool = False) -> None:
         """Reset both engine-local and persisted pending-event state."""
         self._pending_event = None
         self._pending_event_choices = []
@@ -264,6 +264,10 @@ class StepEngine:
         self._pending_event_title = ""
         self._pending_event_narration = ""
         self.state.pending_event = None
+        if clear_msgs:
+            self.msgs.event_title = ""
+            self.msgs.event_narration = ""
+            self.msgs.event_choices = []
 
     def _build_pending_event_snapshot(self) -> dict | None:
         """Build a JSON-safe snapshot of the active pending event."""
@@ -644,8 +648,9 @@ class StepEngine:
         # Resource crisis check after consumption
         check_resource_crises(self.state)
 
-        # Random event (~60% chance)
-        self._maybe_trigger_event()
+        # Random event (~60% chance) — skip if already defeated this leg (F-14c32775).
+        if not check_game_over(self.state):
+            self._maybe_trigger_event()
 
         # Morale
         update_morale(self.state)
@@ -1170,7 +1175,7 @@ class StepEngine:
             gm_out = self.gm.generate_outcome(
                 self.state,
                 event,
-                self.msgs.event_title or event.title,
+                self._pending_event_title or event.title,
                 choice_id,
                 choice_label,
                 outcome_facts,
@@ -1198,9 +1203,9 @@ class StepEngine:
             day=self.state.day,
             location=node.name if node else "unknown",
             event_id=event.event_id,
-            scene_title=self.msgs.event_title or event.title,
+            scene_title=self._pending_event_title or event.title,
             narration=(
-                self.msgs.event_narration
+                self._pending_event_narration
                 or event.fallback_narration
             )[:300],
             choice_made=f"{choice_id}: {choice_label}",
@@ -1621,7 +1626,7 @@ class StepEngine:
                 self.msgs.lines.append(
                     f"The journey ends. Cause: {cause}."
                 )
-            self._clear_pending_event()
+            self._clear_pending_event(clear_msgs=True)
             self.phase = GamePhase.GAME_OVER
             # EC-04: grade the ending exactly once, on the terminal transition.
             # Reads only existing state, draws no RNG → deterministic with GM off.
@@ -1659,7 +1664,7 @@ class StepEngine:
                     and self.state.supplies.parts <= 0
                     else "The trail"
                 )
-            self._clear_pending_event()
+            self._clear_pending_event(clear_msgs=True)
             self.phase = GamePhase.GAME_OVER
 
         ending = compute_ending(self.state)

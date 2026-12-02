@@ -154,6 +154,8 @@ class GameEngine:
                     show_message("Game saved.", "bold green")
                     return
 
+                # F-f806dbe2: CLI play supersedes any saved TUI mid-event snapshot.
+                self.state.pending_event = None
                 self._check_game_over()
 
                 # Autosave after each action
@@ -166,6 +168,7 @@ class GameEngine:
                     style,
                 )
             show_game_over(self.state)
+            self.state.pending_event = None
             self._save()
         finally:
             self.close()
@@ -291,8 +294,9 @@ class GameEngine:
         # Resource crisis check after consumption
         check_resource_crises(self.state)
 
-        # Random event
-        self._trigger_event()
+        # Random event — skip if the party/wagon already lost this leg (F-14c32775).
+        if not check_game_over(self.state):
+            self._trigger_event()
 
         # Morale update
         update_morale(self.state)

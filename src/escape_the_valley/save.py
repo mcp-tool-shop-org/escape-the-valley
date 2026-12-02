@@ -744,7 +744,9 @@ def _backpack_to_dict(bp: BackpackState) -> dict:
         "nudge_shown": bp.nudge_shown,
         "nudge_dismissed": bp.nudge_dismissed,
     }
-    # Preserve byte-for-byte state hash on default/healthy runs (only emit when True).
+    # Preserve byte-for-byte state hash on default/healthy runs (only emit when non-empty/True).
+    if bp.minted_initial:
+        data["minted_initial"] = dict(bp.minted_initial)
     if bp.last_settle_failed:
         data["last_settle_failed"] = True
     return data
@@ -757,6 +759,16 @@ def _load_backpack(data: dict) -> BackpackState:
     if not isinstance(data, dict):
         raise TypeError(f"backpack must be a dict, got {type(data).__name__}")
 
+    raw_minted = data.get("minted_initial")
+    minted_initial: dict[str, int] = {}
+    if isinstance(raw_minted, dict):
+        for k, v in raw_minted.items():
+            if isinstance(k, str):
+                try:
+                    minted_initial[k] = int(v)
+                except (TypeError, ValueError):
+                    continue
+
     return BackpackState(
         enabled=data.get("enabled", False),
         wallet_address=data.get("wallet_address") or "",
@@ -766,6 +778,7 @@ def _load_backpack(data: dict) -> BackpackState:
         trust_lines_ready=data.get("trust_lines_ready", False),
         last_settled_supplies=data.get("last_settled_supplies") or {},
         last_settlement_day=data.get("last_settlement_day", 0),
+        minted_initial=minted_initial,
         settlements=[
             SettlementRecord(
                 day=s.get("day", 0),
