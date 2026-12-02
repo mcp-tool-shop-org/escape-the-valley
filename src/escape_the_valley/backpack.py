@@ -9,6 +9,7 @@ reports unavailable and all operations are no-ops.
 
 from __future__ import annotations
 
+import json
 import logging
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -349,6 +350,54 @@ def _ledger_result(resp, account: str) -> dict:
     return result
 
 
+_MISSING_SECRETS_MSG = (
+    "Local wallet secrets (.trail/secrets.json) are missing or unreadable. "
+    "Cannot sign XRPL transactions for this save."
+)
+
+
+def _marker_key(marker: object) -> str:
+    """Canonical hashable key for AccountTx pagination markers."""
+    try:
+        return json.dumps(marker, sort_keys=True, default=str)
+    except TypeError:
+        return repr(marker)
+
+
+def _run_bounded(
+    fn: Callable[[], object],
+    *,
+    deadline: float | None = None,
+    label: str = "XRPL operation",
+):
+    """Run a synchronous XRPL call on a daemon thread under a wall-clock deadline."""
+    import threading
+
+    if deadline is None:
+        deadline = XRPL_WRITE_DEADLINE
+
+    result: dict = {}
+
+    def _worker() -> None:
+        try:
+            result["value"] = fn()
+        except BaseException as exc:  # noqa: BLE001 - re-raised on the caller thread
+            result["error"] = exc
+
+    worker = threading.Thread(target=_worker, daemon=True)
+    worker.start()
+    worker.join(deadline)
+
+    if worker.is_alive():
+        raise WriteTimeoutError(
+            f"{label} exceeded {deadline:.0f}s deadline "
+            f"(testnet stalled); degrading to offline/pending"
+        )
+    if "error" in result:
+        raise result["error"]
+    return result["value"]
+
+
 def _submit_and_wait_bounded(tx, client, signer, *, deadline: float | None = None):
     """Run ``submit_and_wait`` with a wall-clock deadline (ledger-B02 WRITE).
 
@@ -359,46 +408,31 @@ def _submit_and_wait_bounded(tx, client, signer, *, deadline: float | None = Non
     the *number* of round-trips is unbounded; only an outer wall-clock deadline
     makes the WRITE path honor the "never hang, degrade to offline" guarantee.
 
-    We drive the (synchronous) ``submit_and_wait`` on a daemon worker thread and
-    wait at most ``deadline`` seconds for it. On timeout we raise
-    ``WriteTimeoutError`` so the caller degrades exactly as it would for any other
-    submit failure (settle → pending, send_parcel → supplies unchanged, enable
-    → stays OFF). The worker is a daemon: if the underlying socket is wedged
-    past the per-request timeout the thread cannot be force-killed, but it can
-    never block the run or process exit, and the next attempt (manual or
-    next-town retry) starts fresh.
-
     ``deadline`` defaults to ``None`` and is resolved to the module-level
     ``XRPL_WRITE_DEADLINE`` at call time (not bound at definition), so the
     ceiling stays tunable by monkeypatching the constant. ``submit_and_wait`` is
     likewise resolved through the module namespace so test monkeypatching of
     ``backpack.submit_and_wait`` continues to apply.
     """
-    import threading
+    return _run_bounded(
+        lambda: submit_and_wait(tx, client, signer),
+        deadline=deadline,
+        label="submit_and_wait",
+    )
 
-    if deadline is None:
-        deadline = XRPL_WRITE_DEADLINE
 
-    result: dict = {}
+def _generate_faucet_wallet_bounded(client, *, deadline: float | None = None):
+    """Run ``generate_faucet_wallet`` with a wall-clock deadline.
 
-    def _worker() -> None:
-        try:
-            result["value"] = submit_and_wait(tx, client, signer)
-        except BaseException as exc:  # noqa: BLE001 - re-raised on the caller thread
-            result["error"] = exc
-
-    worker = threading.Thread(target=_worker, daemon=True)
-    worker.start()
-    worker.join(deadline)
-
-    if worker.is_alive():
-        raise WriteTimeoutError(
-            f"submit_and_wait exceeded {deadline:.0f}s deadline "
-            f"(testnet stalled); degrading to offline/pending"
-        )
-    if "error" in result:
-        raise result["error"]
-    return result["value"]
+    xrpl-py's faucet helper can loop up to 40 polls at 10s default timeout per
+    round-trip; wrapping it in the same bounded daemon worker ensures a stalled
+    faucet degrades within ``XRPL_WRITE_DEADLINE`` instead of hanging UI/CLI.
+    """
+    return _run_bounded(
+        lambda: generate_faucet_wallet(client, debug=False),
+        deadline=deadline,
+        label="generate_faucet_wallet",
+    )
 
 
 # ── BackpackManager ──────────────────────────────────────────────
@@ -525,6 +559,20 @@ class BackpackManager:
         # (no fresh faucet, no re-mint — that would orphan the old wallet's
         # tokens); a half-built pack falls through to RESUME the missing steps
         # below using the wallets it already has.
+        missing_issuer_secret = bool(bp.issuer_address and not bp.issuer_secret)
+        missing_player_secrets = bool(
+            bp.wallet_address and (not bp.wallet_secret or not bp.issuer_secret)
+        )
+        if missing_issuer_secret or missing_player_secrets:
+            log.warning(
+                "Backpack enable aborted for run %s: missing local secrets",
+                state.run_id,
+            )
+            return EnableResult(
+                success=False,
+                message=_MISSING_SECRETS_MSG,
+            )
+
         if bp.wallet_address and bp.issuer_secret and _setup_complete(bp):
             bp.enabled = True
             # Hydrate minted_initial from the save shim. Do not copy
@@ -536,34 +584,41 @@ class BackpackManager:
                 wallet_address=bp.wallet_address,
             )
 
-        resuming = bool(bp.wallet_address and bp.issuer_secret)
+        has_issuer = bool(bp.issuer_address and bp.issuer_secret)
+        has_player = bool(bp.wallet_address and bp.wallet_secret)
+        resuming = has_issuer or has_player
 
         # F-9517936e: _get_client / from_seed / faucet / mint all live inside
         # this try so a client-construct failure returns EnableResult
         # (success=False), matching send_parcel / settle. Never raise out.
         try:
             client = self._get_client()
-            if resuming:
-                # Reuse the wallets a prior partial enable already created —
-                # generating new faucet wallets would strand the old addresses
-                # that `settlements`/`pending_settlements` may already reference.
+            if has_issuer:
+                # Reuse the issuer funded on an earlier attempt (Step 2 failure
+                # or later step resume) rather than fauceting a fresh issuer.
                 issuer = Wallet.from_seed(bp.issuer_secret)
+            else:
+                # Step 1: Create issuer wallet ("Trail Authority")
+                issuer = _generate_faucet_wallet_bounded(client)
+                bp.issuer_address = issuer.address
+                bp.issuer_secret = issuer.seed
+                self._persist_state(state)
+
+            if has_player:
                 player = Wallet.from_seed(bp.wallet_secret)
+            else:
+                # Step 2: Create player wallet
+                player = _generate_faucet_wallet_bounded(client)
+                bp.wallet_address = player.address
+                bp.wallet_secret = player.seed
+                self._persist_state(state)
+
+            if resuming:
                 log.info(
                     "Backpack enable: resuming partial setup "
                     "(trust_lines_ready=%s, minted=%s)",
                     bp.trust_lines_ready, bool(bp.last_settled_supplies),
                 )
-            else:
-                # Step 1: Create issuer wallet ("Trail Authority")
-                issuer = generate_faucet_wallet(client, debug=False)
-                bp.issuer_address = issuer.address
-                bp.issuer_secret = issuer.seed
-
-                # Step 2: Create player wallet
-                player = generate_faucet_wallet(client, debug=False)
-                bp.wallet_address = player.address
-                bp.wallet_secret = player.seed
 
             # Step 3: Set trust lines (player trusts issuer for each token).
             # Skipped when already ready — TrustSet is idempotent on XRPL (a
@@ -699,6 +754,16 @@ class BackpackManager:
         bp = state.backpack
         if not bp.enabled or not bp.wallet_address:
             return SettlementResult(success=False, message="Backpack not enabled")
+
+        if not bp.wallet_secret or not bp.issuer_secret:
+            log.warning(
+                "Backpack settle aborted for run %s: missing local secrets",
+                state.run_id,
+            )
+            return SettlementResult(
+                success=False,
+                message=_MISSING_SECRETS_MSG,
+            )
 
         # Retry any pending settlements first
         self._retry_pending(state)
@@ -955,6 +1020,13 @@ class BackpackManager:
             bp.last_settle_failed = False
             return
 
+        if not bp.wallet_secret or not bp.issuer_secret:
+            log.warning(
+                "Retry settlement skipped for run %s: missing local secrets",
+                state.run_id,
+            )
+            return
+
         try:
             client = self._get_client()
             player = Wallet.from_seed(bp.wallet_secret)
@@ -1109,6 +1181,8 @@ class BackpackManager:
                 record.memo = _settlement_memo_text(
                     state.run_id, record.day, record.deltas,
                 )
+                self._persist_state(state)
+                break
             else:
                 # Fully confirmed: record.deltas is now empty (every key was
                 # removed above as it cleared) — drop the emptied record
@@ -1180,6 +1254,16 @@ class BackpackManager:
             return SendResult(
                 success=False,
                 message=XRPL_EXTRA_MISSING_MSG,
+            )
+
+        if not bp.wallet_secret:
+            log.warning(
+                "Backpack send_parcel aborted for run %s: missing local wallet secret",
+                state.run_id,
+            )
+            return SendResult(
+                success=False,
+                message=_MISSING_SECRETS_MSG,
             )
 
         # Build memo and send XRP micropayment (12 drops = minimum)
@@ -1260,6 +1344,7 @@ class BackpackManager:
             client = self._get_client()
             marker = None
             pages = 0
+            seen_markers: set[str] = set()
             for _ in range(max_pages):
                 resp = client.request(AccountTx(
                     account=bp.wallet_address,
@@ -1335,6 +1420,13 @@ class BackpackManager:
                 marker = result.get("marker")
                 if not marker:
                     break
+                m_key = _marker_key(marker)
+                if m_key in seen_markers:
+                    log.warning(
+                        "check_parcels: repeated pagination marker; stopping",
+                    )
+                    break
+                seen_markers.add(m_key)
 
             log.info(
                 "check_parcels: pages=%d new_parcels=%d", pages, len(new_parcels),
@@ -1438,6 +1530,7 @@ class BackpackManager:
             for account in accounts:
                 marker = None
                 pages = 0
+                seen_markers: set[str] = set()
                 for _ in range(max_pages):
                     resp = client.request(AccountTx(
                         account=account, limit=200, marker=marker,
@@ -1471,6 +1564,14 @@ class BackpackManager:
                     marker = result.get("marker")
                     if not marker:
                         break
+                    m_key = _marker_key(marker)
+                    if m_key in seen_markers:
+                        log.warning(
+                            "fetch_onchain_memos: repeated pagination marker for %s; stopping",
+                            _shorten_address(account),
+                        )
+                        break
+                    seen_markers.add(m_key)
                 # Pagination-lifecycle log (ledger-B07): how many AccountTx pages
                 # were walked per account, so a missing memo can be traced to an
                 # un-paged account rather than a verification bug.
