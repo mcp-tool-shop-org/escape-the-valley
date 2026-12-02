@@ -198,6 +198,16 @@ def check_health_effects(state: RunState, rng: SeededRNG) -> list[dict]:
             member.health = max(0, member.health - rng.randint(8, 20))
             effects.append({"member": member.name, "type": "dehydration", "health_delta": -15})
 
+        if not member.is_alive():
+            cause = _proximate_death_cause(member, state)
+            member.death_cause = cause
+            effects.append({
+                "member": member.name,
+                "type": "died",
+                "cause": cause,
+            })
+            continue
+
         # Random sickness chance
         sick_chance = 0.03
         if state.party.morale < 30:
@@ -217,8 +227,12 @@ def check_health_effects(state: RunState, rng: SeededRNG) -> list[dict]:
         if member.condition == Condition.SICK:
             member.health = max(0, member.health - rng.randint(3, 8))
 
-            # Healer trait helps
-            if state.party.has_trait(Trait.HEALER) and state.supplies.meds > 0:
+            # Healer trait helps (only while member is still alive)
+            if (
+                member.is_alive()
+                and state.party.has_trait(Trait.HEALER)
+                and state.supplies.meds > 0
+            ):
                 member.condition = Condition.HEALTHY
                 member.health = min(100, member.health + 10)
                 state.supplies.meds -= 1

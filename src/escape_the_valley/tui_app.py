@@ -253,7 +253,7 @@ class PartyPanel(Static):
         member_lines = []
         for d in s.party_detail:
             esc = _escape_dynamic(d)
-            if d.endswith("dead"):
+            if " \u2014 dead" in d or d.endswith("dead"):
                 member_lines.append(f"[dim strikethrough]{esc}[/]")
             elif " (!)" in d:
                 member_lines.append(f"[bold red]{esc}[/]")
@@ -740,6 +740,7 @@ class LedgerTrailApp(App):
         # EC-04: the narrated epilogue once computed (empty until then). Held on
         # the app so a frame re-sync after game-over re-applies it.
         self._epilogue_text = ""
+        self._current_parcel = None
 
     def compose(self) -> ComposeResult:
         yield Header(show_clock=True)
@@ -890,6 +891,28 @@ class LedgerTrailApp(App):
         if epilogue and self._frame.game_over:
             self._frame.epilogue = epilogue
 
+    def _persist_engine_state(self, state=None) -> None:
+        """Persist state respecting engine._autosave and engine._base_path."""
+        if not self._engine:
+            return
+        target_state = state if state is not None else self._engine.state
+        hook = getattr(self._engine, "_backpack_persist_hook", None)
+        if callable(hook):
+            hook(target_state)
+            return
+        if not getattr(self._engine, "_autosave", True):
+            return
+        from .save import save_game
+
+        save_game(target_state, getattr(self._engine, "_base_path", None))
+
+    def _persist_hook(self):
+        """Return a persist callable bound to the engine's save configuration."""
+        hook = getattr(self._engine, "_backpack_persist_hook", None)
+        if callable(hook):
+            return hook
+        return self._persist_engine_state
+
     def _save(self) -> None:
         """Persist the current run to disk after a backpack/parcel mutation.
 
@@ -897,10 +920,7 @@ class LedgerTrailApp(App):
         wallet created via the ledger menu (or any settle/parcel change) would
         be lost on quit without this explicit write (cli-tui-001).
         """
-        if self._engine:
-            from .save import save_game
-
-            save_game(self._engine.state)
+        self._persist_engine_state()
 
     def _render_all(self) -> None:
         s = self._frame
@@ -942,6 +962,26 @@ class LedgerTrailApp(App):
         self.query_one("#parcel_notify").display = self.show_parcel_notify
         self.query_one("#ledger_proof").display = self.show_ledger_proof
 
+    def _enqueue_step_narration(self) -> None:
+        """Extract narration for the latest step and check voice bridge health."""
+        if self._voice_enabled and self._voice_bridge and self._engine:
+            from .narration import extract_narration
+
+            events = extract_narration(
+                self._engine.msgs,
+                self._engine.phase.value,
+                warnings=self._frame.warnings,
+            )
+            for event in events:
+                self._voice_bridge.enqueue(event)
+
+        # gm-B-06 consumer: voice synth/playback runs on the bridge's own
+        # worker thread, so an infra failure (no audio player, engine raised)
+        # surfaces asynchronously — often a tick or two after the enqueue that
+        # triggered it. Re-check the bridge status every step so the player is
+        # told the storyteller went quiet, instead of a silent stale ON state.
+        self._check_voice_health()
+
     def _after_step(self) -> None:
         """Sync frame, render, optionally narrate, and check nudge."""
         self._sync_frame()
@@ -956,6 +996,7 @@ class LedgerTrailApp(App):
             and not self.show_end
         ):
             self._begin_end_screen()
+            self._enqueue_step_narration()
             return
 
         # Nudge: show once at first town if backpack not enabled/dismissed
@@ -977,23 +1018,17 @@ class LedgerTrailApp(App):
                     self.show_nudge = True
                     self._render_all()
 
-        if self._voice_enabled and self._voice_bridge:
-            from .narration import extract_narration
-
-            events = extract_narration(
-                self._engine.msgs,
-                self._engine.phase.value,
-                warnings=self._frame.warnings,
+            pending_parcel = next(
+                (
+                    p for p in bp.parcels
+                    if not p.accepted and not p.parcel_id.startswith("refused:")
+                ),
+                None,
             )
-            for event in events:
-                self._voice_bridge.enqueue(event)
+            if pending_parcel is not None and not self.show_nudge:
+                self.action_show_parcel(pending_parcel)
 
-        # gm-B-06 consumer: voice synth/playback runs on the bridge's own
-        # worker thread, so an infra failure (no audio player, engine raised)
-        # surfaces asynchronously — often a tick or two after the enqueue that
-        # triggered it. Re-check the bridge status every step so the player is
-        # told the storyteller went quiet, instead of a silent stale ON state.
-        self._check_voice_health()
+        self._enqueue_step_narration()
 
     def _voice_unavailable_message(self) -> str:
         """Honest next-step when voice was requested but is not running.
@@ -1038,9 +1073,33 @@ class LedgerTrailApp(App):
         self._render_all()
 
     def on_unmount(self) -> None:
-        """Clean shutdown of voice worker."""
+        """Clean shutdown of voice worker and engine clients."""
         if self._voice_bridge:
             self._voice_bridge.stop()
+        if self._engine is not None:
+            close_fn = getattr(self._engine, "close", None)
+            if callable(close_fn):
+                close_fn()
+            else:
+                gm = getattr(self._engine, "gm", None)
+                gm_close = getattr(gm, "close", None)
+                if callable(gm_close):
+                    gm_close()
+
+    def _any_overlay_open(self, *, include_nudge: bool = True) -> bool:
+        """True when the journal drawer or a blocking overlay is visible."""
+        return any([
+            self.show_help,
+            self.show_journal,
+            self.show_ledger,
+            include_nudge and self.show_nudge,
+            self.show_enable_flow,
+            self.show_wallet_info,
+            self.show_learn_more,
+            self.show_send_parcel,
+            self.show_parcel_notify,
+            self.show_ledger_proof,
+        ])
 
     def action_toggle_help(self) -> None:
         self.show_help = not self.show_help
@@ -1103,7 +1162,8 @@ class LedgerTrailApp(App):
         # dispatching a step worker here only spins a wasted thread + a redundant
         # re-render. Make an end-screen gameplay keypress a clean no-op without
         # disturbing the keys that DO work there (quit/journal/help/copy/close).
-        if self.show_end:
+        # #30 D1: show_nudge is a non-modal offer that closes on gameplay (_run_step).
+        if self.show_end or self._any_overlay_open(include_nudge=False):
             return
         if not self._engine or self._in_flight:
             return
@@ -1138,7 +1198,8 @@ class LedgerTrailApp(App):
         """Map hotkeys t/r/h/p to engine intents."""
         # End-screen gameplay keys are a no-op (see action_choose): the run is
         # over, so t/r/h/p should not dispatch a step worker behind the ending.
-        if self.show_end:
+        # #30 D1: show_nudge is a non-modal offer that closes on gameplay (_run_step).
+        if self.show_end or self._any_overlay_open(include_nudge=False):
             return
         if not self._engine or self._in_flight:
             return
@@ -1182,6 +1243,8 @@ class LedgerTrailApp(App):
         """
         if self.show_end:
             self.action_copy_postcard()
+            return
+        if self._any_overlay_open(include_nudge=False):
             return
         if not self._engine or self._in_flight:
             return
@@ -1397,9 +1460,17 @@ class LedgerTrailApp(App):
         from .cli import write_postcard_file
 
         try:
-            path = write_postcard_file(
-                self._engine.state, self._frame.postcard_lines,
-            )
+            base_path = getattr(self._engine, "_base_path", None)
+            if base_path is not None:
+                path = write_postcard_file(
+                    self._engine.state,
+                    self._frame.postcard_lines,
+                    base_path=base_path,
+                )
+            else:
+                path = write_postcard_file(
+                    self._engine.state, self._frame.postcard_lines,
+                )
         except OSError as e:
             self.notify(f"Could not write postcard: {e}", markup=False)
             return
@@ -1568,11 +1639,12 @@ class LedgerTrailApp(App):
     def _enable_blocking(self):
         """The blocking enable round-trip. Returns the EnableResult."""
         from .backpack import BackpackManager
-        from .save import save_game
 
-        mgr = BackpackManager(persist=save_game)
-        result = mgr.enable(self._engine.state)
-        mgr.close()
+        mgr = BackpackManager(persist=self._persist_hook())
+        try:
+            result = mgr.enable(self._engine.state)
+        finally:
+            mgr.close()
         if result.success:
             self._save()
         self._finish_enable(result)
@@ -1581,12 +1653,13 @@ class LedgerTrailApp(App):
     @work(thread=True, exclusive=True, group="ledger", exit_on_error=False)
     def _enable_worker(self) -> None:
         from .backpack import BackpackManager
-        from .save import save_game
 
         try:
-            mgr = BackpackManager(persist=save_game)
-            result = mgr.enable(self._engine.state)
-            mgr.close()
+            mgr = BackpackManager(persist=self._persist_hook())
+            try:
+                result = mgr.enable(self._engine.state)
+            finally:
+                mgr.close()
             if result.success:
                 self._save()
         except Exception as exc:
@@ -1599,6 +1672,8 @@ class LedgerTrailApp(App):
         self._in_flight = False
         from .backpack_ui import EnableFlowOverlay
 
+        self._close_all_overlays()
+        self.show_enable_flow = True
         overlay = self.query_one("#enable_flow", EnableFlowOverlay)
         if result.success:
             overlay.show_success(result.wallet_address)
@@ -1618,10 +1693,12 @@ class LedgerTrailApp(App):
             return
 
         from .backpack import BackpackManager
-        from .save import save_game
 
-        mgr = BackpackManager(persist=save_game)
-        mgr.disable(self._engine.state)
+        mgr = BackpackManager(persist=self._persist_hook())
+        try:
+            mgr.disable(self._engine.state)
+        finally:
+            mgr.close()
         self._save()
 
         self._close_all_overlays()
@@ -1656,11 +1733,12 @@ class LedgerTrailApp(App):
 
     def _settle_blocking(self, location: str):
         from .backpack import BackpackManager
-        from .save import save_game
 
-        mgr = BackpackManager(persist=save_game)
-        result = mgr.settle(self._engine.state, location)
-        mgr.close()
+        mgr = BackpackManager(persist=self._persist_hook())
+        try:
+            result = mgr.settle(self._engine.state, location)
+        finally:
+            mgr.close()
         self._save()
         self._finish_settle(result)
         return result
@@ -1668,12 +1746,13 @@ class LedgerTrailApp(App):
     @work(thread=True, exclusive=True, group="ledger", exit_on_error=False)
     def _settle_worker(self, location: str) -> None:
         from .backpack import BackpackManager
-        from .save import save_game
 
         try:
-            mgr = BackpackManager(persist=save_game)
-            result = mgr.settle(self._engine.state, location)
-            mgr.close()
+            mgr = BackpackManager(persist=self._persist_hook())
+            try:
+                result = mgr.settle(self._engine.state, location)
+            finally:
+                mgr.close()
             self._save()
         except Exception as exc:
             self.call_from_thread(self._worker_failed, "ledger settle", exc)
@@ -1712,21 +1791,25 @@ class LedgerTrailApp(App):
 
     def _wallet_info_blocking(self):
         from .backpack import BackpackManager
-        from .save import save_game
 
-        mgr = BackpackManager(persist=save_game)
-        info = mgr.wallet_info(self._engine.state)
+        mgr = BackpackManager(persist=self._persist_hook())
+        try:
+            info = mgr.wallet_info(self._engine.state)
+        finally:
+            mgr.close()
         self._finish_wallet_info(info)
         return info
 
     @work(thread=True, exclusive=True, group="ledger", exit_on_error=False)
     def _wallet_info_worker(self) -> None:
         from .backpack import BackpackManager
-        from .save import save_game
 
         try:
-            mgr = BackpackManager(persist=save_game)
-            info = mgr.wallet_info(self._engine.state)
+            mgr = BackpackManager(persist=self._persist_hook())
+            try:
+                info = mgr.wallet_info(self._engine.state)
+            finally:
+                mgr.close()
         except Exception as exc:
             self.call_from_thread(self._worker_failed, "wallet info", exc)
             return
@@ -1903,11 +1986,12 @@ class LedgerTrailApp(App):
 
     def _send_parcel_blocking(self, address: str, supply: str, amount: int):
         from .backpack import BackpackManager
-        from .save import save_game
 
-        mgr = BackpackManager(persist=save_game)
-        result = mgr.send_parcel(self._engine.state, address, supply, amount)
-        mgr.close()
+        mgr = BackpackManager(persist=self._persist_hook())
+        try:
+            result = mgr.send_parcel(self._engine.state, address, supply, amount)
+        finally:
+            mgr.close()
         if result.success:
             self._save()
         self._finish_send_parcel(result)
@@ -1918,12 +2002,13 @@ class LedgerTrailApp(App):
         self, address: str, supply: str, amount: int,
     ) -> None:
         from .backpack import BackpackManager
-        from .save import save_game
 
         try:
-            mgr = BackpackManager(persist=save_game)
-            result = mgr.send_parcel(self._engine.state, address, supply, amount)
-            mgr.close()
+            mgr = BackpackManager(persist=self._persist_hook())
+            try:
+                result = mgr.send_parcel(self._engine.state, address, supply, amount)
+            finally:
+                mgr.close()
             if result.success:
                 self._save()
         except Exception as exc:
@@ -1963,24 +2048,26 @@ class LedgerTrailApp(App):
         """Accept the currently shown parcel."""
         # Serialize against any in-flight worker (accept mutates state +
         # _save()s synchronously) — see the worker-invariant note above.
-        if (
-            not self._engine
-            or self._in_flight
-            or not hasattr(self, "_current_parcel")
-        ):
+        parcel = getattr(self, "_current_parcel", None)
+        if not self._engine or self._in_flight or parcel is None:
             return
 
         from .backpack import BackpackManager
-        from .save import save_game
 
-        mgr = BackpackManager(persist=save_game)
-        mgr.accept_parcel(self._current_parcel, self._engine.state)
-        self._save()
-
-        contents = ", ".join(
-            f"+{v} {k}" for k, v in self._current_parcel.contents.items()
-        )
-        self.notify(f"Parcel accepted: {contents}", markup=False)
+        mgr = BackpackManager(persist=self._persist_hook())
+        try:
+            accepted = mgr.accept_parcel(parcel, self._engine.state)
+        finally:
+            mgr.close()
+        if accepted:
+            self._save()
+            contents = ", ".join(
+                f"+{v} {k}" for k, v in parcel.contents.items()
+            )
+            self.notify(f"Parcel accepted: {contents}", markup=False)
+        else:
+            self.notify("Parcel already handled", markup=False)
+        self._current_parcel = None
         self._close_all_overlays()
         self._sync_frame()
         self._render_all()
@@ -1989,21 +2076,23 @@ class LedgerTrailApp(App):
         """Refuse the currently shown parcel."""
         # Serialize against any in-flight worker (refuse mutates state +
         # _save()s synchronously) — see the worker-invariant note above.
-        if (
-            not self._engine
-            or self._in_flight
-            or not hasattr(self, "_current_parcel")
-        ):
+        parcel = getattr(self, "_current_parcel", None)
+        if not self._engine or self._in_flight or parcel is None:
             return
 
         from .backpack import BackpackManager
-        from .save import save_game
 
-        mgr = BackpackManager(persist=save_game)
-        mgr.refuse_parcel(self._current_parcel)
-        self._save()
-
-        self.notify("Parcel refused", markup=False)
+        mgr = BackpackManager(persist=self._persist_hook())
+        try:
+            refused = mgr.refuse_parcel(parcel)
+        finally:
+            mgr.close()
+        if refused:
+            self._save()
+            self.notify("Parcel refused", markup=False)
+        else:
+            self.notify("Parcel already handled", markup=False)
+        self._current_parcel = None
         self._close_all_overlays()
         self._render_all()
 
@@ -2040,6 +2129,7 @@ class LedgerTrailApp(App):
         self.show_send_parcel = False
         self.show_parcel_notify = False
         self.show_ledger_proof = False
+        self._current_parcel = None
 
     def on_key(self, event) -> None:
         """Handle overlay keys and voice interrupt."""
@@ -2058,28 +2148,16 @@ class LedgerTrailApp(App):
         # on_key-routed gameplay/overlay letters so queued keypresses can't
         # pile up and double-act. Escape (to close an overlay) still works.
         if self._in_flight and key != "escape":
-            no_overlay = not any([
-                self.show_ledger, self.show_nudge,
-                self.show_enable_flow, self.show_wallet_info,
-                self.show_learn_more, self.show_help,
-                self.show_send_parcel, self.show_parcel_notify,
-                self.show_ledger_proof,
-            ])
-            if no_overlay and key in ("e", "f", "g"):
+            if not self._any_overlay_open() and key in ("e", "f", "g"):
                 event.prevent_default()
                 return
 
-        # Escape closes any overlay
+        # Escape closes any overlay (including help and journal drawer)
         if key == "escape":
-            if any([
-                self.show_ledger, self.show_nudge,
-                self.show_enable_flow, self.show_wallet_info,
-                self.show_learn_more, self.show_help,
-                self.show_send_parcel, self.show_parcel_notify,
-                self.show_ledger_proof,
-            ]):
+            if self._any_overlay_open():
                 self._close_all_overlays()
                 self.show_help = False
+                self.show_journal = False
                 self._render_all()
                 event.prevent_default()
                 return
@@ -2146,14 +2224,7 @@ class LedgerTrailApp(App):
         # cli-tui-B-01: e/f/g pick the conditional escape valves when no
         # overlay is open. (5/6/7 are bound globally; the letters are routed
         # here so they don't collide with the ledger/nudge overlay letters.)
-        no_overlay = not any([
-            self.show_ledger, self.show_nudge,
-            self.show_enable_flow, self.show_wallet_info,
-            self.show_learn_more, self.show_help,
-            self.show_send_parcel, self.show_parcel_notify,
-            self.show_ledger_proof,
-        ])
-        if no_overlay and key in ("e", "f", "g"):
+        if not self._any_overlay_open() and key in ("e", "f", "g"):
             self.action_choose(key.upper())
             event.prevent_default()
             return
