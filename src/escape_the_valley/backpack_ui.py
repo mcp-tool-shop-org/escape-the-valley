@@ -19,6 +19,7 @@ class ScrollableText(VerticalScroll):
     DEFAULT_CSS = """
     ScrollableText {
         overflow-y: auto;
+        scrollbar-size-vertical: 1;
     }
     ScrollableText > Static {
         width: 1fr;
@@ -151,7 +152,7 @@ Press [b]Esc[/b] to close.
 ENABLE_SUCCESS_TEXT = """\
 [b]Ledger Backpack: Enabled[/b]
 Wallet: {address}
-Your pack is now receipted. Supplies settle at town checkpoints.
+Pack receipted; settles at towns.
 Press [b]Esc[/b] to continue.
 """
 
