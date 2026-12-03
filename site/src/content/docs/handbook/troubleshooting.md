@@ -52,7 +52,7 @@ This retries the queued settlements against the Testnet once the network recover
 - **Check your working directory first** — `cd` back to the folder where you originally started the run before calling `trail tui --continue` or `trail play`.
 - **Check `trail self-check`** — it reports whether `.trail/run.json` (and `.trail/secrets.json` when the backpack is enabled) loaded cleanly in the current directory.
 - **Inspect `.trail/`:** look in the `.trail/` directory inside the folder where you run `trail` for `run.json.corrupt-<timestamp>`. If you have tooling to repair a truncated JSON file, the most recent backup is your recovery candidate; otherwise it preserves a record of what was lost.
-- **Start fresh** if no backup is recoverable: `trail tui --seed <number>` begins a new run. Within one version, the same seed and the same choices play the same run, and reloading a save — including at a route fork or mid-event — picks up right where you left off.
+- **Start fresh** if no backup is recoverable: `trail tui --seed <number>` begins a new run. Within one version, the same seed and the same choices play the same run, and reloading a save — including at a route fork or mid-event — picks up right where you left off (if you saved while choosing a route at a fork, the reloaded run opens at camp at that fork; choose `Travel` once more to re-open the route choices at zero game-time cost).
 
 ## Still stuck?
 
