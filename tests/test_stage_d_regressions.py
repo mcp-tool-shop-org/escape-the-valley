@@ -40,7 +40,9 @@ def test_tui_hud_visible_without_overlay_mask_or_footer_overlap() -> None:
             await pilot.press("question_mark")
             await pilot.pause()
             assert overlays.display is True
+            assert overlays.styles.visibility == "hidden"
             assert tui_app.query_one("#help").display is True
+            assert tui_app.query_one("#help").styles.visibility == "visible"
 
             await pilot.press("escape")
             await pilot.pause()
@@ -77,13 +79,15 @@ def test_cli_show_status_wagon_cue_and_light_terminal_safety(monkeypatch) -> Non
     """CLI show_status includes monochrome wagon cue and avoids hardcoded white text."""
     state = create_new_run(seed=21)
     state.wagon.condition = 15
-    buf = StringIO()
-    test_console = Console(file=buf, width=80, no_color=True, force_terminal=False)
-    monkeypatch.setattr(ui, "console", test_console)
-
-    ui.show_status(state)
-    rendered = buf.getvalue()
-    assert "(CRITICAL)" in rendered
+    for width in (80, 72, 60):
+        buf = StringIO()
+        test_console = Console(file=buf, width=width, no_color=True, force_terminal=False)
+        monkeypatch.setattr(ui, "console", test_console)
+        ui.show_status(state)
+        rendered = buf.getvalue()
+        assert "(CRITICAL)" in rendered
+        assert ",," not in rendered
+        assert "…" not in rendered
 
     ui_source = (REPO_ROOT / "src" / "escape_the_valley" / "ui.py").read_text(encoding="utf-8")
     assert 'style="white"' not in ui_source
