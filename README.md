@@ -27,6 +27,8 @@ An optional AI Game Master (powered by Ollama) narrates your journey with three 
 
 ## What's New
 
+**1.3.5** — Mid-event saves (`RunState.pending_event`) and partial XRPL initial-mint state now round-trip cleanly across quit and reload without altering the 200-seed simulation oracle. Fixed TUI `#overlays` compositor occlusion, `Footer` / `EventBar` overlap, `ScrollableText` line duplication, narrow `<72`-column stacked focus rings, route-fork diagrams, and `NO_COLOR` / light-terminal contrast in `trail status`. Hardened streaming Ollama deadlines, POSIX voice subprocess cleanup, XRPL pagination/settlement persistence, and Starlight handbook light/dark ember theming (`v1.3.5` binary via `npx`).
+
 **1.3.4** — XRPL Testnet wipes no longer turn an honest older save into a `FAIL`: `trail ledger proof` reports `INCONCLUSIVE` and names the missing account when the Testnet has been reset (while saves whose own math or memos disagree still report `FAIL`), and `trail ledger reconcile` / `trail ledger wallet` explain the reset instead of retrying blindly. Classic CLI camp prompts now accept action names and unambiguous prefixes alongside numbers (#22), `trail status` displays extended gear (#23, #106), importing `escape_the_valley.cli` no longer reconfigures `stdio` at import time (#27, #105), and Linux release binaries build in `ubuntu:22.04` with a verified `GLIBC <= 2.35` floor.
 
 **1.3.3** — Reloading a save at a fork now puts you back in camp, where you left off, so a reloaded run plays the same as one you never closed (#41). Every death is now reported with its cause, including deaths while resting, hunting, repairing, hard-rationing, or from an event wound; they reach the Trail Ledger, stats, and the Game Master's memory (#42).
@@ -52,7 +54,7 @@ Binaries attached to the v1.1.0 and v1.1.1 GitHub Releases do not launch (a rela
 ```bash
 pip install escape-the-valley
 
-# Zero-prerequisite npm launcher (GitHub v1.3.4 binary; v1.1.0 and v1.1.1
+# Zero-prerequisite npm launcher (GitHub v1.3.5 binary; v1.1.0 and v1.1.1
 # artifacts do not start):
 #   npx @mcptoolshop/escape-the-valley tui --seed 42
 

@@ -4,6 +4,16 @@ All notable changes to Escape the Valley are documented here.
 
 ## [Unreleased]
 
+## [1.3.5] - 2026-12-02
+
+### Fixed
+
+- **Mid-event save/reload fidelity & engine edge cases.** Persisted `RunState.pending_event` across save and reload (`include_pending_event=True` on disk while preserving the 200-seed step-for-step state hash oracle), guarded post-defeat travel events, cleared stale `pending_event` when starting or finishing classic CLI runs, and prevented dead party members from being targeted by Healer treatments.
+- **XRPL Ledger Backpack & save sidecar resilience.** Persisted Step 1 issuer state and partial `minted_initial` progress across interrupted enables, aborted pending-settlement retries immediately on network outages, guarded `AccountTx` pagination against marker cycles, detected missing wallet entries in `.trail/secrets.json`, quarantined corrupt `secrets.json` files atomically with `0600` permissions, and classified float/string future `save_version` values cleanly as `"incompatible"`.
+- **TUI compositor, overlay stacking, and narrow-terminal UX.** Fixed `#overlays` layer visibility so the 3-column HUD renders cleanly on launch and remains visible behind modals and beside the right-docked `Shift+J` journal drawer; undocked `EventBar` above `Footer` and hid it on `EndScreen`; eliminated `ScrollableText` trailing-line duplication; added `<72`-column stacked-mode focus borders, centered modal sizing for 34-char XRPL addresses, width-aware `EventBar` choice packing, aligned `├─`/`└─` route-fork ASCII diagrams, and single-instance ending headlines.
+- **CLI, streaming GM, and POSIX voice hardening.** Enforced wall-clock deadlines, byte caps, lazy `httpx.Client` creation, and `SceneResponse`/`OutcomeResponse` field normalization in `gm.py`; tracked and terminated POSIX `Popen` audio players cleanly on interrupt/unmount in `voice.py`; escaped dynamic Rich/Textual markup across CLI and TUI surfaces; fixed `trail status` multi-width wrapping, monochrome `_wagon_cue` parity, `NO_COLOR=""` handling, and light-terminal foreground contrast; clamped `trail parcel accept` output to `PARCEL_ACCEPT_CAP`; and hardened Windows `cp1252`/`cp437` console output in `scripts/`.
+- **Landing page, Starlight handbook, and CI/release hygiene.** Restored Starlight sidebar configuration and `dist/404.html`, added `favicon.svg` and `apple-touch-icon` links, unified light-mode parchment and dark-mode obsidian handbook palettes with self-hosted `IBM Plex Mono` / `Zilla Slab` fonts, added skip-to-content / `:focus-visible` / `prefers-reduced-motion` / screen-reader terminal labels on the landing page, documented Python `1.3.x` save/XRPL verification preconditions (`docs/LEGACY-PYTHON.md` and handbook), and hardened GitHub Actions permissions, timeouts, prerelease guards, and 4-manifest version lockstep (`1,263` tests passing).
+
 ## [1.3.4] - 2026-12-01
 
 ### Added

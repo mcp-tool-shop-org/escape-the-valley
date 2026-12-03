@@ -3,6 +3,7 @@
 > Score a repo before remediation. Fill this out first, then use SHIP_GATE.md to fix.
 
 **Repo:** `mcp-tool-shop-org/escape-the-valley`
+**Release:** `v1.3.5`
 **Date:** `2026-12-02`
 **Type tags:** `[pypi] [npm] [cli]`
 

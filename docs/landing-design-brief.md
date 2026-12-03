@@ -1,8 +1,8 @@
-# Claude Design brief — Escape the Valley landing page (v1.3.4)
+# Claude Design brief — Escape the Valley landing page (v1.3.5)
 
 **For:** Studio design surface (`claude.ai/design`). **Source:** Claude Design (HTML out). **Verifier/integrator:** Astro site integration (`site/scripts/unbundle-landing.py` + site build verification).
 
-**Goal:** a bespoke, atmospheric landing page for the game's v1.3.4 release — *elevated* beyond the current generic dev-tool theme, but still a clean static page that drops into the existing Astro site. (Per `docs/LEGACY-PYTHON.md`, the Python 1.3.x line is in bug-fix-only legacy maintenance while new development proceeds in Rust 2.0.)
+**Goal:** a bespoke, atmospheric landing page for the game's v1.3.5 release — *elevated* beyond the current generic dev-tool theme, but still a clean static page that drops into the existing Astro site. (Per `docs/LEGACY-PYTHON.md`, the Python 1.3.x line is in bug-fix-only legacy maintenance while new development proceeds in Rust 2.0.)
 
 ---
 
@@ -19,7 +19,7 @@ An Oregon-Trail-style **survival game for adults** who grew up on the genre. Thr
 - **Texture, restraint:** subtle paper/grain or a faint topographic/route motif is welcome; **no stock-art people, no cartoon wagons, no emoji.** Atmosphere through type, color, and negative space, not clip-art.
 - **The terminal is the hero visual.** This is a terminal game — a stylized faux-TUI panel (a camp screen, a streaming narration line being "typed", a trail-ledger receipt) is the most authentic hero image. Reference the in-game look: status panels (day/distance/supplies), event choices A–G, an end-of-run "trail ledger" with XRPL receipts.
 
-## Content blocks (use this copy; it's the v1.3.4 story)
+## Content blocks (use this copy; it's the v1.3.5 story)
 
 **Hero**
 - Eyebrow: `Terminal survival game · AI-narrated · on-ledger`
@@ -28,13 +28,13 @@ An Oregon-Trail-style **survival game for adults** who grew up on the genre. Thr
 - Primary CTA: `Get started` → `#quickstart`. Secondary: `Read the Handbook` → `handbook/`.
 - Terminal previews: `pip install escape-the-valley` · `trail tui --seed 42` · `trail tui --continue`
 
-**Features (6 — these are the v1.3.4 highlights):**
+**Features (6 — these are the v1.3.5 highlights):**
 1. **Streaming AI narration** — three GM profiles (Chronicler, Fireside, Lantern-Bearer) narrate in distinct voices, now streamed token-by-token. Runs locally on Ollama, zero API cost. The GM never bricks a run — if the model's down, the trail tells its own story.
 2. **The engine decides** — seeded, deterministic, reproducible. The GM tells the story; the engine is the rules-lawyer. Same seed + same choices = the same run, every time.
 3. **Real stakes, graded endings** — events can wound and kill; deaths are attributed (injury, dysentery, exposure). Runs no longer just "win or lose" — they end *triumphant / weathered / pyrrhic / lost*, with a narrated epilogue read from who survived, how long it took, and what you sacrificed.
 4. **The ledger is the receipt book** — optional on-chain inventory on the XRP Ledger testnet: supply tokens, settlement receipts, parcels you trade with other travelers. A **reconciliation proof** verifies the on-chain memos themselves — the engine cannot fake the ledger.
 5. **A terminal that never freezes** — a full-screen Textual TUI with async narration ("the storyteller is thinking…"), reachable last-resort escape valves, an end-of-run postcard, and honest signals when the AI or network is degraded.
-6. **Hardened** — 1,194 automated tests, **0 critical / 0 high**, crash-safe atomic saves, and XRP Ledger testnet only (no real funds). Verified end-to-end before release.
+6. **Hardened** — 1,263 automated tests, **0 critical / 0 high**, crash-safe atomic saves, and XRP Ledger testnet only (no real funds). Verified end-to-end before release.
 
 **Quick Start (3 terminal cards):** Install (`pip install escape-the-valley` for default Ollama text narration; `pip install "escape-the-valley[voice]"` for `--voice` spoken Kokoro TTS; `pip install "escape-the-valley[xrpl]"` for XRPL testnet ledger commands (`trail ledger enable`); or `-e ".[dev,xrpl,voice]"`), Play (`trail tui --seed 42` / `--voice` / `--gm-off`), Commands (`trail tui --continue`, `trail status`, `trail journal -n 5`, `trail ledger enable`, `trail self-check`).
 

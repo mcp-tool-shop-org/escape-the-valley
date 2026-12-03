@@ -18,7 +18,7 @@ sidebar:
 pip install escape-the-valley
 ```
 
-Zero-prerequisite npm launcher (downloads the v1.3.4 GitHub binary):
+Zero-prerequisite npm launcher (downloads the v1.3.5 GitHub binary):
 
 ```bash
 npx @mcptoolshop/escape-the-valley tui --seed 42

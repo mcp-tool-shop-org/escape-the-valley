@@ -5,7 +5,7 @@
 
 **Tags:** `[all]` every repo · `[npm]` `[pypi]` `[vsix]` `[desktop]` `[container]` published artifacts · `[mcp]` MCP servers · `[cli]` CLI tools
 
-**Release:** v1.3.4 — 2026-12-02. XRPL Testnet reset `INCONCLUSIVE` handling across `proof`/`reconcile`/`wallet`, Ubuntu 22.04 `GLIBC <= 2.35` Linux release binary builds, import-safe UTF-8 stdio reconfiguration, classic CLI camp action names/prefixes + extended gear display, workflow least-privilege + 4-manifest lockstep enforcement, engine/save/backpack/TUI Stage A hardening (200-seed RNG oracle preserved), and Starlight/landing accessibility & 404 route restoration. Hatchling stays `<1.27`.
+**Release:** v1.3.5 — 2026-12-02. Comprehensive Python `1.3.x` hardening and visual/accessibility polish: mid-event `pending_event` & partial `minted_initial` save round-trip (200-seed RNG oracle preserved), streaming Ollama deadline/size guards, POSIX voice subprocess cleanup, TUI `#overlays` compositor & `EventBar`/`Footer` layout fixes, `trail status` multi-width + light-terminal + `NO_COLOR` parity, brand `favicon.svg` + light/dark Starlight ember/parchment handbook theme, workflow least-privilege + 4-manifest lockstep enforcement, and `1,263` passing tests. Hatchling stays `<1.27`.
 
 ---
 
@@ -35,8 +35,8 @@
 
 ## C. Operator Docs
 
-- [x] `[all]` README is current: what it does, install, usage, supported platforms + runtime versions (2026-12-02) — What's New covers `1.3.4`–`1.1.0`; `pip install escape-the-valley` and `npx @mcptoolshop/escape-the-valley` (`v1.3.4`) documented; Python 3.11+ stated
-- [x] `[all]` CHANGELOG.md (Keep a Changelog format) (2026-12-02) — `## [Unreleased]` plus dated `Added`/`Changed`/`Fixed` sections through `## [1.3.4] - 2026-12-01`
+- [x] `[all]` README is current: what it does, install, usage, supported platforms + runtime versions (2026-12-02) — What's New covers `1.3.5`–`1.1.0`; `pip install escape-the-valley` and `npx @mcptoolshop/escape-the-valley` (`v1.3.5`) documented; Python 3.11+ stated
+- [x] `[all]` CHANGELOG.md (Keep a Changelog format) (2026-12-02) — `## [Unreleased]` plus dated `Added`/`Changed`/`Fixed` sections through `## [1.3.5] - 2026-12-02`
 - [x] `[all]` LICENSE file present and repo states support status (2026-12-02) — MIT `LICENSE` + bundled `THIRD_PARTY_NOTICES` (`trail licenses`); `SECURITY.md` and `docs/LEGACY-PYTHON.md` state Python `1.3.x` bug-fix maintenance status
 - [x] `[cli]` `--help` output accurate for all commands and flags (2026-12-02) — `trail --help` and `site/src/content/docs/handbook/commands.md` document every shipped command and flag (`tui`, `new`, `play`, `status`, `journal`, `stats`, `postcard`, `self-check`, `version`, `licenses`, `ledger`, `parcel`, `wallet`, `--version`, `--licenses`, `--selfcheck`)
 - [x] `[cli|mcp|desktop]` Logging levels defined: silent / normal / verbose / debug — secrets redacted at all levels (2026-12-02) — `--callouts verbose|minimal` and `NO_COLOR` supported; wallet/issuer seeds are never logged or printed
@@ -51,7 +51,7 @@
 - [ ] `[all]` SKIP: no `dependabot.yml` — org GitHub Actions policy forbids scheduled/Dependabot workflows on tool repos; dependency updates are audited via CI `pip-audit` and `npm audit`
 - [x] `[npm]` `npm pack --dry-run` clean: no tests, docs, secrets, or build artifacts in tarball (2026-12-02) — `@mcptoolshop/escape-the-valley` `package.json` `files` whitelist ships only `bin/`, `README*.md`, `LICENSE`, and `CHANGELOG.md`, verified in `release.yml` before OIDC publish
 - [x] `[pypi]` `python_requires` set (2026-12-02) — `requires-python = ">=3.11"`; CI matrix tests Python 3.11, 3.12, and 3.13 across Ubuntu, macOS, and Windows
-- [x] `[pypi]` Clean wheel + sdist build (2026-12-02) — `python -m build` produces clean `escape_the_valley-1.3.4-py3-none-any.whl` and `.tar.gz` in an unprivileged build job prior to PyPI OIDC publish
+- [x] `[pypi]` Clean wheel + sdist build (2026-12-02) — `python -m build` produces clean `escape_the_valley-1.3.5-py3-none-any.whl` and `.tar.gz` in an unprivileged build job prior to PyPI OIDC publish
 - [ ] `[vsix]` SKIP: not a VS Code extension
 - [ ] `[desktop]` SKIP: standalone PyInstaller archives are additive CLI binaries built in `release-binaries.yml` (`ubuntu:22.04` `GLIBC <= 2.35` + macOS + Windows) rather than an installer/desktop GUI app
 
