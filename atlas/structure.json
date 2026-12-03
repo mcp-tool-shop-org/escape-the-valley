@@ -125,7 +125,7 @@
       "externals": 0,
       "files": [
         {
-          "hash": "e0182a153cff611d5cfb3a86352958aa48fc0f3692a73722c7e83cce426672d6",
+          "hash": "811b743766abd3d239659cc1b50c68112447de4df9ad92db025ea500b6a95e5a",
           "importNames": [
             {
               "form": "require",
@@ -168,11 +168,11 @@
       "externals": 0,
       "files": [
         {
-          "hash": "d60deb6f550d18fd9246634de95263b064e479daf6695316ae3aa7191e882b70",
+          "hash": "afbc42afa584631703142ff0848a0b26b0f13a6e8459bedb3c21257dd82cd826",
           "path": "docs/LEGACY-PYTHON.md"
         },
         {
-          "hash": "01b662bd3025f50a49c11cc74f677cefe1f4a9c6fa8264e1b959c9c7d7cf8899",
+          "hash": "3cf9c8ba32ce1c94d3604973d125eee2e1948a3e5ea20b41008a6697d05a248c",
           "path": "docs/landing-design-brief.md"
         },
         {
@@ -2255,11 +2255,15 @@
           "path": ".gitignore"
         },
         {
-          "hash": "1c06ee6054a0658c1299ef1ac5cb2d5bd2902ec87c4cbd2f16a54018b940f36e",
+          "hash": "99ccf04876edcf83ca529139850f68bfec053d6716d0020f30fb38475807adf4",
+          "path": ".polyglot-pins.json"
+        },
+        {
+          "hash": "f10293a83c2536946c9f03c56e63f33b175bffce668948f2ea16a2d53df2742d",
           "path": ".polyglot-terms.json"
         },
         {
-          "hash": "770fbe83e1bd67c52c8e0b42d25147f46e66f230cc9dcd23cfc96619029ec416",
+          "hash": "d602373f5c345267b3b4bec702ee00c07d625ea7318bc1679721a62d90326b00",
           "path": "CHANGELOG.md"
         },
         {
@@ -2267,39 +2271,39 @@
           "path": "LICENSE"
         },
         {
-          "hash": "985f7a5d59c0805eef4838df63b3ab1ac6692c0ce546788b357320059a1a14df",
+          "hash": "3f144f063e251833557cb2266da3acc22e8d414f29c946a0ccf5c6172ae50302",
           "path": "README.es.md"
         },
         {
-          "hash": "cace295972a2213f55a2b934276b7da05f74a2de73f2c3ec933f24eba3c6d9ff",
+          "hash": "e991568cc0e63fded37c3729206a0f18d973a5e5c42ef214a7056d58a27a20be",
           "path": "README.fr.md"
         },
         {
-          "hash": "2ce1968412edd29f6e6c95f858a410289b0b24d302a545f55ccf35fd8f47e3d2",
+          "hash": "0d868b7063197b9a4d50cd32a1ee078f9611264d7aeae97a511dd3e43be10645",
           "path": "README.hi.md"
         },
         {
-          "hash": "998f65bcda6b4a9f72a28e651a603f24aa9905e4a642c824e7d1298a1593fe56",
+          "hash": "94709875435a19731d9e4bc85ea5be38f830b62af231e58dee4b6e9a80463c24",
           "path": "README.it.md"
         },
         {
-          "hash": "179ce0499e08a9150fe52a481134c7ae56967fb6c614d075733de5f1f2559f93",
+          "hash": "068c5744427d08b625071154cdb1d9995de5c54516b9ea9faa1bb9a5cd11a847",
           "path": "README.ja.md"
         },
         {
-          "hash": "4f86d35417e16ae58e6c3eb53dcff26705a072c911d7b3120d79eb6525db3593",
+          "hash": "c07c580a0dc3db46c7aef52d9ac13471ee841237f6836a13ce64c85b9826af4e",
           "path": "README.md"
         },
         {
-          "hash": "d28bf9ca12076fcb2dd4ef0a26b1a798432586e59f3c6574257565ffeb84bab3",
+          "hash": "1cd31ca47225f9883120ba7cf5c14d0530a5cd814474011c0d647ee9cf2efb90",
           "path": "README.pt-BR.md"
         },
         {
-          "hash": "e3d1dcf2f665822070ac9f526927b6443aaf4f4ca3f17914229c0592f5ba78a2",
+          "hash": "eda589ba287c587ed0bd7dd3965c53b49cd7c37ba14a82de84b5d12fd9040a14",
           "path": "README.zh.md"
         },
         {
-          "hash": "9b14ab1f28119b9a2b464b303e38e1451f17d1edef57ff701899a9f8019a52bb",
+          "hash": "f708d3032397a2691c00f6f48020bfda4a8b8adef081693da3863ffc698edd8c",
           "path": "SCORECARD.md"
         },
         {
@@ -2307,7 +2311,7 @@
           "path": "SECURITY.md"
         },
         {
-          "hash": "218a7ab1e6a48b7bea8212af8e6e6e4dded0d44b18696a73e96563f99a293ced",
+          "hash": "858d54254baa8959324debe687a0d67661628e3e6cf594a2a72a9eaa9ec80ddc",
           "path": "SHIP_GATE.md"
         },
         {
@@ -2315,11 +2319,11 @@
           "path": "codecov.yml"
         },
         {
-          "hash": "db849e7aea738d4568dac3beffcbf932faa1261d7b6bdcd92e8522bed653f3a8",
+          "hash": "e8d7ec13ed75db7ce16c134e42086cb3d4dd18cedcc0dc75a01f31772e8f3d0b",
           "path": "package.json"
         },
         {
-          "hash": "013d54a562f9fd551edeed9285627acb2e5ba8b5c72569786abb2714fdcf0f6b",
+          "hash": "9431fe1a4e1b9fcf3265ee53e91a3d469adb01223ab4d7586307b2a2f65cd5ed",
           "path": "pyproject.toml"
         }
       ],
@@ -3023,7 +3027,7 @@
           "path": "site/public/fonts/zilla-slab-700-normal-latin.woff2"
         },
         {
-          "hash": "c05b5a2f71bf2d5012e70ef41ffe5580a9bb0b4651e24eed29b08a28da059020",
+          "hash": "a4beb129fc0e85261e1907a7e813cecaf406d23e5030a910c7223aa26fb1c2d8",
           "path": "site/public/index.html"
         },
         {
@@ -3123,7 +3127,7 @@
           "path": "site/src/content/docs/handbook/commands.md"
         },
         {
-          "hash": "bcdb803282c8f732dcc22898c7bca8c584e9be73507f7fa74200618a2cbf19d7",
+          "hash": "6322cba41b732e30a69557293c5381a9a046543517c4c68a03e681990af278ab",
           "path": "site/src/content/docs/handbook/getting-started.md"
         },
         {
@@ -3131,7 +3135,7 @@
           "path": "site/src/content/docs/handbook/gm-profiles.md"
         },
         {
-          "hash": "ccb5afdb6b6008ef6daea340eb5ef8ff89e37c1e69e6b288d8a0489c5fea8631",
+          "hash": "40c4272c2a8fa8b63f4f3c2397cc3ea2e034dcf27140dab9ec36f3da53cdfcf6",
           "path": "site/src/content/docs/handbook/index.md"
         },
         {
@@ -3143,7 +3147,7 @@
           "path": "site/src/content/docs/handbook/survival-guide.md"
         },
         {
-          "hash": "a1cc15aca338a0237bbf35eeef25817a5778a2d568f2462f191fcde9a9c9275a",
+          "hash": "cd15598c04dd4191d88e5dc7d556b7d57a013d01fe36850bef6be7aa0a27f967",
           "path": "site/src/content/docs/handbook/troubleshooting.md"
         },
         {
@@ -3221,7 +3225,7 @@
       "files": [
         {
           "constantOnly": true,
-          "hash": "cedea8f72abb2b51c2697db28d04acaa2893fd28af013ef6183e027c7bffe66c",
+          "hash": "eecdf0b71afae34b79f89cd79a665b640a6bdfa9718a19a92064d252d10c830b",
           "path": "src/escape_the_valley/__init__.py"
         },
         {
@@ -8694,7 +8698,7 @@
           ]
         },
         {
-          "hash": "88cd8e17c180b69530427e708c2f626af852c9252f4d253d52f5f7e21807b189",
+          "hash": "a9f32e2cfeb699f2375e9971a187655c57991cfd648d37504c6eddadb9bf3744",
           "path": "src/escape_the_valley/tui.tcss"
         },
         {
@@ -8707,87 +8711,82 @@
             {
               "in": "on_resize",
               "kind": "except",
-              "line": 1135
+              "line": 1139
             },
             {
               "in": "_reflow_hud",
               "kind": "except",
-              "line": 1148
+              "line": 1152
             },
             {
               "in": "_render_all",
               "kind": "except",
-              "line": 1340
+              "line": 1344
             },
             {
               "in": "_dispatch_ui",
               "kind": "except",
-              "line": 1489
+              "line": 1493
             },
             {
               "in": "_dispatch_ui",
               "kind": "raise",
-              "line": 1494
+              "line": 1498
             },
             {
               "in": "_call_ui",
               "kind": "except",
-              "line": 1502
+              "line": 1506
             },
             {
               "in": "on_unmount",
               "kind": "except",
-              "line": 1512
+              "line": 1516
             },
             {
               "in": "action_change_pace",
               "kind": "except",
-              "line": 1698
+              "line": 1702
             },
             {
               "in": "_on_narration_token",
               "kind": "except",
-              "line": 1789
+              "line": 1793
             },
             {
               "in": "_epilogue_worker",
               "kind": "except",
-              "line": 1851
+              "line": 1855
             },
             {
               "in": "_compute_epilogue",
               "kind": "except",
-              "line": 1873
+              "line": 1877
             },
             {
               "in": "action_copy_postcard",
               "kind": "except",
-              "line": 1911
+              "line": 1915
             },
             {
               "in": "_has_worker_runtime",
               "kind": "except",
-              "line": 1925
+              "line": 1929
             },
             {
               "in": "_worker_failed",
               "kind": "except",
-              "line": 1991
+              "line": 1995
             },
             {
               "in": "_worker_failed",
               "kind": "except",
-              "line": 2002
+              "line": 2006
             },
             {
               "in": "_step_worker",
               "kind": "except",
-              "line": 2049
-            },
-            {
-              "in": "_enable_worker",
-              "kind": "except",
-              "line": 2140
+              "line": 2053
             },
             {
               "in": "_enable_worker",
@@ -8795,37 +8794,42 @@
               "line": 2144
             },
             {
+              "in": "_enable_worker",
+              "kind": "except",
+              "line": 2148
+            },
+            {
               "in": "_settle_worker",
               "kind": "except",
-              "line": 2241
+              "line": 2245
             },
             {
               "in": "_wallet_info_worker",
               "kind": "except",
-              "line": 2301
+              "line": 2305
             },
             {
               "in": "_ledger_proof_worker",
               "kind": "except",
-              "line": 2354
+              "line": 2358
             },
             {
               "in": "action_send_parcel",
               "kind": "except",
-              "line": 2404
+              "line": 2408
             },
             {
               "in": "on_input_submitted",
               "kind": "except",
-              "line": 2444
+              "line": 2448
             },
             {
               "in": "_send_parcel_worker",
               "kind": "except",
-              "line": 2514
+              "line": 2518
             }
           ],
-          "hash": "af980ad515e5a163259e9bcb18c0509c29bbe5baa8cfd857836bbb206295e242",
+          "hash": "ca59a9942521c3b3379baf1ffc0e20bdc3da22dce8517f5cf6c5b17cda8402d7",
           "importOrder": [
             "src/escape_the_valley/backpack_ui.py",
             "src/escape_the_valley/resources.py",
@@ -8887,15 +8891,15 @@
             {
               "in": "show_action_menu",
               "kind": "except",
-              "line": 519
+              "line": 524
             },
             {
               "in": "show_pace_menu",
               "kind": "except",
-              "line": 542
+              "line": 547
             }
           ],
-          "hash": "3ccac470c0fd43d45adc70e6604e07c81e397c528fd62dd6f4690de0b61767d9",
+          "hash": "e59ea5f49901df521a0f506e752c0ca342939488dcbc4e4eb3659600da56271b",
           "importOrder": [
             "src/escape_the_valley/models.py",
             "src/escape_the_valley/resources.py",
@@ -8942,7 +8946,7 @@
             {
               "calls": [
                 {
-                  "line": 590,
+                  "line": 595,
                   "name": "build_deterministic_epilogue",
                   "target": {
                     "file": "src/escape_the_valley/gm.py"
@@ -10148,7 +10152,7 @@
             "test_tui_end_screen_hides_eventbar_and_deduplicates_headline",
             "test_tui_hud_visible_without_overlay_mask_or_footer_overlap"
           ],
-          "hash": "2aa819f929aaa7afc54ccf51050e3c934654d1d4ea1ed3fad12f4f6d5ccd3381",
+          "hash": "7baaf4439e13c2e6bf700b00f5285f174b097d58c2e0fb737fdc9adc231a37b7",
           "importOrder": [
             "src/escape_the_valley/__init__.py",
             "src/escape_the_valley/ui.py",
@@ -11864,8 +11868,8 @@
   ],
   "engine": "1.27.0",
   "generatedFrom": {
-    "commit": "006ceac23824f0904d63ce02914073ce79077519",
-    "tracked": 724
+    "commit": "a70ec95ddf4e7aba5765871d8df5a6b3a3fe5bcb",
+    "tracked": 725
   },
   "landings": [
     {
@@ -12299,7 +12303,7 @@
       "path": "package.json",
       "role": "root",
       "roleFrom": "the root manifest",
-      "version": "1.3.4"
+      "version": "1.3.5"
     },
     {
       "name": "site",
@@ -12383,7 +12387,7 @@
       "name": "@mcptoolshop/escape-the-valley",
       "purl": "pkg:npm/%40mcptoolshop/escape-the-valley",
       "repository": "https://github.com/mcp-tool-shop-org/escape-the-valley",
-      "version": "1.3.4"
+      "version": "1.3.5"
     }
   ],
   "submodules": [],
