@@ -814,12 +814,16 @@ class LedgerTrailApp(App):
     #overlays {
         layer: overlay;
         layers: modal drawer;
+        visibility: hidden;
         display: none;
         width: 100%;
         height: 100%;
         padding: 1 0;
         background: transparent;
         align: center middle;
+    }
+    #overlays > * {
+        visibility: visible;
     }
     #help {
         display: none;

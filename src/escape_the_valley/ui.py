@@ -110,13 +110,13 @@ def _wrap_gear_line(text: str, max_width: int) -> str:
     cur = "Gear:"
     for idx, item in enumerate(items):
         sep = " " if cur == "Gear:" else ", "
-        suffix = "," if idx < len(items) - 1 else ""
-        candidate = f"{cur}{sep}{item}{suffix}"
-        if len(candidate) <= max_width or cur == "Gear:":
+        candidate = f"{cur}{sep}{item}"
+        reserve = 1 if idx < len(items) - 1 else 0
+        if len(candidate) + reserve <= max_width or cur == "Gear:":
             cur = candidate
         else:
-            lines.append(cur)
-            cur = f"{item}{suffix}"
+            lines.append(f"{cur},")
+            cur = item
     if cur:
         lines.append(cur)
     return "\n".join(lines)
@@ -288,8 +288,13 @@ def show_status(state: RunState) -> None:
     # #22: a compact "Gear: ..." row under the five core supplies so an
     # event outcome's "-1 tools" / "+1 rope" has somewhere to be seen and
     # confirmed, instead of only ever flashing by in the outcome callout.
-    stacked = console.width < 72
-    supplies_inner_w = (console.width - 4) if stacked else max(27, console.width - 53)
+    wagon_col_w = 45
+    stacked = console.width < 78
+    supplies_inner_w = (
+        max(1, console.width - 4)
+        if stacked
+        else max(1, console.width - wagon_col_w - 6)
+    )
     gear_text = _wrap_gear_line(_gear_line(s), supplies_inner_w)
     supplies_content = Group(supplies_table, Text(gear_text, style="dim"))
 
@@ -313,7 +318,7 @@ def show_status(state: RunState) -> None:
             expand=True,
         )
         cols.add_column(ratio=1)
-        cols.add_column(width=47)
+        cols.add_column(width=wagon_col_w)
         cols.add_row(supplies_panel, wagon_panel)
         console.print(cols)
 
