@@ -209,6 +209,7 @@ class TestSimGmPanelSafetyAndStream:
             ("hermes3:8b,glm-4.6:cloud", "http://localhost:11434"),
             ("deepseek-v3-cloud", "http://localhost:11434"),
             ("hermes3:8b", "https://ollama.com"),
+            ("hermes3:8b", "https://remote.example:11434"),
         ],
     )
     def test_rejects_cloud_models_and_hosts(self, bad_models, host, capsys):

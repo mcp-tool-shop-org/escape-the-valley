@@ -2598,19 +2598,19 @@
             {
               "in": "_run_one",
               "kind": "except",
-              "line": 295
+              "line": 302
             },
             {
               "in": "_run_one",
               "kind": "except",
-              "line": 336
+              "line": 343
             },
             {
               "kind": "raise",
-              "line": 826
+              "line": 833
             }
           ],
-          "hash": "d7b2ac6295f0b6aa9f51df034a3fa81c5b9c6671038f61252d2ac63cd726c97b",
+          "hash": "a8153bd8539a493959205bca6077968b5d63595ec0c013fbb1b64e6c191d4b3a",
           "importsFiles": [
             "agents/skilled.py",
             "src/escape_the_valley/gm.py",
@@ -3707,7 +3707,7 @@
           "path": "src/escape_the_valley/backpack_models.py"
         },
         {
-          "hash": "d1d4440701c6c4b666d5c1a4b99c67b8b74e7e251f4ea2eb1d452bc8d935cb73",
+          "hash": "58868b135d05589071f48c6d82e5acd0144bbb6a19260643effde2609f994a5b",
           "importsFiles": [
             "src/escape_the_valley/backpack_models.py"
           ],
@@ -10019,7 +10019,7 @@
           "testFramework": "pytest"
         },
         {
-          "hash": "84a61125403ac7c49cdcf616973b6c9cc586459bf79dda15d3fac218bd650a00",
+          "hash": "e9ee1b35c628bb1fef57009095cc74e320e2dbd8395327e02e195c85ea69dab0",
           "importOrder": [
             "src/escape_the_valley/worldgen.py",
             "src/escape_the_valley/models.py",
@@ -11868,7 +11868,7 @@
   ],
   "engine": "1.27.0",
   "generatedFrom": {
-    "commit": "a70ec95ddf4e7aba5765871d8df5a6b3a3fe5bcb",
+    "commit": "f28d3ca5f07d7fe58e2bf181d4675a6089bdf97a",
     "tracked": 725
   },
   "landings": [

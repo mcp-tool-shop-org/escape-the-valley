@@ -70,24 +70,24 @@
   ],
   "changes": {
     "fileCounts": {
-      "added": 1,
+      "added": 0,
       "assigned": 0,
-      "changed": 26,
+      "changed": 3,
       "moved": 0,
-      "parts": 6,
+      "parts": 3,
       "removed": 0,
       "unassigned": 0
     },
     "items": [
       {
         "kind": "counts",
-        "sentence": "Nothing structural changed since 2026-12-02; 1 file added and 26 changed content.",
+        "sentence": "Nothing structural changed since 2026-12-03; 3 files changed content.",
         "subjects": []
       }
     ],
     "since": {
-      "commit": "006ceac23824f0904d63ce02914073ce79077519",
-      "generatedAt": "2026-12-02T23:58:14.103Z"
+      "commit": "a70ec95ddf4e7aba5765871d8df5a6b3a3fe5bcb",
+      "generatedAt": "2026-12-03T00:45:10.512Z"
     },
     "unchanged": true
   },
@@ -153,9 +153,9 @@
       "shared": 8
     },
     {
-      "a": "src/escape_the_valley/backpack_ui.py",
-      "b": "tests/test_backpack.py",
-      "either": 21,
+      "a": "src/escape_the_valley/engine.py",
+      "b": "tests/test_step_engine.py",
+      "either": 27,
       "partLabels": [
         "src",
         "tests"
@@ -165,7 +165,7 @@
         "tests"
       ],
       "relation": "b-imports-a",
-      "shared": 11
+      "shared": 14
     }
   ],
   "changesTogetherNote": [
@@ -174,7 +174,7 @@
     "Window: 180 days; a pair counts from 3 shared commits, since 14 source files reach 10 revisions; the floor rises to 10 when 25 do."
   ],
   "changesTogetherWithTests": 7,
-  "commit": "a70ec95ddf4e7aba5765871d8df5a6b3a3fe5bcb",
+  "commit": "f28d3ca5f07d7fe58e2bf181d4675a6089bdf97a",
   "defaultBranch": "main",
   "derived": "10 parts, mostly Python (75 files), shell (13), CSS (2), JavaScript (2), TypeScript (2) and HTML (1). Work enters through 8 doors; CI and Release each reach 4 parts, and CI is followed because a pull request goes through it. It publishes to npm and PyPI. It deploys a site to GitHub Pages. People run escape-the-valley and trail.",
   "doors": [
@@ -500,7 +500,7 @@
   ],
   "engine": "1.27.0",
   "generated": [],
-  "generatedAt": "2026-12-03T00:45:10.512Z",
+  "generatedAt": "2026-12-03T00:56:45.583Z",
   "limits": [
     "3 imports could not be resolved: `src/escape_the_valley/notices.py` imports a path built at run time; `tests/test_smoke_test_binary.py` imports a path built at run time; `tests/test_stage_d_scripts.py` imports a path built at run time.",
     "3 writes and 7 reads use paths built at run time and are not named here.",

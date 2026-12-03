@@ -154,12 +154,12 @@
           "scripts"
         ]
       },
-      "cohesion": 0.14202,
+      "cohesion": 0.142433,
       "cohesionDropped": false,
       "confidence": "full",
       "highWater": null,
       "name": "src",
-      "qualifyingSourceCommits": 84,
+      "qualifyingSourceCommits": 85,
       "rebaseline": null
     },
     {
@@ -172,7 +172,7 @@
         "importsAndCoChanges": [],
         "importsOnly": []
       },
-      "cohesion": 0.077664,
+      "cohesion": 0.077934,
       "cohesionDropped": false,
       "confidence": "full",
       "highWater": null,
@@ -295,8 +295,8 @@
         "path": "agents/skilled.py"
       },
       {
-        "commits": 22,
-        "lines": 561,
+        "commits": 23,
+        "lines": 571,
         "path": "atlas/README.md"
       },
       {
@@ -305,18 +305,18 @@
         "path": "atlas/boundaries.yaml"
       },
       {
-        "commits": 22,
-        "lines": 2038,
+        "commits": 23,
+        "lines": 2086,
         "path": "atlas/page.json"
       },
       {
-        "commits": 22,
-        "lines": 8012,
+        "commits": 23,
+        "lines": 8330,
         "path": "atlas/statistics.json"
       },
       {
-        "commits": 22,
-        "lines": 20347,
+        "commits": 23,
+        "lines": 20465,
         "path": "atlas/structure.json"
       },
       {
@@ -3500,8 +3500,8 @@
         "path": "src/escape_the_valley/backpack_models.py"
       },
       {
-        "commits": 26,
-        "lines": 1079,
+        "commits": 27,
+        "lines": 1082,
         "path": "src/escape_the_valley/backpack_ui.py"
       },
       {
@@ -3805,9 +3805,9 @@
     "level": "low",
     "reason": "fewer than 25 source files reach 10 revisions in the window"
   },
-  "generatedAt": "2026-12-03T00:45:10.512Z",
+  "generatedAt": "2026-12-03T00:56:45.583Z",
   "generatedFrom": {
-    "commit": "a70ec95ddf4e7aba5765871d8df5a6b3a3fe5bcb"
+    "commit": "f28d3ca5f07d7fe58e2bf181d4675a6089bdf97a"
   },
   "packageImports": {
     "filesWithLeftOutImports": 0,
@@ -3968,43 +3968,43 @@
     {
       "a": "atlas/README.md",
       "b": "atlas/page.json",
-      "either": 18,
-      "shared": 18,
+      "either": 19,
+      "shared": 19,
       "strength": 1
     },
     {
       "a": "atlas/README.md",
       "b": "atlas/statistics.json",
-      "either": 18,
-      "shared": 18,
+      "either": 19,
+      "shared": 19,
       "strength": 1
     },
     {
       "a": "atlas/README.md",
       "b": "atlas/structure.json",
-      "either": 18,
-      "shared": 18,
+      "either": 19,
+      "shared": 19,
       "strength": 1
     },
     {
       "a": "atlas/page.json",
       "b": "atlas/statistics.json",
-      "either": 18,
-      "shared": 18,
+      "either": 19,
+      "shared": 19,
       "strength": 1
     },
     {
       "a": "atlas/page.json",
       "b": "atlas/structure.json",
-      "either": 18,
-      "shared": 18,
+      "either": 19,
+      "shared": 19,
       "strength": 1
     },
     {
       "a": "atlas/statistics.json",
       "b": "atlas/structure.json",
-      "either": 18,
-      "shared": 18,
+      "either": 19,
+      "shared": 19,
       "strength": 1
     },
     {
@@ -4052,9 +4052,9 @@
     {
       "a": "src/escape_the_valley/backpack_ui.py",
       "b": "tests/test_backpack.py",
-      "either": 21,
+      "either": 22,
       "shared": 11,
-      "strength": 0.52381
+      "strength": 0.5
     },
     {
       "a": "src/escape_the_valley/engine.py",
@@ -4151,16 +4151,16 @@
     "floor": "fallen",
     "floorHeld": false,
     "floorTrigger": "revision-depth",
-    "headDate": "2026-12-02T19:42:36-05:00",
+    "headDate": "2026-12-02T19:49:26-05:00",
     "inScopeFiles": 730,
     "pinnedStart": null,
     "priorFloor": "fallen",
-    "qualifyingCommits": 154,
+    "qualifyingCommits": 156,
     "qualifyingMinimum": 30,
     "revisions": 5,
     "shared": 10,
     "sharedFloorUsed": 3,
-    "since": "2026-06-06T00:42:36.000Z",
+    "since": "2026-06-06T00:49:26.000Z",
     "sourceExtensions": [
       ".js",
       ".mjs",

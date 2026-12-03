@@ -61,6 +61,7 @@ import time
 from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
+from urllib.parse import urlparse
 
 # Make src/ and the repo root importable regardless of CWD (mirrors the other
 # scripts in this directory: agents.skilled lives at the repo root, the package
@@ -85,8 +86,11 @@ _OUTCOME_KEYS = ("days", "survivors", "ending_tier", "cause")
 _DEFAULT_MODELS = "hermes3:8b,qwen2.5:14b"
 
 
+_LOOPBACK_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
+
+
 def _validate_local_only(models: list[str], host: str) -> str | None:
-    """Reject Ollama Cloud models (:cloud / -cloud) or ollama.com hosts."""
+    """Reject Ollama Cloud models (:cloud / -cloud) or non-loopback hosts."""
     for model in models:
         lower = model.lower()
         if ":cloud" in lower or "-cloud" in lower:
@@ -94,10 +98,13 @@ def _validate_local_only(models: list[str], host: str) -> str | None:
                 f"cloud model {model!r} is disallowed; sim_gm_panel.py only "
                 "supports local Ollama models (no :cloud or -cloud tags)"
             )
-    if "ollama.com" in host.lower():
+    candidate = host if "://" in host else f"http://{host}"
+    parsed = urlparse(candidate)
+    hostname = (parsed.hostname or "").lower()
+    if parsed.scheme not in {"http", "https"} or hostname not in _LOOPBACK_HOSTS:
         return (
-            f"cloud host {host!r} is disallowed; sim_gm_panel.py only "
-            "supports local Ollama endpoints"
+            f"non-local host {host!r} is disallowed; sim_gm_panel.py only "
+            "supports loopback Ollama endpoints (localhost, 127.0.0.1, ::1)"
         )
     return None
 
