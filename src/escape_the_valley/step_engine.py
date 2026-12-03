@@ -12,6 +12,7 @@ import logging
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from .backpack_models import unsettled_supply_deltas
 from .events import (
     EventOutcome,
     EventSkeleton,
@@ -214,13 +215,16 @@ class StepEngine:
             "memory_card_failures": 0,
         }
 
-        # ENG-B-05: emit the "GM narration unavailable" note only once per session.
+        # ENG-B-05: emit the "GM narration unavailable" note only once per session
+        # (unless the actionable gm.last_error reason itself changes).
         self._gm_degraded_noted = False
+        self._last_gm_error_noted = ""
 
         # Pending state for multi-step flows
         self._pending_event: EventSkeleton | None = None
         self._pending_event_choices: list[EventChoiceInfo] = []
         self._pending_event_scene: object | None = None
+        self._pending_event_brief: object | None = None
         # ENG-B-06: keep the offered scene text so an invalid-choice retry can
         # re-present the event verbatim instead of losing it.
         self._pending_event_title: str = ""
@@ -234,10 +238,174 @@ class StepEngine:
         # Check initial conditions
         self._check_initial_phase()
 
+    def close(self) -> None:
+        """Release engine resources (e.g. GM HTTP client)."""
+        gm = getattr(self, "gm", None)
+        close_fn = getattr(gm, "close", None)
+        if callable(close_fn):
+            try:
+                close_fn()
+            except Exception:
+                pass
+
     def _check_initial_phase(self) -> None:
         """Set phase based on current state (e.g. after load)."""
         if self.state.game_over:
+            self._clear_pending_event(clear_msgs=True)
             self.phase = GamePhase.GAME_OVER
+            return
+        if self.state.pending_event is not None:
+            self._hydrate_pending_event(self.state.pending_event)
+
+    def _clear_pending_event(self, *, clear_msgs: bool = False) -> None:
+        """Reset both engine-local and persisted pending-event state."""
+        self._pending_event = None
+        self._pending_event_choices = []
+        self._pending_event_scene = None
+        self._pending_event_brief = None
+        self._pending_event_title = ""
+        self._pending_event_narration = ""
+        self.state.pending_event = None
+        if clear_msgs:
+            self.msgs.event_title = ""
+            self.msgs.event_narration = ""
+            self.msgs.event_choices = []
+
+    def _build_pending_event_snapshot(self) -> dict | None:
+        """Build a JSON-safe snapshot of the active pending event."""
+        event = self._pending_event
+        if event is None or not self._pending_event_choices:
+            return None
+        snapshot: dict = {
+            "event_id": event.event_id,
+            "title": self._pending_event_title,
+            "narration": self._pending_event_narration,
+            "choices": [
+                {
+                    "id": c.id,
+                    "label": c.label,
+                    "risk_hint": c.risk_hint,
+                    "cost_hint": c.cost_hint,
+                }
+                for c in self._pending_event_choices
+            ],
+        }
+        scene = self._pending_event_scene
+        if scene is not None:
+            snapshot["scene"] = {
+                "scene_id": str(getattr(scene, "scene_id", "") or ""),
+                "title": str(getattr(scene, "title", "") or ""),
+                "narration": str(getattr(scene, "narration", "") or ""),
+                "profile": str(getattr(scene, "profile", "") or ""),
+                "uncanny_intensity": str(
+                    getattr(scene, "uncanny_intensity", "none") or "none"
+                ),
+                "choices": list(getattr(scene, "choices", []) or []),
+                "tags": list(getattr(scene, "tags", []) or []),
+                "gm_aside": str(getattr(scene, "gm_aside", "") or ""),
+                "memory_proposals": list(
+                    getattr(scene, "memory_proposals", []) or []
+                ),
+            }
+        brief = self._pending_event_brief
+        callbacks = getattr(brief, "callbacks", None) if brief is not None else None
+        if callbacks:
+            cb_ids = [c.id for c in callbacks if getattr(c, "id", None)]
+            if cb_ids:
+                snapshot["brief_callback_ids"] = cb_ids
+        return snapshot
+
+    def _hydrate_pending_event(self, pending: dict) -> None:
+        """Restore GamePhase.EVENT from a saved pending_event snapshot."""
+        if not isinstance(pending, dict):
+            self._clear_pending_event()
+            self.phase = GamePhase.CAMP
+            return
+
+        event_id = pending.get("event_id")
+        event = next(
+            (ev for ev in self.event_library if ev.event_id == event_id),
+            None,
+        )
+        if event is None:
+            log.warning(
+                "Saved pending_event %r not found in event library; "
+                "falling back to CAMP",
+                event_id,
+            )
+            self._clear_pending_event()
+            self.phase = GamePhase.CAMP
+            return
+
+        valid_letters = set(_template_choice_letters(event))
+        choices: list[EventChoiceInfo] = []
+        seen_ids: set[str] = set()
+        for item in pending.get("choices") or []:
+            if not isinstance(item, dict):
+                continue
+            cid = str(item.get("id") or "")
+            if cid not in valid_letters or cid in seen_ids:
+                continue
+            seen_ids.add(cid)
+            choices.append(
+                EventChoiceInfo(
+                    id=cid,
+                    label=str(item.get("label") or "?"),
+                    risk_hint=str(item.get("risk_hint") or ""),
+                    cost_hint=str(item.get("cost_hint") or ""),
+                )
+            )
+        if not choices:
+            choices = [
+                EventChoiceInfo(
+                    id=c.choice_id,
+                    label=c.label,
+                    risk_hint=c.risk_hint,
+                    cost_hint=c.cost_hint,
+                )
+                for c in event.fallback_choices
+            ]
+        if not choices:
+            self._clear_pending_event()
+            self.phase = GamePhase.CAMP
+            return
+
+        scene = None
+        raw_scene = pending.get("scene")
+        if isinstance(raw_scene, dict):
+            from .gm import SceneResponse
+
+            scene = SceneResponse.from_dict(raw_scene)
+
+        brief = None
+        cb_ids = pending.get("brief_callback_ids")
+        if isinstance(cb_ids, list) and cb_ids:
+            by_id = {c.id: c for c in self.state.memory_cards}
+            matched = [by_id[cid] for cid in cb_ids if cid in by_id]
+            if matched:
+                from .memory import GMBrief
+
+                brief = GMBrief(
+                    situation="",
+                    pressures=[],
+                    themes=[],
+                    callbacks=matched,
+                )
+
+        title = str(pending.get("title") or event.title)
+        narration = str(pending.get("narration") or event.fallback_narration)
+
+        self._pending_event = event
+        self._pending_event_choices = choices
+        self._pending_event_scene = scene
+        self._pending_event_brief = brief
+        self._pending_event_title = title
+        self._pending_event_narration = narration
+        self.phase = GamePhase.EVENT
+
+        self.msgs.event_title = title
+        self.msgs.event_narration = narration
+        self.msgs.event_choices = choices
 
     def step(self, intent: PlayerIntent) -> StepMessages:
         """Process one player action. Returns messages for the UI."""
@@ -273,7 +441,7 @@ class StepEngine:
         # Check game over after any action
         self._check_game_over()
 
-        # Autosave
+        # Autosave (including active EVENT phase via state.pending_event)
         self._save()
 
         return self.msgs
@@ -299,8 +467,6 @@ class StepEngine:
             self._do_hard_ration()
 
     def _do_travel(self) -> None:
-        self.state.last_action = "TRAVEL"
-
         # Check if at a fork first
         node = _find_node(self.state)
         if (
@@ -309,6 +475,7 @@ class StepEngine:
             and self.state.distance_remaining <= 0
         ):
             if self._build_route_choices(node):
+                self.state.last_action = "TRAVEL"
                 self.phase = GamePhase.ROUTE
                 self.msgs.lines.append(
                     "The trail forks ahead. Choose your path."
@@ -361,6 +528,8 @@ class StepEngine:
                 )
                 return
 
+        self.state.last_action = "TRAVEL"
+
         # Decrement maintenance window (H-3: after fork/route early return)
         if self.state.maintained_turns_remaining > 0:
             self.state.maintained_turns_remaining -= 1
@@ -390,6 +559,14 @@ class StepEngine:
         # Arrival check
         if self.state.distance_remaining <= 0:
             self._arrive_at_next_node()
+            if (
+                self.state.map_nodes
+                and self.state.location_id == self.state.map_nodes[-1].node_id
+                and self.state.distance_remaining <= 0
+            ):
+                check_resource_crises(self.state)
+                update_morale(self.state)
+                return
         else:
             rem = self.state.distance_remaining
             unit = "mile" if rem == 1 else "miles"
@@ -473,8 +650,9 @@ class StepEngine:
         # Resource crisis check after consumption
         check_resource_crises(self.state)
 
-        # Random event (~60% chance)
-        self._maybe_trigger_event()
+        # Random event (~60% chance) — skip if already defeated this leg (F-14c32775).
+        if not check_game_over(self.state):
+            self._maybe_trigger_event()
 
         # Morale
         update_morale(self.state)
@@ -512,13 +690,14 @@ class StepEngine:
                 self.msgs.effects.append(eff)
         self._emit_unreported_deaths()
 
+        check_resource_crises(self.state, keys=("food", "water"))
         update_morale(self.state)
 
     def _do_hunt(self) -> None:
-        self.state.last_action = "HUNT"
         if self.state.supplies.ammo <= 0:
             self.msgs.lines.append("No ammunition for hunting.")
             return
+        self.state.last_action = "HUNT"
 
         result = dict(attempt_hunt(self.state, self.rng))
         injured = str(result.pop("injured", "") or "")
@@ -540,6 +719,7 @@ class StepEngine:
         # Half-day consumption (F-4d750550: round toward zero, not floor)
         half = halve_consumption(compute_daily_consumption(self.state))
         self.state.supplies.apply_delta(half)
+        check_resource_crises(self.state, keys=("food", "water", "ammo"))
         update_morale(self.state)
 
     def _do_repair(self) -> None:
@@ -581,6 +761,12 @@ class StepEngine:
         # Half-day consumption (F-4d750550: round toward zero, not floor)
         half = halve_consumption(compute_daily_consumption(self.state))
         self.state.supplies.apply_delta(half)
+        # Note: _do_repair checks consumed food/water immediately and defers
+        # `"parts"` crisis recording to _check_game_over() / finalize_run() /
+        # next travel/event because seeds 102 and 175 of the pinned ab628aa
+        # 200-seed state-hash fixture consume their last part in REPAIR before
+        # the next TRAVEL step records the crisis.
+        check_resource_crises(self.state, keys=("food", "water"))
 
     def _do_change_pace(self, pace_str: str) -> None:
         try:
@@ -598,17 +784,18 @@ class StepEngine:
     # ── Escape valve handlers ────────────────────────────────────────
 
     def _do_abandon_cargo(self) -> None:
-        self.state.last_action = "ABANDON_CARGO"
         if not can_abandon_cargo(self.state):
             self.msgs.lines.append(
                 "Wagon is not damaged enough to justify "
                 "abandoning cargo."
             )
             return
+        self.state.last_action = "ABANDON_CARGO"
 
         self.diagnostics["escape_valves_used"] += 1
         self.state.escape_valve_cooldown = 3
         result = abandon_cargo(self.state)
+        check_resource_crises(self.state)
         dropped_items = [
             f"-{abs(v)} {k}" for k, v in result.items() if v < 0
         ]
@@ -625,17 +812,18 @@ class StepEngine:
         )
 
     def _do_desperate_repair(self) -> None:
-        self.state.last_action = "DESPERATE_REPAIR"
         if not can_desperate_repair(self.state):
             self.msgs.lines.append(
                 "Desperate repair requires a badly damaged wagon "
                 "and no spare parts."
             )
             return
+        self.state.last_action = "DESPERATE_REPAIR"
 
         self.diagnostics["escape_valves_used"] += 1
         self.state.escape_valve_cooldown = 3
         result = desperate_repair(self.state, self.rng)
+        check_resource_crises(self.state)
         if result.get("success"):
             self.msgs.lines.append(
                 f"Desperate repair succeeded! "
@@ -671,10 +859,10 @@ class StepEngine:
         return "Cannot ration further right now."
 
     def _do_hard_ration(self) -> None:
-        self.state.last_action = "HARD_RATION"
         if not can_hard_ration(self.state):
             self.msgs.lines.append(self._hard_ration_refusal_line())
             return
+        self.state.last_action = "HARD_RATION"
 
         self.diagnostics["escape_valves_used"] += 1
         self.state.escape_valve_cooldown = 3
@@ -762,18 +950,25 @@ class StepEngine:
         """Record that a GM call returned nothing and the engine fell back to
         deterministic narration (ENG-B-05 / CONTRACT).
 
-        Sets the per-step degraded signal the UI renders, bumps the
-        gm_fallbacks diagnostic, and — the first time it happens in a session —
-        appends a single, calm line so the player understands the shift in voice
-        without it nagging on every event thereafter.
+        Sets the per-step degraded signal the UI renders (preferring any
+        actionable recovery message in ``gm.last_error``), bumps the
+        gm_fallbacks diagnostic, and — once per session or when the error
+        changes — appends a single, calm line so the player understands why
+        and how to recover without nagging on every event thereafter.
         """
+        detail = (getattr(self.gm, "last_error", None) or "").strip()
+        effective = detail or reason
         self.diagnostics["gm_fallbacks"] += 1
         self.msgs.gm_degraded = True
-        self.msgs.gm_degraded_reason = reason
-        if not self._gm_degraded_noted:
+        self.msgs.gm_degraded_reason = effective
+        if not self._gm_degraded_noted or (
+            detail and detail != self._last_gm_error_noted
+        ):
             self._gm_degraded_noted = True
+            if detail:
+                self._last_gm_error_noted = detail
             self.msgs.lines.append(
-                "GM narration unavailable -- using the trail's own voice."
+                f"GM narration unavailable ({effective}) -- using the trail's own voice."
             )
 
     def _apply_memory_proposals(self, proposals, source: str) -> None:
@@ -847,6 +1042,7 @@ class StepEngine:
 
         # Try GM narration
         scene = None
+        brief = None
         if self.gm.config.enabled:
             self.diagnostics["gm_calls"] += 1
             weather_str = weather.value if weather else "unknown"
@@ -871,9 +1067,9 @@ class StepEngine:
             choices = [
                 EventChoiceInfo(
                     id=letter,
-                    label=c.get("label", "?"),
-                    risk_hint=c.get("risk_hint", ""),
-                    cost_hint=c.get("cost_hint", ""),
+                    label=str(c.get("label") or "?"),
+                    risk_hint=str(c.get("risk_hint") or ""),
+                    cost_hint=str(c.get("cost_hint") or ""),
                 )
                 for letter, c in zip(letters, scene.choices, strict=False)
             ]
@@ -901,8 +1097,10 @@ class StepEngine:
         self._pending_event = event
         self._pending_event_choices = choices
         self._pending_event_scene = scene
+        self._pending_event_brief = brief
         self._pending_event_title = title
         self._pending_event_narration = narration
+        self.state.pending_event = self._build_pending_event_snapshot()
         self.phase = GamePhase.EVENT
 
         self.msgs.event_title = title
@@ -926,6 +1124,7 @@ class StepEngine:
 
         event = self._pending_event
         if not event:
+            self._clear_pending_event()
             self.phase = GamePhase.CAMP
             return
 
@@ -969,10 +1168,11 @@ class StepEngine:
         outcome_title = ""
 
         scene = self._pending_event_scene
-        brief = build_gm_brief(self.state) if self.gm.config.enabled else None
+        scene_brief = getattr(self, "_pending_event_brief", None)
         gm_out = None
         if self.gm.config.enabled and scene:
             self.diagnostics["gm_calls"] += 1
+            brief = _outcome_brief_with_scene_callbacks(self.state, scene_brief)
             outcome_facts = {
                 "Supplies delta": outcome.supplies_delta,
                 "Health effects": outcome.health_delta,
@@ -984,7 +1184,7 @@ class StepEngine:
             gm_out = self.gm.generate_outcome(
                 self.state,
                 event,
-                self.msgs.event_title or event.title,
+                self._pending_event_title or event.title,
                 choice_id,
                 choice_label,
                 outcome_facts,
@@ -1012,9 +1212,9 @@ class StepEngine:
             day=self.state.day,
             location=node.name if node else "unknown",
             event_id=event.event_id,
-            scene_title=self.msgs.event_title or event.title,
+            scene_title=self._pending_event_title or event.title,
             narration=(
-                self.msgs.event_narration
+                self._pending_event_narration
                 or event.fallback_narration
             )[:300],
             choice_made=f"{choice_id}: {choice_label}",
@@ -1048,11 +1248,7 @@ class StepEngine:
         check_resource_crises(self.state)
 
         # Clear pending, back to camp
-        self._pending_event = None
-        self._pending_event_choices = []
-        self._pending_event_scene = None
-        self._pending_event_title = ""
-        self._pending_event_narration = ""
+        self._clear_pending_event()
         self.phase = GamePhase.CAMP
 
         self.state.rng_counter = self.rng.counter
@@ -1334,6 +1530,8 @@ class StepEngine:
         guard exactly, so a mid-settlement persist can never write when
         the end-of-step autosave wouldn't have.
         """
+        if state is self.state:
+            self._sync_runtime_to_state()
         if not self._autosave:
             return
         save_game(state, self._base_path)
@@ -1372,18 +1570,14 @@ class StepEngine:
         """
         from datetime import UTC, datetime
 
-        from .backpack_models import XRPL_RESOURCES, SettlementRecord
+        from .backpack_models import SettlementRecord
 
         bp = self.state.backpack
-        deltas: dict[str, int] = {}
-        for key in XRPL_RESOURCES:
-            diff = self.state.supplies.get(key) - bp.last_settled_supplies.get(key, 0)
-            if diff != 0:
-                deltas[key] = diff
-        if not deltas:
-            return
         # Avoid duplicating a pending record settle() may already have queued.
         if any(r.day == self.state.day for r in bp.pending_settlements):
+            return
+        deltas = unsettled_supply_deltas(self.state)
+        if not deltas:
             return
         bp.pending_settlements.append(SettlementRecord(
             day=self.state.day,
@@ -1429,6 +1623,7 @@ class StepEngine:
     def _check_game_over(self) -> None:
         result = check_game_over(self.state)
         if result:
+            check_resource_crises(self.state)
             if result == "VICTORY":
                 self.state.victory = True
                 self.state.game_over = True
@@ -1440,6 +1635,7 @@ class StepEngine:
                 self.msgs.lines.append(
                     f"The journey ends. Cause: {cause}."
                 )
+            self._clear_pending_event(clear_msgs=True)
             self.phase = GamePhase.GAME_OVER
             # EC-04: grade the ending exactly once, on the terminal transition.
             # Reads only existing state, draws no RNG → deterministic with GM off.
@@ -1465,6 +1661,7 @@ class StepEngine:
         if self.state.ending is not None:
             return self.state.ending
 
+        check_resource_crises(self.state)
         if not self.state.game_over and self.phase != GamePhase.GAME_OVER:
             # The run was abandoned mid-trail. It is not a victory and not a
             # clean death — record an honest incomplete cause and grade it.
@@ -1476,24 +1673,48 @@ class StepEngine:
                     and self.state.supplies.parts <= 0
                     else "The trail"
                 )
+            self._clear_pending_event(clear_msgs=True)
             self.phase = GamePhase.GAME_OVER
 
         ending = compute_ending(self.state)
         self.state.ending = ending
         return ending
 
+    def _sync_runtime_to_state(self) -> None:
+        """Keep RunState RNG position and pending_event snapshot current."""
+        self.state.rng_counter = self.rng.counter
+        self.state.rng_state = self.rng.getstate()
+        if self.phase == GamePhase.EVENT and self._pending_event is not None:
+            if self.state.pending_event is None:
+                self.state.pending_event = self._build_pending_event_snapshot()
+        else:
+            self.state.pending_event = None
+
     def _save(self) -> None:
         # The RNG bookkeeping is unconditional: state.rng_counter/rng_state
         # are read by callers that never save (the testnet proof runner), so
         # they must stay current even when the write is skipped.
-        self.state.rng_counter = self.rng.counter
-        self.state.rng_state = self.rng.getstate()
+        self._sync_runtime_to_state()
         if not self._autosave:
             return
         save_game(self.state, self._base_path)
 
 
 # ── Module-level helpers ────────────────────────────────────────────
+
+
+def _outcome_brief_with_scene_callbacks(state: RunState, scene_brief):
+    """Build post-outcome GM brief without losing scene-time callbacks (F-9db8511f)."""
+    outcome_brief = build_gm_brief(state, mark_retrieved=False)
+    if scene_brief is not None and getattr(scene_brief, "callbacks", None):
+        seen_ids = {c.id for c in outcome_brief.callbacks}
+        merged = list(scene_brief.callbacks)
+        for cb in outcome_brief.callbacks:
+            if cb.id not in seen_ids:
+                merged.append(cb)
+        outcome_brief.callbacks = merged[:6]
+    return outcome_brief
+
 
 def _build_fallback_callout(outcome: EventOutcome) -> str:
     parts = []

@@ -3,6 +3,8 @@
    3 columns + bottom event bar + overlay drawers */
 
 Screen {
+  layers: base overlay;
+  overflow-y: hidden;
   background: #0b0f14;
   color: #e7ecef;
 }
@@ -10,49 +12,177 @@ Screen {
 #main {
   height: 1fr;
   grid-size: 3 1;
-  grid-columns: 28 1fr 28;
+  grid-columns: 1fr 2fr 1fr;
   grid-rows: 1fr;
-  padding: 1 2;
-  grid-gutter: 1 2;
+  padding: 0 1;
+  grid-gutter: 0 1;
 }
 
-#left, #center, #right {
-  border: round #2a3440;
-  padding: 1 1;
-  height: 100%;
-}
-
-#status, #supplies, #map, #party {
-  background: #0f1620;
-  border: round #223040;
-  padding: 1 1;
-}
-
-#narration {
-  background: #0f1620;
-  border: round #223040;
-  padding: 1 2;
-  height: 1fr;
+#main.-stack {
+  layout: vertical;
+  grid-size: 1 3;
+  grid-columns: 1fr;
+  grid-rows: 1fr 2fr 1fr;
   overflow-y: auto;
 }
 
-#eventbar {
-  dock: bottom;
-  height: 9;
-  border-top: tall #2a3440;
-  padding: 1 2;
+#left, #center, #right {
+  border: none;
+  padding: 0;
+  height: 1fr;
+  width: 100%;
+  overflow-y: auto;
+}
+
+#main.-stack #left,
+#main.-stack #center,
+#main.-stack #right {
+  height: auto;
+  min-height: 0;
+  overflow-y: hidden;
+}
+
+#status, #supplies {
+  height: 1fr;
+  min-height: 1;
+  overflow-y: auto;
+  padding: 0 1;
   background: #0f1620;
+  border: round #223040;
+}
+
+#map {
+  height: 1fr;
+  min-height: 8;
+  overflow-y: auto;
+  padding: 0 1;
+  background: #0f1620;
+  border: round #223040;
+}
+
+#narration {
+  height: 2fr;
+  overflow-y: auto;
+  padding: 0 1;
+  background: #0f1620;
+  border: round #223040;
+}
+
+#party {
+  height: 1fr;
+  overflow-y: auto;
+  padding: 0 1;
+  background: #0f1620;
+  border: round #223040;
+}
+
+#main.-stack #status,
+#main.-stack #supplies,
+#main.-stack #map,
+#main.-stack #party {
+  height: auto;
+  min-height: 4;
+  max-height: 9;
+  border: none;
+  border-bottom: solid #223040;
+  padding: 0 1;
+}
+
+#main.-stack #narration {
+  height: auto;
+  min-height: 5;
+  max-height: 10;
+  border: none;
+  border-bottom: solid #223040;
+  padding: 0 1;
+}
+
+#eventbar {
+  height: auto;
+  min-height: 3;
+  max-height: 6;
+  padding: 0 1;
+  border: none;
+  border-top: none;
+  background: #0f1620;
+}
+
+#eventbar.-degraded {
+  max-height: 8;
+}
+
+#eventbar_scroll {
+  height: auto;
+  max-height: 4;
+  overflow-y: auto;
+}
+
+#eventbar_body {
+  width: 1fr;
+  height: auto;
+}
+
+#eventbar_footer {
+  width: 1fr;
+  height: auto;
+}
+
+#eventbar_scroll:focus {
+  border-left: thick #5ea8ff;
+  padding-left: 1;
+  background: #1a2738;
+}
+
+#help:focus,
+#journal:focus,
+#end_screen:focus,
+#ledger_menu:focus,
+#nudge:focus,
+#enable_flow:focus,
+#wallet_info:focus,
+#learn_more:focus,
+#parcel_notify:focus,
+#send_parcel:focus,
+#ledger_proof:focus,
+#status:focus,
+#supplies:focus,
+#map:focus,
+#narration:focus,
+#party:focus {
+  border: round #5ea8ff;
+}
+
+#main.-stack #status:focus,
+#main.-stack #supplies:focus,
+#main.-stack #map:focus,
+#main.-stack #narration:focus,
+#main.-stack #party:focus {
+  border: round #5ea8ff;
 }
 
 #overlays {
   layer: overlay;
+  layers: modal drawer;
+  visibility: hidden;
+  display: none;
+  width: 100%;
+  height: 100%;
+  padding: 1 0;
+  background: transparent;
+  align: center middle;
+}
+
+#overlays > * {
+  visibility: visible;
 }
 
 #help {
   display: none;
   width: 70%;
-  height: 70%;
-  margin: 2 0 0 0;
+  min-width: 44;
+  max-width: 76;
+  height: 75%;
+  margin: 0;
   padding: 1 2;
   border: round #3a4b60;
   background: #0f1620;
@@ -61,10 +191,13 @@ Screen {
 
 #journal {
   display: none;
+  layer: drawer;
   dock: right;
   width: 40%;
+  min-width: 30;
+  max-width: 52;
   height: 100%;
-  border-left: tall #2a3440;
+  border: round #2a3440;
   background: #0f1620;
   padding: 1 2;
   overflow-y: auto;
@@ -75,8 +208,8 @@ Screen {
 #end_screen {
   display: none;
   width: 90%;
-  height: 90%;
-  margin: 1 0 0 0;
+  height: 92%;
+  margin: 0;
   padding: 1 3;
   border: round #3a4b60;
   background: #0b0f14;
@@ -85,9 +218,13 @@ Screen {
 
 #ledger_menu {
   display: none;
-  width: 50%;
-  height: 60%;
-  margin: 2 0 0 0;
+  width: 66%;
+  min-width: 44;
+  max-width: 72;
+  height: auto;
+  min-height: 9;
+  max-height: 75%;
+  margin: 0;
   padding: 1 2;
   border: round #3a6040;
   background: #0f1620;
@@ -96,10 +233,13 @@ Screen {
 
 #nudge {
   display: none;
-  width: 50%;
+  width: 66%;
+  min-width: 44;
+  max-width: 72;
   height: auto;
-  max-height: 40%;
-  margin: 2 0 0 0;
+  min-height: 6;
+  max-height: 55%;
+  margin: 0;
   padding: 1 2;
   border: round #605a30;
   background: #0f1620;
@@ -108,10 +248,13 @@ Screen {
 
 #enable_flow {
   display: none;
-  width: 50%;
+  width: 66%;
+  min-width: 44;
+  max-width: 72;
   height: auto;
-  max-height: 50%;
-  margin: 2 0 0 0;
+  min-height: 6;
+  max-height: 70%;
+  margin: 0;
   padding: 1 2;
   border: round #3a6040;
   background: #0f1620;
@@ -120,9 +263,13 @@ Screen {
 
 #wallet_info {
   display: none;
-  width: 50%;
-  height: 60%;
-  margin: 2 0 0 0;
+  width: 66%;
+  min-width: 44;
+  max-width: 72;
+  height: auto;
+  min-height: 9;
+  max-height: 75%;
+  margin: 0;
   padding: 1 2;
   border: round #3a4b60;
   background: #0f1620;
@@ -131,9 +278,13 @@ Screen {
 
 #learn_more {
   display: none;
-  width: 60%;
-  height: 70%;
-  margin: 2 0 0 0;
+  width: 66%;
+  min-width: 44;
+  max-width: 72;
+  height: auto;
+  min-height: 9;
+  max-height: 80%;
+  margin: 0;
   padding: 1 2;
   border: round #3a4b60;
   background: #0f1620;
@@ -145,10 +296,13 @@ Screen {
    unstyled. */
 #parcel_notify {
   display: none;
-  width: 50%;
+  width: 66%;
+  min-width: 44;
+  max-width: 72;
   height: auto;
-  max-height: 40%;
-  margin: 2 0 0 0;
+  min-height: 6;
+  max-height: 60%;
+  margin: 0;
   padding: 1 2;
   border: round #604030;
   background: #0f1620;
@@ -159,10 +313,13 @@ Screen {
    inconsistently with the other overlays. Mirror their framing. */
 #send_parcel {
   display: none;
-  width: 50%;
+  width: 70%;
+  min-width: 44;
+  max-width: 64;
   height: auto;
-  max-height: 60%;
-  margin: 2 0 0 0;
+  min-height: 6;
+  max-height: 55%;
+  margin: 0;
   padding: 1 2;
   border: round #3a6040;
   background: #0f1620;
@@ -173,8 +330,25 @@ Screen {
    overlay; shown/hidden in lockstep with it. */
 #parcel_input {
   display: none;
-  width: 50%;
-  margin: 0 0 0 0;
+  width: 70%;
+  min-width: 44;
+  max-width: 64;
+  margin: 0;
   border: round #3a6040;
   background: #0f1620;
+}
+
+#ledger_proof {
+  display: none;
+  width: 66%;
+  min-width: 44;
+  max-width: 72;
+  height: auto;
+  min-height: 9;
+  max-height: 75%;
+  margin: 0;
+  padding: 1 2;
+  border: round #3a4b60;
+  background: #0f1620;
+  overflow-y: auto;
 }

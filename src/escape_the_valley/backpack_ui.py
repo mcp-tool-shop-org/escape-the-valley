@@ -4,10 +4,55 @@ from __future__ import annotations
 
 import re
 
+from textual.app import ComposeResult
+from textual.containers import VerticalScroll
 from textual.markup import escape
 from textual.widgets import Static
 
 from .backpack_models import XRPL_EXTRA_PIP, XRPL_TOKEN_MAP
+
+
+class ScrollableText(VerticalScroll):
+    """Focus-capable scrollable container wrapping a Static body with Static compat."""
+
+    can_focus = True
+    DEFAULT_CSS = """
+    ScrollableText {
+        overflow-y: auto;
+        scrollbar-size-vertical: 1;
+    }
+    ScrollableText > Static {
+        width: 1fr;
+        height: auto;
+    }
+    """
+
+    def __init__(self, renderable: str = "", **kwargs) -> None:
+        super().__init__(**kwargs)
+        self._body = Static(renderable)
+
+    def compose(self) -> ComposeResult:
+        yield self._body
+
+    @property
+    def content(self):
+        return self._body.content
+
+    @property
+    def visual(self):
+        return self._body.visual
+
+    def update(self, renderable: str = "") -> None:
+        self._body.update(renderable)
+
+    def render_line(self, y: int):
+        if self.is_mounted and self._body.is_mounted:
+            inner_h = self.content_region.height
+            if 0 <= y < inner_h:
+                off_y = y + int(round(self.scroll_offset.y))
+                if 0 <= off_y < self._body.size.height:
+                    return self._body.render_line(off_y)
+        return super().render_line(y)
 
 
 def _escape_dynamic(text: str) -> str:
@@ -66,7 +111,7 @@ Supplies settle at town. Parcels may arrive.
 """
 
 
-class LedgerMenuOverlay(Static):
+class LedgerMenuOverlay(ScrollableText):
     """Toggle-able ledger menu panel."""
 
     def update_from_state(self, enabled: bool) -> None:
@@ -86,7 +131,7 @@ Optional. Same trail either way.
 """
 
 
-class NudgeOverlay(Static):
+class NudgeOverlay(ScrollableText):
     """First-time backpack nudge at town arrival."""
 
     def on_mount(self) -> None:
@@ -107,7 +152,7 @@ Press [b]Esc[/b] to close.
 ENABLE_SUCCESS_TEXT = """\
 [b]Ledger Backpack: Enabled[/b]
 Wallet: {address}
-Your pack is now receipted. Supplies settle at town checkpoints.
+Pack receipted; settles at towns.
 Press [b]Esc[/b] to continue.
 """
 
@@ -121,7 +166,7 @@ Press [b]Esc[/b] to continue.
 """
 
 
-class EnableFlowOverlay(Static):
+class EnableFlowOverlay(ScrollableText):
     """Multi-step enable flow display."""
 
     def show_progress(self) -> None:
@@ -151,12 +196,12 @@ class EnableFlowOverlay(Static):
 PARCEL_TEXT = """\
 [b]Parcel arrived![/b]
 From: {sender}
-Contents: {contents}
   [b]A[/b]) Accept   [b]R[/b]) Refuse
+Contents: {contents}
 """
 
 
-class ParcelNotification(Static):
+class ParcelNotification(ScrollableText):
     """Town parcel notification."""
 
     def show_parcel(self, sender: str, contents: str) -> None:
@@ -175,7 +220,7 @@ class ParcelNotification(Static):
 WALLET_TEXT = """\
 [b]Wallet Info[/b]
 {balances_text}
-Press [b]Esc[/b] to close.
+[b]Esc[/b] to close, Up/Down to scroll
 Address: {address_short}
 {address}
 Issuer:  {issuer}
@@ -184,7 +229,7 @@ Settlements: {settlements}  Pending: {pending}
 """
 
 
-class WalletInfoOverlay(Static):
+class WalletInfoOverlay(ScrollableText):
     """Wallet details display."""
 
     def update_from_info(self, info: dict) -> None:
@@ -241,7 +286,7 @@ class WalletInfoOverlay(Static):
 PROOF_TEXT = """\
 [b]Ledger Proof: {verdict}[/b]
 {resources_text}
-Press [b]Esc[/b] to close.
+[b]Esc[/b] to close, Up/Down to scroll
 Run: {run_id}
 Settled: {settled}  Pending: {pending}
 Memo: {memo}
@@ -249,7 +294,7 @@ Memo: {memo}
 """
 
 
-class ProofOverlay(Static):
+class ProofOverlay(ScrollableText):
     """PASS/FAIL/INCONCLUSIVE report for the loaded save (F-a6efdd6c)."""
 
     def update_from_proof(self, info: dict) -> None:
@@ -272,7 +317,7 @@ class ProofOverlay(Static):
                 or "No live report (backpack off or extra missing)."
             )
         notes = info.get("notes") or []
-        notes_text = notes[0] if notes else ""
+        notes_text = "\n".join(str(n) for n in notes if n)
         self.update(PROOF_TEXT.format(
             verdict=_escape_dynamic(verdict),
             resources_text=_escape_dynamic(resources_text),
@@ -294,7 +339,7 @@ LEARN_TEXT = """\
 Tracks 5 core supplies as tokens on XRPL Testnet:
   FOOD (FOD) • WATR (WTR) • MEDS (MED)
   AMMO (AMO) • PART (PRT)
-Press [b]Esc[/b] to close.
+[b]Esc[/b] to close, Up/Down to scroll
 Settled at each town as public receipts.
 Travelers can send capped parcels to your wallet.
 Testnet — no real money. Just receipts.
@@ -303,7 +348,7 @@ Testnet — no real money. Just receipts.
 """
 
 
-class LearnMoreOverlay(Static):
+class LearnMoreOverlay(ScrollableText):
     """Explainer for the Ledger Backpack."""
 
     def on_mount(self) -> None:
@@ -329,12 +374,13 @@ Press [b]Esc[/b] to continue.
 
 SEND_PARCEL_FAILURE_TEXT = """\
 [b]Send failed[/b]
-Press [b]Esc[/b] to try again.
+Retry: <address> <supply> <amount>
+Type [b]cancel[/b] or press [b]Esc[/b] to close.
 {message}
 """
 
 
-class SendParcelOverlay(Static):
+class SendParcelOverlay(ScrollableText):
     """Parcel send flow display."""
 
     def show_form(self, supplies_text: str) -> None:

@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Verify script — runs lint + tests. Exit 0 means shippable.
-set -e
+set -euo pipefail
 
 echo "=== Escape the Valley — Verify ==="
 
 echo "Lint..."
-ruff check src/ tests/
+ruff check src/ tests/ scripts/ agents/
 
 echo "Tests..."
 pytest --tb=short -q

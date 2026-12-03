@@ -330,8 +330,7 @@ class TestSeverityCurve:
         """Late-game state should produce more high-severity events."""
         lib = build_event_library()
         high_sev = [e for e in lib if e.severity == "high"]
-        if not high_sev:
-            return  # Skip if no high-severity events
+        assert high_sev, "event library must contain at least one high-severity event"
 
         # Early game (progress ~0)
         state_early = create_new_run(seed=42)
@@ -362,10 +361,10 @@ class TestEventResolution:
         lib = build_event_library()
         rng = SeededRNG(42)
         event = lib[0]  # first event
-        if event.fallback_choices:
-            choice_id = event.fallback_choices[0].choice_id
-            outcome = resolve_event(state, event, choice_id, rng)
-            assert outcome is not None
+        assert event.fallback_choices, "first event must define fallback_choices"
+        choice_id = event.fallback_choices[0].choice_id
+        outcome = resolve_event(state, event, choice_id, rng)
+        assert outcome is not None
 
 
 class TestUndefinedChoiceMiss:

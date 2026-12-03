@@ -57,6 +57,9 @@ BIOME_PATTERNS = [
 
 def generate_map(rng: SeededRNG, num_nodes: int = 25) -> list[MapNode]:
     """Generate a branching route map with towns and landmarks."""
+    if num_nodes < 1:
+        raise ValueError(f"num_nodes must be >= 1, got {num_nodes}")
+
     pattern = rng.choice(BIOME_PATTERNS)
     town_names = list(TOWN_NAMES)
     rng.shuffle(town_names)
@@ -68,7 +71,7 @@ def generate_map(rng: SeededRNG, num_nodes: int = 25) -> list[MapNode]:
     landmark_idx = 0
 
     for i in range(num_nodes):
-        progress = i / (num_nodes - 1)  # 0.0 to 1.0
+        progress = i / (num_nodes - 1) if num_nodes > 1 else 0.0  # 0.0 to 1.0
         biome_idx = int(progress * (len(pattern) - 1))
         biome = pattern[min(biome_idx, len(pattern) - 1)]
 

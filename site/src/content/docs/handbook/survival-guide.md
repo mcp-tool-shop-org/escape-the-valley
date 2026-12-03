@@ -2,7 +2,7 @@
 title: Survival Guide
 description: Hard-won tips from players who made it out of the valley.
 sidebar:
-  order: 2
+  order: 3
 ---
 
 You will die. Probably several times. The valley doesn't care about your feelings, but it does play fair. Here's what the survivors learned.

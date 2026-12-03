@@ -4,15 +4,27 @@ All notable changes to Escape the Valley are documented here.
 
 ## [Unreleased]
 
-## [1.3.4] - 2026-12-01
-
-- fix(cli,ui): remove import-time stdio reconfigure and widen engine parity tests (#27) (#105)
-- feat(ui): accept camp action names/prefixes and show extended gear row (#22, #23) (#106)
-- fix(deps): resolve all 8 npm audit vulnerabilities in site/ (lockfile-only) (#107)
+## [1.3.5] - 2026-12-02
 
 ### Fixed
 
-- **A Testnet reset no longer turns an honest save into a FAIL.** The XRPL Testnet is wiped from time to time (next on 2026-11-25), which deletes every account. The backpack read the server's "account not found" reply as an empty wallet, so after a reset the backpack screen showed an empty pack and `trail ledger proof` reported **FAIL** (drift) on every older save. Every ledger read now checks the reply:
+- **Mid-event save/reload fidelity & engine edge cases.** Persisted `RunState.pending_event` across save and reload (`include_pending_event=True` on disk while preserving the 200-seed step-for-step state hash oracle), guarded post-defeat travel events, cleared stale `pending_event` when starting or finishing classic CLI runs, and prevented dead party members from being targeted by Healer treatments.
+- **XRPL Ledger Backpack & save sidecar resilience.** Persisted Step 1 issuer state and partial `minted_initial` progress across interrupted enables, aborted pending-settlement retries immediately on network outages, guarded `AccountTx` pagination against marker cycles, detected missing wallet entries in `.trail/secrets.json`, quarantined corrupt `secrets.json` files atomically with `0600` permissions, and classified float/string future `save_version` values cleanly as `"incompatible"`.
+- **TUI compositor, overlay stacking, and narrow-terminal UX.** Fixed `#overlays` layer visibility so the 3-column HUD renders cleanly on launch and remains visible behind modals and beside the right-docked `Shift+J` journal drawer; undocked `EventBar` above `Footer` and hid it on `EndScreen`; eliminated `ScrollableText` trailing-line duplication; added `<72`-column stacked-mode focus borders, centered modal sizing for 34-char XRPL addresses, width-aware `EventBar` choice packing, aligned `├─`/`└─` route-fork ASCII diagrams, and single-instance ending headlines.
+- **CLI, streaming GM, and POSIX voice hardening.** Enforced wall-clock deadlines, byte caps, lazy `httpx.Client` creation, and `SceneResponse`/`OutcomeResponse` field normalization in `gm.py`; tracked and terminated POSIX `Popen` audio players cleanly on interrupt/unmount in `voice.py`; escaped dynamic Rich/Textual markup across CLI and TUI surfaces; fixed `trail status` multi-width wrapping, monochrome `_wagon_cue` parity, `NO_COLOR=""` handling, and light-terminal foreground contrast; clamped `trail parcel accept` output to `PARCEL_ACCEPT_CAP`; and hardened Windows `cp1252`/`cp437` console output in `scripts/`.
+- **Landing page, Starlight handbook, and CI/release hygiene.** Restored Starlight sidebar configuration and `dist/404.html`, added `favicon.svg` and `apple-touch-icon` links, unified light-mode parchment and dark-mode obsidian handbook palettes with self-hosted `IBM Plex Mono` / `Zilla Slab` fonts, added skip-to-content / `:focus-visible` / `prefers-reduced-motion` / screen-reader terminal labels on the landing page, documented Python `1.3.x` save/XRPL verification preconditions (`docs/LEGACY-PYTHON.md` and handbook), and hardened GitHub Actions permissions, timeouts, prerelease guards, and 4-manifest version lockstep (`1,263` tests passing).
+
+## [1.3.4] - 2026-12-01
+
+### Added
+
+- **Camp action names/prefixes and extended gear row in classic CLI (#22, #23, #106).** Classic CLI camp prompts now accept action names and unambiguous prefixes alongside numbered choices, and `trail status` displays the extended gear row (`rope`, `tools`, `boots`).
+
+### Fixed
+
+- **Import-safe UTF-8 stdio reconfiguration and wider engine parity tests (#27, #105).** Importing `escape_the_valley.cli` as a library no longer mutates `sys.stdout`/`sys.stderr` at import time; UTF-8 reconfiguration runs only when the Typer CLI entrypoint executes.
+- **Resolved all 8 `npm audit` vulnerabilities in `site/` (#107).** Updated `site/package-lock.json` transitive dependencies to zero reported vulnerabilities.
+- **A Testnet reset no longer turns an honest save into a FAIL.** The XRPL Testnet is wiped from time to time (including the 2026-11-25 reset), which deletes every account. The backpack read the server's "account not found" reply as an empty wallet, so after a reset the backpack screen showed an empty pack and `trail ledger proof` reported **FAIL** (drift) on every older save. Every ledger read now checks the reply:
   - `trail ledger proof` reports **INCONCLUSIVE** and names the missing account (the player's or the issuer's), as long as the save agrees with itself; a save whose own totals or memos don't add up still reports FAIL;
   - `trail ledger reconcile` stops before sending anything and says the account is gone, instead of "network may be down";
   - `trail ledger wallet` and the backpack screen say the account is not on the ledger.

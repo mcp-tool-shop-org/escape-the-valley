@@ -233,9 +233,12 @@ def emit_escape_valve_card(
 # ── Resource crisis detector ─────────────────────────────────────────
 
 
-def check_resource_crises(state: RunState) -> None:
-    """Check all resources, emit crisis cards for any newly at zero."""
-    critical = ["food", "water", "ammo", "meds", "parts"]
+def check_resource_crises(
+    state: RunState,
+    keys: tuple[str, ...] | None = None,
+) -> None:
+    """Check resources (all critical by default), emit crisis cards for any newly at zero."""
+    critical = keys if keys is not None else ("food", "water", "ammo", "meds", "parts")
     for key in critical:
         if state.supplies.get(key) <= 0:
             emit_resource_crisis_card(state, key)
@@ -290,8 +293,12 @@ def validate_gm_cards(
         if kind not in _GM_ALLOWED_KINDS:
             continue
 
-        title = str(proposal.get("title", ""))[:_TITLE_MAX]
-        text = str(proposal.get("text", ""))[:_TEXT_MAX]
+        raw_title = proposal.get("title")
+        raw_text = proposal.get("text")
+        if not isinstance(raw_title, str) or not isinstance(raw_text, str):
+            continue
+        title = raw_title[:_TITLE_MAX]
+        text = raw_text[:_TEXT_MAX]
 
         if not title or not text:
             continue

@@ -108,6 +108,11 @@ class ReconcileReport:
     onchain_memo_ok: bool | None = None
 
 
+def _memo_matches_prefix(memo: str, prefix: str) -> bool:
+    """True when memo equals the run/day header or continues with a '|' field."""
+    return memo == prefix or memo.startswith(f"{prefix}|")
+
+
 def reconcile(
     *,
     run_id: str,
@@ -188,7 +193,7 @@ def reconcile(
     memo_local_ok = True
     for rec in settlements:
         prefix = f"TRAIL|RUN:{run_id}|DAY:{rec.day}"
-        if not (rec.memo or "").startswith(prefix):
+        if not _memo_matches_prefix(rec.memo or "", prefix):
             memo_local_ok = False
             notes.append(
                 f"settlement day {rec.day}: stored memo {rec.memo!r} "
@@ -229,7 +234,7 @@ def reconcile(
                         f"settlement day {rec.day}: no on-chain memo for txid "
                         f"{txid!r} (external integrity)"
                     )
-                elif not actual.startswith(prefix):
+                elif not _memo_matches_prefix(actual, prefix):
                     onchain_memo_ok = False
                     notes.append(
                         f"settlement day {rec.day}: on-chain memo {actual!r} "
@@ -555,7 +560,7 @@ def proof_player_save(state, *, manager=None) -> PlayerProofResult:
     (balance, conservation with a real snapshot, on-chain memo) is FAIL.
     """
     from .backpack import BackpackManager
-    from .backpack_models import XRPL_EXTRA_MISSING_MSG
+    from .backpack_models import XRPL_EXTRA_MISSING_MSG, XRPL_EXTRA_PIP
 
     bp = state.backpack
     notes: list[str] = []
@@ -564,8 +569,8 @@ def proof_player_save(state, *, manager=None) -> PlayerProofResult:
         md = _banner(
             "INCONCLUSIVE",
             "Backpack is not enabled on this save. "
-            "Enable it, play, then run `trail ledger proof` on the loaded run "
-            "— not the throwaway faucet harness.",
+            "Enable Ledger Backpack, play the run, then run `trail ledger proof` "
+            "to check your receipts.",
         )
         return PlayerProofResult(
             verdict="INCONCLUSIVE",
@@ -583,7 +588,7 @@ def proof_player_save(state, *, manager=None) -> PlayerProofResult:
                 verdict="INCONCLUSIVE",
                 report=None,
                 markdown=md,
-                notes=["xrpl extra missing"],
+                notes=[f"xrpl extra missing (install: {XRPL_EXTRA_PIP})"],
             )
 
         minted = minted_snapshot_of(bp)
@@ -767,61 +772,68 @@ def run_proof(
     from .worldgen import create_new_run
 
     mgr = BackpackManager()
-    if not mgr.available:
-        raise RuntimeError(
-            "xrpl-py is not installed. "
-            'Install with: pip install "escape-the-valley[xrpl]"'
+    engine = None
+    try:
+        if not mgr.available:
+            raise RuntimeError(
+                "xrpl-py is not installed. "
+                'Install with: pip install "escape-the-valley[xrpl]"'
+            )
+
+        state = create_new_run(seed=seed)
+
+        enable_res = None
+        for _ in range(max(1, enable_attempts)):
+            enable_res = mgr.enable(state)
+            if enable_res.success:
+                break
+        if not enable_res or not enable_res.success:
+            msg = enable_res.message if enable_res else "unknown error"
+            raise RuntimeError(f"could not enable Ledger Backpack: {msg}")
+
+        minted_initial = minted_snapshot_of(state.backpack) or {
+            key: int(state.backpack.last_settled_supplies.get(key, 0))
+            for key in XRPL_RESOURCES
+        }
+
+        choose_a = PlayerIntent(IntentAction.CHOOSE, choice_id="A")
+        # The proof does not need autosave; keep it from clobbering the user's
+        # save. This is scoped to THIS engine on purpose. Rebinding the module
+        # global escape_the_valley.step_engine.save_game (what this used to do)
+        # has no scope and no restore: it silently disables autosave for every
+        # StepEngine the process builds afterwards, including — under pytest —
+        # every test collected after this one.
+        engine = StepEngine(
+            state,
+            gm_config=GMConfig(enabled=False),
+            autosave=not isolate_save,
         )
+        for _ in range(max_steps):
+            if engine.phase == GamePhase.GAME_OVER:
+                break
+            if engine.phase in (GamePhase.EVENT, GamePhase.ROUTE):
+                engine.step(choose_a)
+            else:
+                engine.step(_pick_action(state))
+            if on_progress is not None:
+                on_progress(state)
 
-    state = create_new_run(seed=seed)
+        # Flush any deltas accumulated since the last town checkpoint so the ledger
+        # reflects the true final supplies. Retries pending settlements first.
+        mgr.settle(state, "final-reconcile")
 
-    enable_res = None
-    for _ in range(max(1, enable_attempts)):
-        enable_res = mgr.enable(state)
-        if enable_res.success:
-            break
-    if not enable_res or not enable_res.success:
-        msg = enable_res.message if enable_res else "unknown error"
-        raise RuntimeError(f"could not enable Ledger Backpack: {msg}")
+        info = mgr.wallet_info(state)
+        ledger_balances = info.get("balances", {})
 
-    minted_initial = minted_snapshot_of(state.backpack) or {
-        key: int(state.backpack.last_settled_supplies.get(key, 0))
-        for key in XRPL_RESOURCES
-    }
-
-    choose_a = PlayerIntent(IntentAction.CHOOSE, choice_id="A")
-    # The proof does not need autosave; keep it from clobbering the user's
-    # save. This is scoped to THIS engine on purpose. Rebinding the module
-    # global escape_the_valley.step_engine.save_game (what this used to do)
-    # has no scope and no restore: it silently disables autosave for every
-    # StepEngine the process builds afterwards, including — under pytest —
-    # every test collected after this one.
-    engine = StepEngine(
-        state,
-        gm_config=GMConfig(enabled=False),
-        autosave=not isolate_save,
-    )
-    for _ in range(max_steps):
-        if engine.phase == GamePhase.GAME_OVER:
-            break
-        if engine.phase in (GamePhase.EVENT, GamePhase.ROUTE):
-            engine.step(choose_a)
-        else:
-            engine.step(_pick_action(state))
-        if on_progress is not None:
-            on_progress(state)
-
-    # Flush any deltas accumulated since the last town checkpoint so the ledger
-    # reflects the true final supplies. Retries pending settlements first.
-    mgr.settle(state, "final-reconcile")
-
-    info = mgr.wallet_info(state)
-    ledger_balances = info.get("balances", {})
-
-    # Read the settlement memos back OFF the chain so reconcile() can verify
-    # them externally — the engine cannot fake bytes it signed (ledger-003).
-    onchain_memos = mgr.fetch_onchain_memos(state)
-    mgr.close()
+        # Read the settlement memos back OFF the chain so reconcile() can verify
+        # them externally — the engine cannot fake bytes it signed (ledger-003).
+        onchain_memos = mgr.fetch_onchain_memos(state)
+    finally:
+        try:
+            if engine is not None:
+                engine.close()
+        finally:
+            mgr.close()
 
     # This harness verifies a live run end to end. If the balances or the
     # memos couldn't be read back, it can't: refuse rather than hand None

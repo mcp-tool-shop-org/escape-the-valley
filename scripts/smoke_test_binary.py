@@ -42,9 +42,11 @@ Exits 0 on success, 1 on any smoke-test failure, 2 on usage error.
 """
 from __future__ import annotations
 
+import argparse
 import os
 import subprocess
 import sys
+from collections.abc import Mapping
 from pathlib import Path
 
 # 260 events exist today: 60 hardcoded in events.py + ~200 loaded from
@@ -56,10 +58,24 @@ MIN_EXPECTED_EVENTS = 200
 
 TIMEOUT_SECONDS = 60
 
+_SMOKE_HOOK_VARS = (
+    "ESCAPE_THE_VALLEY_SMOKE_EVENT_COUNT",
+    "ESCAPE_THE_VALLEY_SMOKE_TUI_CHECK",
+)
+
+
+def sanitized_env(base_env: Mapping[str, str] | None = None) -> dict[str, str]:
+    """Return a copy of `base_env` (or `os.environ`) with smoke hook vars stripped."""
+    env = dict(os.environ if base_env is None else base_env)
+    for var in _SMOKE_HOOK_VARS:
+        env.pop(var, None)
+    return env
+
 
 def _run(binary: str, *args: str, env: dict | None = None) -> subprocess.CompletedProcess:
     return subprocess.run(
         [binary, *args],
+        stdin=subprocess.DEVNULL,
         capture_output=True,
         text=True,
         encoding="utf-8",
@@ -67,6 +83,33 @@ def _run(binary: str, *args: str, env: dict | None = None) -> subprocess.Complet
         timeout=TIMEOUT_SECONDS,
         env=env,
     )
+
+
+def _to_text(data: str | bytes | None) -> str:
+    if data is None:
+        return ""
+    if isinstance(data, bytes):
+        return data.decode("utf-8", errors="replace")
+    return data
+
+
+def _run_checked(
+    label: str, binary: str, *args: str, env: dict | None = None
+) -> subprocess.CompletedProcess | None:
+    try:
+        return _run(binary, *args, env=env)
+    except subprocess.TimeoutExpired as exc:
+        partial = subprocess.CompletedProcess(
+            [binary, *args],
+            returncode=-1,
+            stdout=_to_text(exc.stdout),
+            stderr=_to_text(exc.stderr),
+        )
+        _fail(f"{label} timed out after {exc.timeout}s", partial)
+        return None
+    except OSError as exc:
+        _fail(f"{label} failed to launch: {exc}")
+        return None
 
 
 def _fail(message: str, result: subprocess.CompletedProcess | None = None) -> int:
@@ -80,21 +123,27 @@ def _fail(message: str, result: subprocess.CompletedProcess | None = None) -> in
     return 1
 
 
-def main() -> int:
-    if len(sys.argv) != 2:
-        print("usage: smoke_test_binary.py <path-to-binary>", file=sys.stderr)
-        return 2
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        description="Post-build smoke test for the PyInstaller-frozen escape-the-valley binary.",
+    )
+    parser.add_argument("binary", help="Path to the built release binary")
+    args = parser.parse_args(argv)
 
-    binary = str(Path(sys.argv[1]).resolve())
+    binary = str(Path(args.binary).resolve())
     if not Path(binary).exists():
         print(f"SMOKE TEST FAILED: binary not found at {binary}", file=sys.stderr)
         return 1
+
+    base_env = sanitized_env()
 
     # 1. Does the binary even start? This alone would have caught F-a4d8291c's
     #    relative-import crash (ImportError on every invocation, including
     #    --help).
     print(f"[smoke] running: {binary} --help")
-    result = _run(binary, "--help")
+    result = _run_checked("`--help`", binary, "--help", env=base_env)
+    if result is None:
+        return 1
     if result.returncode != 0:
         return _fail(f"`--help` exited {result.returncode}", result)
     print("[smoke] --help OK")
@@ -105,9 +154,11 @@ def main() -> int:
     #    fine, then silently plays a quarter-game.
     print("[smoke] running event-count self-test "
           "(ESCAPE_THE_VALLEY_SMOKE_EVENT_COUNT=1)")
-    env = dict(os.environ)
+    env = dict(base_env)
     env["ESCAPE_THE_VALLEY_SMOKE_EVENT_COUNT"] = "1"
-    result = _run(binary, env=env)
+    result = _run_checked("event-count self-test", binary, env=env)
+    if result is None:
+        return 1
     if result.returncode != 0:
         return _fail(f"event-count self-test exited {result.returncode}", result)
 
@@ -136,9 +187,11 @@ def main() -> int:
     #    actually opens the `tui` subcommand.
     print("[smoke] running TUI stylesheet self-test "
           "(ESCAPE_THE_VALLEY_SMOKE_TUI_CHECK=1)")
-    env = dict(os.environ)
+    env = dict(base_env)
     env["ESCAPE_THE_VALLEY_SMOKE_TUI_CHECK"] = "1"
-    result = _run(binary, env=env)
+    result = _run_checked("TUI stylesheet self-test", binary, env=env)
+    if result is None:
+        return 1
     if result.returncode != 0:
         return _fail(f"TUI stylesheet self-test exited {result.returncode}", result)
     if "TUI_CHECK_OK" not in result.stdout:
@@ -153,9 +206,11 @@ def main() -> int:
     #    Uses `self-check` with an unroutable local OLLAMA_HOST so the probe
     #    runs completely offline in milliseconds.
     print("[smoke] running self-check for xrpl extra")
-    env = dict(os.environ)
+    env = dict(base_env)
     env["OLLAMA_HOST"] = "http://127.0.0.1:1"
-    result = _run(binary, "self-check", env=env)
+    result = _run_checked("`self-check`", binary, "self-check", env=env)
+    if result is None:
+        return 1
     if result.returncode != 0:
         return _fail(f"`self-check` exited {result.returncode}", result)
     if "xrpl extra present" not in result.stdout:
@@ -171,7 +226,9 @@ def main() -> int:
     #    (issue #28) Asserts the game's own license, CPython's PSF license,
     #    and at least xrpl-py, rich, and textual are present in the output.
     print("[smoke] running: licenses")
-    result = _run(binary, "licenses")
+    result = _run_checked("`licenses`", binary, "licenses", env=base_env)
+    if result is None:
+        return 1
     if result.returncode != 0:
         return _fail(f"`licenses` exited {result.returncode}", result)
     required_markers = (

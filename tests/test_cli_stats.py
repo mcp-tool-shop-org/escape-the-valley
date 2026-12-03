@@ -708,21 +708,6 @@ def _stub_ollama_down(monkeypatch):
 class TestSelfCheckOptionalProbes:
     """F-6af2cd01: event-library, voice, xrpl, tui.tcss — non-failing probes."""
 
-    def test_source_names_optional_probes(self):
-        """inspect.getsource(self_check) must name the optional axes."""
-        import inspect
-
-        from escape_the_valley.cli import self_check
-
-        src = inspect.getsource(self_check)
-        assert "_HAS_XRPL" in src
-        assert "VoiceBridge" in src
-        assert "VoiceConfig" in src
-        assert "voice extra" in src
-        assert "tui.tcss" in src
-        assert "build_event_library" in src
-        assert "_resolve_css_path" in src
-
     def test_reports_event_library_and_optionals(self, monkeypatch):
         _stub_ollama_down(monkeypatch)
         result = runner.invoke(app, ["self-check"])
@@ -2285,9 +2270,20 @@ class TestThirdPartyNotices:
         repo_root = Path(__file__).resolve().parents[1]
 
         # 1. `--seed` help text on `trail new`:
-        res = runner.invoke(app, ["new", "--help"], env={"COLUMNS": "200"})
+        res = runner.invoke(
+            app,
+            ["new", "--help"],
+            env={
+                "COLUMNS": "200",
+                "TERMINAL_WIDTH": "200",
+                "NO_COLOR": "1",
+                "TERM": "dumb",
+            },
+        )
         assert res.exit_code == 0
-        normalized_help = re.sub(r"\s+", " ", res.output)
+        plain_help = re.sub(r"\x1b\[[0-9;]*m", "", res.output)
+        plain_help = re.sub(r"[│|]", " ", plain_help)
+        normalized_help = re.sub(r"\s+", " ", plain_help)
         assert (
             "RNG seed; the same seed and choices give the same run in this version"
             in normalized_help

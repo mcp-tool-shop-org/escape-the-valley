@@ -2,8 +2,13 @@
 
 from __future__ import annotations
 
+import io
 import os
 import re
+import shutil
+import sys
+from contextlib import contextmanager
+from pathlib import Path
 
 import typer
 from rich.console import Console
@@ -11,11 +16,62 @@ from rich.markup import escape
 
 from . import __version__
 from .engine import GameEngine
-from .gm import GMConfig
+from .gm import GMConfig, _normalize_ollama_host
 from .models import GMProfile
-from .save import has_save, load_game
-from .ui import _ensure_utf8_stdio, show_journal, show_status, show_title_screen
+from .save import LoadResult, has_save, load_game, load_game_result
+from .ui import (
+    _ensure_utf8_stdio,
+    _no_color,
+    show_journal,
+    show_status,
+    show_title_screen,
+)
 from .worldgen import create_new_run
+
+_ORIG_LOAD_GAME = load_game
+_ORIG_LOAD_GAME_RESULT = load_game_result
+
+
+def _load_save_result() -> LoadResult:
+    """Load saved game via load_game_result(), honoring legacy load_game monkeypatches."""
+    if load_game is not _ORIG_LOAD_GAME:
+        state = load_game()
+        if state is None:
+            return LoadResult(ok=False, reason="no_save")
+        return LoadResult(ok=True, state=state)
+    if load_game_result is not _ORIG_LOAD_GAME_RESULT:
+        return load_game_result()
+    from . import save as save_mod
+
+    return save_mod.load_game_result()
+
+
+def _require_save(
+    *,
+    no_save_msg: str = "No saved game found.",
+    no_save_exit: int = 1,
+    no_save_style: str = "red",
+):
+    """Load save or print an actionable diagnostic for no_save/corrupt/incompatible."""
+    res = _load_save_result()
+    if res.ok and res.state is not None:
+        return res.state
+    if res.reason == "corrupt":
+        console.print(
+            "[red]Saved game is corrupt and could not be loaded "
+            "(backed up in .trail/). Use 'trail new' or 'trail tui' "
+            "to start a new run.[/red]"
+        )
+        raise typer.Exit(1)
+    if res.reason == "incompatible":
+        console.print(
+            "[red]Saved game was created by a newer version of Escape the Valley "
+            "and cannot be loaded here. Upgrade before continuing, or back up "
+            ".trail/run.json before starting a new run.[/red]"
+        )
+        raise typer.Exit(1)
+    console.print(f"[{no_save_style}]{no_save_msg}[/{no_save_style}]")
+    raise typer.Exit(no_save_exit)
 
 
 def _version_string() -> str:
@@ -33,10 +89,27 @@ def _version_callback(value: bool) -> None:
         raise typer.Exit()
 
 
+@contextmanager
+def _handle_broken_pipe():
+    """Exit cleanly (status 0) if stdout closes early (e.g. piped to `head`)."""
+    try:
+        yield
+    except BrokenPipeError:
+        try:
+            fd = sys.stdout.fileno()
+        except Exception:
+            sys.stdout = io.StringIO()
+        else:
+            devnull = os.open(os.devnull, os.O_WRONLY)
+            try:
+                os.dup2(devnull, fd)
+            finally:
+                os.close(devnull)
+        raise typer.Exit(0) from None
+
+
 def _emit_licenses_text() -> None:
     """Emit THIRD_PARTY_NOTICES.txt with LF line endings on all platforms (N2)."""
-    import sys
-
     from .notices import get_third_party_notices_text
 
     text = get_third_party_notices_text().replace("\r\n", "\n").replace("\r", "\n")
@@ -46,7 +119,8 @@ def _emit_licenses_text() -> None:
             reconfigure(encoding="utf-8", errors="replace", newline="\n")
         except Exception:
             pass
-    typer.echo(text, nl=False)
+    with _handle_broken_pipe():
+        typer.echo(text, nl=False)
 
 
 def _licenses_callback(value: bool) -> None:
@@ -130,7 +204,12 @@ def _postcard_lines(state) -> list[str]:
     return build_trail_ledger(state)
 
 
-def write_postcard_file(state, lines: list[str] | None = None):
+def write_postcard_file(
+    state,
+    lines: list[str] | None = None,
+    *,
+    base_path: Path | None = None,
+) -> Path:
     """Write the run's postcard to .trail/postcard-<run_id>.txt; return the path.
 
     FEAT-CLITUI-01: the share/export path for the end-of-run postcard. Used by
@@ -138,16 +217,22 @@ def write_postcard_file(state, lines: list[str] | None = None):
     the file name + location are defined once. Plain UTF-8 text, no Rich markup,
     so the file is shareable as-is. Creates the .trail directory if needed.
     """
-    from pathlib import Path
+    from .save import SAVE_DIR, _atomic_write_text
 
     if lines is None:
         lines = _postcard_lines(state)
 
-    out_dir = Path(".trail")
+    base = base_path or Path(".")
+    out_dir = base / SAVE_DIR
     out_dir.mkdir(parents=True, exist_ok=True)
-    run_id = state.run_id or "run"
-    path = out_dir / f"postcard-{run_id}.txt"
-    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    raw_id = str(getattr(state, "run_id", "") or "run")
+    safe_id = re.sub(r"[^A-Za-z0-9_-]+", "_", raw_id).strip("_") or "run"
+    path = out_dir / f"postcard-{safe_id}.txt"
+    resolved_dir = out_dir.resolve()
+    resolved_path = path.resolve()
+    if resolved_path.parent != resolved_dir:
+        raise ValueError(f"unsafe postcard path derived from run_id: {raw_id!r}")
+    _atomic_write_text(path, "\n".join(lines) + "\n")
     return path
 
 
@@ -179,7 +264,7 @@ app = typer.Typer(
 # Issue #27: _ensure_utf8_stdio() must NOT run at import time (importing
 # this module as a library must never mutate sys.stdout/sys.stderr). It runs
 # only from main_callback below, which Typer invokes once per actual CLI run.
-console = Console()
+console = Console(no_color=_no_color())
 
 
 def _network_hint(action: str) -> None:
@@ -194,6 +279,19 @@ def _network_hint(action: str) -> None:
         "[dim]hint: the XRPL testnet may be slow or unreachable. "
         f"{action}[/dim]"
     )
+
+
+def _emit_failure_hint(error_kind: str, network_action: str) -> None:
+    """Emit an accurate hint matching why a ledger/parcel command failed."""
+    if error_kind == "missing_secrets":
+        console.print(
+            "[dim]hint: wallet secrets live in .trail/secrets.json. "
+            "Restore that file or run `trail ledger disable` to play offline.[/dim]"
+        )
+        return
+    if error_kind in ("extra_missing", "validation", "not_enabled"):
+        return
+    _network_hint(network_action)
 
 
 def _run_with_spinner(message: str, fn):
@@ -257,7 +355,7 @@ def new(
         gm_profile = GMProfile(profile.lower())
     except ValueError:
         console.print(
-            f"[red]Unknown profile: {profile}. "
+            f"[red]Unknown profile: {escape(profile)}. "
             "Use chronicler, fireside, or lantern.[/red]"
         )
         raise typer.Exit(1) from None
@@ -295,7 +393,12 @@ def new(
     )
 
     engine = GameEngine(state, gm_config)
-    engine.run()
+    try:
+        engine.run()
+    finally:
+        close_fn = getattr(engine, "close", None)
+        if callable(close_fn):
+            close_fn()
 
 
 @app.command()
@@ -306,16 +409,13 @@ def play(
     """Continue a saved run."""
     show_title_screen()
 
-    state = load_game()
-    if state is None:
-        console.print("[red]No saved game found. Use 'trail new' to start one.[/red]")
-        raise typer.Exit(1)
+    state = _require_save(no_save_msg="No saved game found. Use 'trail new' to start one.")
 
     if state.game_over:
         console.print("[yellow]This run is over. Use 'trail new' to start a fresh one.[/yellow]")
         raise typer.Exit(0)
 
-    console.print(f"  Resuming run [bold]{state.run_id}[/bold] — Day {state.day}")
+    console.print(f"  Resuming run [bold]{escape(str(state.run_id))}[/bold] — Day {state.day}")
     console.print()
 
     gm_config = GMConfig(
@@ -325,31 +425,34 @@ def play(
     )
 
     engine = GameEngine(state, gm_config)
-    engine.run()
+    try:
+        engine.run()
+    finally:
+        close_fn = getattr(engine, "close", None)
+        if callable(close_fn):
+            close_fn()
 
 
 @app.command()
 def status() -> None:
     """Show current party, wagon, and supplies."""
-    state = load_game()
-    if state is None:
-        console.print("[red]No saved game found.[/red]")
-        raise typer.Exit(1)
+    state = _require_save()
 
-    show_status(state)
+    with _handle_broken_pipe():
+        show_status(state)
 
 
 @app.command()
 def journal(
-    limit: int = typer.Option(10, "--limit", "-n", help="Number of entries to show"),
+    limit: int = typer.Option(
+        10, "--limit", "-n", min=1, help="Number of entries to show",
+    ),
 ) -> None:
     """Show recent journal entries."""
-    state = load_game()
-    if state is None:
-        console.print("[red]No saved game found.[/red]")
-        raise typer.Exit(1)
+    state = _require_save()
 
-    show_journal(state.journal, limit)
+    with _handle_broken_pipe():
+        show_journal(state.journal, limit)
 
 
 def _model_present(configured: str, available: list[str]) -> bool:
@@ -386,44 +489,90 @@ def self_check(
 
     # Check save directory
     if has_save():
-        state = load_game()
-        if state:
-            console.print(f"  [green]Save found:[/green] Run {state.run_id}, Day {state.day}")
+        load_res = _load_save_result()
+        if load_res.ok and load_res.state:
+            st = load_res.state
+            console.print(
+                f"  [green]Save found:[/green] Run {escape(str(st.run_id))}, Day {st.day}"
+            )
+            bp = getattr(st, "backpack", None)
+            if bp is not None and (
+                bp.enabled or bp.wallet_address or bp.issuer_address
+            ):
+                missing_wallet = bool(bp.wallet_address and not bp.wallet_secret)
+                missing_issuer = bool(bp.issuer_address and not bp.issuer_secret)
+                if missing_wallet or missing_issuer or (
+                    bp.enabled and (not bp.wallet_secret or not bp.issuer_secret)
+                ):
+                    console.print(
+                        "  [yellow]Backpack secrets missing:[/yellow] "
+                        ".trail/secrets.json lacks wallet/issuer seed(s) for this save."
+                    )
+        elif load_res.reason == "corrupt":
+            console.print(
+                "  [yellow]Save file is corrupt (backed up in .trail/).[/yellow]"
+            )
+        elif load_res.reason == "incompatible":
+            console.print(
+                "  [yellow]Save file is from a newer version (incompatible).[/yellow]"
+            )
         else:
             console.print("  [yellow]Save file exists but could not be loaded.[/yellow]")
     else:
         console.print("  [dim]No saved game.[/dim]")
 
     # Check Ollama
-    host = os.environ.get("OLLAMA_HOST", "http://localhost:11434")
+    host = _normalize_ollama_host(os.environ.get("OLLAMA_HOST", "http://localhost:11434"))
+    resp = None
     try:
         import httpx
+
         resp = httpx.get(f"{host}/api/tags", timeout=5)
+    except Exception:
+        # cli-tui-B-05: unreachable Ollama gets an actionable next step, not
+        # just a red line. The GM is optional, so name the no-GM escape too.
+        console.print(f"  [red]Ollama not reachable[/red] at {escape(host)}")
+        console.print(
+            "  [dim]hint: start Ollama (ollama serve) "
+            "or play without the GM: trail tui --gm-off[/dim]"
+        )
+
+    if resp is not None:
         if resp.status_code == 200:
-            models = resp.json().get("models", [])
-            all_names = [m.get("name", "?") for m in models]
-            console.print(f"  [green]Ollama reachable[/green] at {host}")
-            console.print(f"  Models: {', '.join(all_names[:5])}")
-            # cli-tui-B-05: reachable but the configured game model is missing
-            # is a silent failure waiting to happen — name the exact pull.
-            if not _model_present(model, all_names):
+            try:
+                payload = resp.json()
+                if not isinstance(payload, dict) or not isinstance(
+                    payload.get("models"), list
+                ):
+                    raise ValueError("unexpected /api/tags payload")
+            except Exception:
                 console.print(
-                    f"  [yellow]model '{model}' not found[/yellow] "
-                    f"-- run: ollama pull {model}"
+                    f"  [yellow]Ollama reachable at {escape(host)}, "
+                    "but /api/tags returned an unexpected response[/yellow]"
                 )
+                console.print(
+                    "  [dim]hint: check OLLAMA_HOST "
+                    "or play without the GM: trail tui --gm-off[/dim]"
+                )
+            else:
+                from .gm import _tag_names
+
+                all_names = _tag_names(resp)
+                console.print(f"  [green]Ollama reachable[/green] at {escape(host)}")
+                safe_names = ", ".join(escape(str(name)) for name in all_names[:5])
+                console.print(f"  Models: {safe_names}")
+                # cli-tui-B-05: reachable but the configured game model is missing
+                # is a silent failure waiting to happen — name the exact pull.
+                if not _model_present(model, all_names):
+                    console.print(
+                        f"  [yellow]model '{escape(model)}' not found[/yellow] "
+                        f"-- run: ollama pull {escape(model)}"
+                    )
         else:
             console.print(f"  [yellow]Ollama returned {resp.status_code}[/yellow]")
             console.print(
                 "  [dim]hint: the GM is optional -- play with --gm-off[/dim]"
             )
-    except Exception:
-        # cli-tui-B-05: unreachable Ollama gets an actionable next step, not
-        # just a red line. The GM is optional, so name the no-GM escape too.
-        console.print(f"  [red]Ollama not reachable[/red] at {host}")
-        console.print(
-            "  [dim]hint: start Ollama (ollama serve) "
-            "or play without the GM: trail tui --gm-off[/dim]"
-        )
 
     # F-6af2cd01: event-library count, voice extra import/liveness, xrpl extra
     # present/absent, tui.tcss. Non-failing probes — skip/degraded lines and
@@ -469,13 +618,18 @@ def self_check(
 
         voice_status = VoiceBridge(VoiceConfig(enabled=False)).status()
         if voice_status.get("installed"):
-            if voice_status.get("available"):
+            available = bool(voice_status.get("available"))
+            reason = voice_status.get("last_error") or "unavailable"
+            if available and sys.platform != "win32":
+                if not (shutil.which("aplay") or shutil.which("ffplay")):
+                    available = False
+                    reason = "no audio player found (aplay/ffplay)"
+            if available:
                 console.print("  [green]voice extra present[/green] (live)")
             else:
-                reason = voice_status.get("last_error") or "unavailable"
                 console.print(
                     f"  [yellow]voice extra present but not live:[/yellow] "
-                    f"{reason}"
+                    f"{escape(str(reason))}"
                 )
         else:
             console.print("  [yellow]voice extra absent[/yellow]")
@@ -510,6 +664,7 @@ def self_check(
 
 @app.command()
 def tui(
+    ctx: typer.Context,
     seed: int | None = typer.Option(
         None, "--seed", "-s", help="RNG seed for new run",
     ),
@@ -547,21 +702,45 @@ def tui(
     from .gm import GMConfig
     from .step_engine import StepEngine
     from .tui_app import LedgerTrailApp
+    from .voice import VoiceConfig, VoicePace
+
+    callouts = callouts.lower()
+    if callouts not in ("verbose", "minimal"):
+        console.print("[red]--callouts must be 'verbose' or 'minimal'[/red]")
+        raise typer.Exit(1)
+
+    try:
+        pace = VoicePace(voice_pace.lower())
+    except ValueError:
+        console.print(
+            f"[red]Unknown voice pace: {escape(voice_pace)}. "
+            "Use fast, normal, or slow.[/red]"
+        )
+        raise typer.Exit(1) from None
 
     if resume:
-        state = load_game()
-        if state is None:
-            console.print(
-                "[red]No saved game. "
-                "Use 'trail tui' to start new.[/red]"
+        ignored = [
+            flag
+            for param, flag in (
+                ("seed", "--seed"),
+                ("profile", "--gm-profile"),
+                ("weirdness", "--weirdness"),
             )
-            raise typer.Exit(1)
+            if getattr(ctx.get_parameter_source(param), "name", "") == "COMMANDLINE"
+        ]
+        if ignored:
+            console.print(
+                f"[yellow]Note: {', '.join(ignored)} only apply when starting a new run "
+                "(ignored with --continue).[/yellow]"
+            )
+        state = _require_save(no_save_msg="No saved game. Use 'trail tui' to start new.")
         if state.game_over:
             console.print(
                 "[yellow]Run is over. "
                 "Use 'trail tui' for a new one.[/yellow]"
             )
             raise typer.Exit(0)
+        state.callout_level = callouts
     else:
         # Parse + validate GM profile (mirrors `new`) so the documented
         # `trail tui --gm-profile <name>` works and a TUI player can pick a
@@ -570,10 +749,16 @@ def tui(
             gm_profile = GMProfile(profile.lower())
         except ValueError:
             console.print(
-                f"[red]Unknown profile: {profile}. "
+                f"[red]Unknown profile: {escape(profile)}. "
                 "Use chronicler, fireside, or lantern.[/red]"
             )
             raise typer.Exit(1) from None
+
+        if has_save():
+            if not typer.confirm(
+                "A saved game exists. Start a new one? (old save will be lost)"
+            ):
+                raise typer.Exit(0)
 
         weirdness = max(0, min(3, weirdness))
         state = create_new_run(
@@ -581,10 +766,6 @@ def tui(
             gm_profile=gm_profile,
             weirdness_level=weirdness,
         )
-
-    # Apply callout level
-    callouts = callouts.lower()
-    if callouts in ("verbose", "minimal"):
         state.callout_level = callouts
 
     gm_config = GMConfig(
@@ -595,30 +776,22 @@ def tui(
         enabled=not gm_off,
     )
 
-    # Voice config (optional)
-    voice_config = None
-    if voice:
-        from .voice import VoiceConfig, VoicePace
-
-        try:
-            pace = VoicePace(voice_pace.lower())
-        except ValueError:
-            console.print(
-                f"[red]Unknown voice pace: {voice_pace}. "
-                "Use fast, normal, or slow.[/red]"
-            )
-            raise typer.Exit(1) from None
-
-        voice_config = VoiceConfig(
-            enabled=True,
-            pace=pace,
-            profile=state.gm_profile.value,
-        )
+    # Always carry validated voice_pace so toggling Voice ON later honors it.
+    voice_config = VoiceConfig(
+        enabled=voice,
+        pace=pace,
+        profile=state.gm_profile.value,
+    )
 
     engine = StepEngine(state, gm_config)
-    LedgerTrailApp(
-        engine=engine, voice_config=voice_config, resumed=resume,
-    ).run()
+    try:
+        LedgerTrailApp(
+            engine=engine, voice_config=voice_config, resumed=resume,
+        ).run()
+    finally:
+        close_fn = getattr(engine, "close", None)
+        if callable(close_fn):
+            close_fn()
 
 
 @app.command()
@@ -650,13 +823,16 @@ def _gm_diagnostics(model: str) -> dict:
         host=os.environ.get("OLLAMA_HOST", "http://localhost:11434"),
         model=model,
     ))
-    reachable = client.is_available()
-    return {
-        "host": client.config.host,
-        "model": client.config.model,
-        "reachable": reachable,
-        "session_counters": dict(client.stats),
-    }
+    try:
+        reachable = client.is_available()
+        return {
+            "host": client.config.host,
+            "model": client.config.model,
+            "reachable": reachable,
+            "session_counters": dict(client.stats),
+        }
+    finally:
+        client.close()
 
 
 @app.command()
@@ -671,10 +847,11 @@ def stats(
     ),
 ) -> None:
     """Show run statistics from the current save."""
-    state = load_game()
-    if state is None:
-        console.print("[dim]No saved game found.[/dim]")
-        raise typer.Exit(0)
+    state = _require_save(
+        no_save_msg="No saved game found.",
+        no_save_exit=0,
+        no_save_style="dim",
+    )
 
     alive = state.party.alive_count
     total = len(state.party.members)
@@ -716,43 +893,53 @@ def stats(
     if gm_diag is not None:
         data["gm"] = gm_diag
 
-    if json_output:
-        import json
-        console.print(json.dumps(data, indent=2))
-    else:
-        console.print("[bold]Run Statistics[/bold]\n")
-        console.print(f"  Run:       {state.run_id} (seed {state.seed})")
-        console.print(f"  Day:       {data['day']} ({data['time_of_day']})")
-        console.print(f"  Party:     {alive}/{total} alive")
-        pct = (state.distance_traveled / state.total_distance * 100) if state.total_distance else 0
-        console.print(f"  Distance:  {state.distance_traveled}/{state.total_distance} ({pct:.0f}%)")
-        console.print(f"  Wagon:     {state.wagon.condition}% condition")
-        console.print(f"  GM:        {data['gm_profile']}")
-        console.print(f"  Journal:   {journal_count} entries")
-        console.print(f"  Memories:  {memories} cards")
-        console.print(f"  Twists:    {twists}")
-        if state.game_over:
-            outcome = "Victory!" if state.victory else f"Defeated: {state.cause_of_death}"
-            console.print(f"  Outcome:   {outcome}")
-        if gm_diag is not None:
-            reach = (
-                "[green]reachable[/green]" if gm_diag["reachable"]
-                else "[yellow]unreachable[/yellow]"
+    with _handle_broken_pipe():
+        if json_output:
+            import json
+            console.print(json.dumps(data, indent=2))
+        else:
+            console.print("[bold]Run Statistics[/bold]\n")
+            console.print(f"  Run:       {escape(str(state.run_id))} (seed {state.seed})")
+            console.print(
+                f"  Day:       {data['day']} ({escape(str(data['time_of_day']))})"
+            )
+            console.print(f"  Party:     {alive}/{total} alive")
+            pct = (
+                (state.distance_traveled / state.total_distance * 100)
+                if state.total_distance
+                else 0
             )
             console.print(
-                f"  GM host:   {gm_diag['host']} "
-                f"({gm_diag['model']}) — {reach}"
+                f"  Distance:  {state.distance_traveled}/{state.total_distance} "
+                f"({pct:.0f}%)"
             )
-            c = gm_diag["session_counters"]
-            console.print(
-                "  GM calls (this session): "
-                f"{c['attempts']} attempts, {c['successes']} ok, "
-                f"{c['json_rejects']} json-reject, "
-                f"{c['tone_rejects']} tone-reject, "
-                f"{c['timeouts']} timeout, "
-                f"{c['connect_errors']} connect-err"
-            )
-        console.print()
+            console.print(f"  Wagon:     {state.wagon.condition}% condition")
+            console.print(f"  GM:        {escape(str(data['gm_profile']))}")
+            console.print(f"  Journal:   {journal_count} entries")
+            console.print(f"  Memories:  {memories} cards")
+            console.print(f"  Twists:    {twists}")
+            if state.game_over:
+                outcome = "Victory!" if state.victory else f"Defeated: {state.cause_of_death}"
+                console.print(f"  Outcome:   {escape(outcome)}")
+            if gm_diag is not None:
+                reach = (
+                    "[green]reachable[/green]" if gm_diag["reachable"]
+                    else "[yellow]unreachable[/yellow]"
+                )
+                console.print(
+                    f"  GM host:   {escape(str(gm_diag['host']))} "
+                    f"({escape(str(gm_diag['model']))}) — {reach}"
+                )
+                c = gm_diag["session_counters"]
+                console.print(
+                    "  GM calls (this session): "
+                    f"{c['attempts']} attempts, {c['successes']} ok, "
+                    f"{c['json_rejects']} json-reject, "
+                    f"{c['tone_rejects']} tone-reject, "
+                    f"{c['timeouts']} timeout, "
+                    f"{c['connect_errors']} connect-err"
+                )
+            console.print()
 
 
 @app.command()
@@ -764,23 +951,25 @@ def postcard(
 ) -> None:
     """Print the end-of-run postcard (trail ledger / XRPL receipts).
 
-    FEAT-CLITUI-01: the shareable retelling of a run. A run that used the Ledger
-    Backpack shows on-ledger receipts; otherwise the plain trail ledger. With
-    --save it is also written to a plain-text file you can hand to a friend.
+    A run that used the Ledger Backpack shows on-ledger receipts; otherwise the
+    plain trail ledger. With --save it is also written to a plain-text file
+    you can hand to a friend.
     """
-    state = load_game()
-    if state is None:
-        console.print("[dim]No saved game found.[/dim]")
-        raise typer.Exit(0)
+    state = _require_save(
+        no_save_msg="No saved game found.",
+        no_save_exit=0,
+        no_save_style="dim",
+    )
 
     lines = _postcard_lines(state)
-    for ln in lines:
-        console.print(ln)
+    with _handle_broken_pipe():
+        for ln in lines:
+            console.print(ln, markup=False)
 
-    if save:
-        path = write_postcard_file(state, lines)
-        console.print()
-        console.print(f"[green]Saved to {path}[/green]")
+        if save:
+            path = write_postcard_file(state, lines)
+            console.print()
+            console.print(f"[green]Saved to {escape(str(path))}[/green]")
 
 
 # ── Ledger subcommands ──────────────────────────────────────────
@@ -792,63 +981,66 @@ app.add_typer(ledger_app)
 @ledger_app.command(name="status")
 def ledger_status() -> None:
     """Show backpack status."""
-    state = load_game()
-    if state is None:
-        console.print("[red]No saved game found.[/red]")
-        raise typer.Exit(1)
+    state = _require_save()
 
-    from .backpack import BackpackManager
+    from .backpack import BackpackManager, _shorten_address
     from .save import save_game
 
     mgr = BackpackManager(persist=save_game)
-    console.print(mgr.status_line(state))
+    try:
+        console.print(mgr.status_line(state))
 
-    if state.backpack.enabled:
-        info = mgr.wallet_info(state)
-        console.print(f"  Address: {info.get('address_short', '?')}")
-        console.print(f"  Settlements: {info.get('settlements', 0)}")
-        console.print(f"  Pending: {info.get('pending', 0)}")
+        bp = state.backpack
+        if bp.enabled:
+            addr = _shorten_address(bp.wallet_address) if bp.wallet_address else "?"
+            console.print(f"  Address: {escape(addr)}")
+            console.print(f"  Settlements: {len(bp.settlements)}")
+            console.print(f"  Pending: {len(bp.pending_settlements)}")
+    finally:
+        mgr.close()
 
 
 @ledger_app.command(name="enable")
 def ledger_enable() -> None:
     """Enable the Ledger Backpack."""
-    state = load_game()
-    if state is None:
-        console.print("[red]No saved game found.[/red]")
-        raise typer.Exit(1)
+    state = _require_save()
 
     if state.backpack.enabled:
         console.print("[yellow]Backpack already enabled.[/yellow]")
         raise typer.Exit(0)
 
     from .backpack import BackpackManager
+    from .backpack_models import has_partial_backpack_setup
     from .save import save_game
 
     mgr = BackpackManager(persist=save_game)
-    result = _run_with_spinner(
-        "Enabling Ledger Backpack on XRPL Testnet...",
-        lambda: mgr.enable(state),
-    )
-    mgr.close()
+    try:
+        result = _run_with_spinner(
+            "Enabling Ledger Backpack on XRPL Testnet...",
+            lambda: mgr.enable(state),
+        )
+    finally:
+        mgr.close()
 
     if result.success:
         save_game(state)
-        console.print(f"[green]{result.message}[/green]")
-        console.print(f"  Wallet: {result.wallet_address}")
+        console.print(f"[green]{escape(result.message)}[/green]")
+        console.print(f"  Wallet: {escape(str(result.wallet_address))}")
     else:
-        console.print(f"[red]{result.message}[/red]")
-        _network_hint("Try again at the next town: trail ledger enable")
+        if has_partial_backpack_setup(state.backpack):
+            save_game(state)
+        console.print(f"[red]{escape(result.message)}[/red]")
+        _emit_failure_hint(
+            getattr(result, "error_kind", ""),
+            "Try again at the next town: trail ledger enable",
+        )
         raise typer.Exit(1)
 
 
 @ledger_app.command(name="disable")
 def ledger_disable() -> None:
     """Disable the Ledger Backpack."""
-    state = load_game()
-    if state is None:
-        console.print("[red]No saved game found.[/red]")
-        raise typer.Exit(1)
+    state = _require_save()
 
     if not state.backpack.enabled:
         console.print("[yellow]Backpack already disabled.[/yellow]")
@@ -858,7 +1050,10 @@ def ledger_disable() -> None:
     from .save import save_game
 
     mgr = BackpackManager(persist=save_game)
-    mgr.disable(state)
+    try:
+        mgr.disable(state)
+    finally:
+        mgr.close()
     save_game(state)
     console.print("Ledger Backpack disabled. Wallet kept for re-enable.")
 
@@ -866,13 +1061,10 @@ def ledger_disable() -> None:
 @ledger_app.command(name="settle")
 def ledger_settle() -> None:
     """Manually settle a checkpoint."""
-    state = load_game()
-    if state is None:
-        console.print("[red]No saved game found.[/red]")
-        raise typer.Exit(1)
+    state = _require_save()
 
     if not state.backpack.enabled:
-        console.print("[yellow]Backpack not enabled.[/yellow]")
+        console.print("[yellow]Backpack not enabled. Run: trail ledger enable[/yellow]")
         raise typer.Exit(1)
 
     from .backpack import BackpackManager
@@ -886,21 +1078,27 @@ def ledger_settle() -> None:
             break
 
     mgr = BackpackManager(persist=save_game)
-    result = _run_with_spinner(
-        f"Settling checkpoint at {location}...",
-        lambda: mgr.settle(state, location),
-    )
-    mgr.close()
+    try:
+        result = _run_with_spinner(
+            f"Settling checkpoint at {escape(location)}...",
+            lambda: mgr.settle(state, location),
+        )
+    finally:
+        mgr.close()
 
     if result.success:
         save_game(state)
-        console.print(f"[green]{result.message}[/green]")
+        console.print(f"[green]{escape(result.message)}[/green]")
     else:
+        err_kind = getattr(result, "error_kind", "")
+        if err_kind not in ("extra_missing", "missing_secrets", "not_enabled"):
+            save_game(state)
         # cli-tui-003: surface settlement failure via a non-zero exit so
         # automation can detect it (was exit 0 with only a red line).
-        console.print(f"[red]{result.message}[/red]")
-        _network_hint(
-            "The checkpoint is queued; retry later: trail ledger reconcile"
+        console.print(f"[red]{escape(result.message)}[/red]")
+        _emit_failure_hint(
+            err_kind,
+            "The checkpoint is queued; retry later: trail ledger reconcile",
         )
         raise typer.Exit(1)
 
@@ -908,13 +1106,10 @@ def ledger_settle() -> None:
 @ledger_app.command(name="reconcile")
 def ledger_reconcile() -> None:
     """Retry all pending settlements from network failures."""
-    state = load_game()
-    if state is None:
-        console.print("[red]No saved game found.[/red]")
-        raise typer.Exit(1)
+    state = _require_save()
 
     if not state.backpack.enabled:
-        console.print("[yellow]Backpack not enabled.[/yellow]")
+        console.print("[yellow]Backpack not enabled. Run: trail ledger enable[/yellow]")
         raise typer.Exit(1)
 
     pending_count = len(state.backpack.pending_settlements)
@@ -922,15 +1117,18 @@ def ledger_reconcile() -> None:
         console.print("[green]Nothing to reconcile. All checkpoints settled.[/green]")
         raise typer.Exit(0)
 
-    from .backpack import BackpackManager
+    from .backpack import _MISSING_SECRETS_MSG, BackpackManager
+    from .backpack_models import XRPL_EXTRA_MISSING_MSG
     from .save import save_game
 
     mgr = BackpackManager(persist=save_game)
-    _run_with_spinner(
-        f"Retrying {pending_count} pending settlement(s)...",
-        lambda: mgr._retry_pending(state),
-    )
-    mgr.close()
+    try:
+        _run_with_spinner(
+            f"Retrying {pending_count} pending settlement(s)...",
+            lambda: mgr._retry_pending(state),
+        )
+    finally:
+        mgr.close()
 
     if mgr.missing_account:
         # The save's account is gone from the ledger: a Testnet reset. Nothing
@@ -938,11 +1136,20 @@ def ledger_reconcile() -> None:
         # "network may be down".
         save_game(state)
         console.print(
-            f"[yellow]This save's account {mgr.missing_account} is not on the "
+            f"[yellow]This save's account {escape(mgr.missing_account)} is not on the "
             "XRPL Testnet any more. The Testnet is wiped from time to time, and "
             "a wipe deletes every account, so these checkpoints can't be settled "
             "there. Nothing was sent; your supplies are correct locally.[/yellow]"
         )
+        raise typer.Exit(1)
+
+    retry_err = getattr(mgr, "last_retry_error_kind", "")
+    if retry_err == "extra_missing":
+        console.print(f"[red]{escape(XRPL_EXTRA_MISSING_MSG)}[/red]")
+        raise typer.Exit(1)
+    if retry_err == "missing_secrets":
+        console.print(f"[red]{escape(_MISSING_SECRETS_MSG)}[/red]")
+        _emit_failure_hint("missing_secrets", "")
         raise typer.Exit(1)
 
     remaining = len(state.backpack.pending_settlements)
@@ -965,15 +1172,15 @@ def ledger_reconcile() -> None:
 @ledger_app.command(name="proof")
 def ledger_proof() -> None:
     """Proof the loaded save's receipts (PASS/FAIL/INCONCLUSIVE)."""
-    state = load_game()
-    if state is None:
-        console.print("[red]No saved game found.[/red]")
-        raise typer.Exit(1)
+    state = _require_save()
 
     from .ledger_proof import proof_player_save
 
-    result = proof_player_save(state)
-    console.print(result.markdown)
+    result = _run_with_spinner(
+        "Checking XRPL ledger receipts...",
+        lambda: proof_player_save(state),
+    )
+    console.print(result.markdown, markup=False)
     if result.verdict == "FAIL":
         raise typer.Exit(1)
     if result.verdict == "INCONCLUSIVE":
@@ -983,23 +1190,27 @@ def ledger_proof() -> None:
 @ledger_app.command(name="wallet")
 def ledger_wallet() -> None:
     """Show wallet info."""
-    state = load_game()
-    if state is None:
-        console.print("[red]No saved game found.[/red]")
-        raise typer.Exit(1)
+    state = _require_save()
 
     from .backpack import BackpackManager
+    from .backpack_models import XRPL_EXTRA_PIP
     from .save import save_game
 
     mgr = BackpackManager(persist=save_game)
-    info = mgr.wallet_info(state)
+    try:
+        info = _run_with_spinner(
+            "Checking XRPL wallet balances...",
+            lambda: mgr.wallet_info(state),
+        )
+    finally:
+        mgr.close()
 
     if info.get("status") == "No wallet":
         console.print("[dim]No wallet. Enable backpack first.[/dim]")
         raise typer.Exit(0)
 
-    console.print(f"  Address: {info.get('address', '?')}")
-    console.print(f"  Issuer: {info.get('issuer', '?')}")
+    console.print(f"  Address: {escape(str(info.get('address', '?')))}")
+    console.print(f"  Issuer: {escape(str(info.get('issuer', '?')))}")
     console.print(f"  Trust lines: {'Yes' if info.get('trust_lines') else 'No'}")
     console.print(f"  Settlements: {info.get('settlements', 0)}")
     console.print(f"  Pending: {info.get('pending', 0)}")
@@ -1008,11 +1219,20 @@ def ledger_wallet() -> None:
     if balances:
         console.print("  Balances:")
         for code, amount in balances.items():
-            console.print(f"    {code}: {amount}")
+            console.print(f"    {escape(str(code))}: {amount}")
+    elif info.get("extra_missing"):
+        console.print(
+            "  [yellow]Balances: unavailable (xrpl extra missing).[/yellow] "
+            f"Install with: {escape(XRPL_EXTRA_PIP)}"
+        )
     elif info.get("account_missing"):
         console.print(
             "  Balances: this account is not on the XRPL Testnet any more "
             "(the Testnet was most likely reset)."
+        )
+    elif info.get("balances_error"):
+        console.print(
+            "  [yellow]Balances: unavailable (couldn't reach the ledger)[/yellow]"
         )
 
 
@@ -1029,10 +1249,7 @@ def parcel_send(
     amount: int = typer.Argument(help="Amount to send"),
 ) -> None:
     """Send supplies to another traveler via XRPL."""
-    state = load_game()
-    if state is None:
-        console.print("[red]No saved game found.[/red]")
-        raise typer.Exit(1)
+    state = _require_save()
 
     if not state.backpack.enabled:
         console.print("[red]Ledger Backpack not enabled. Run: trail ledger enable[/red]")
@@ -1044,7 +1261,7 @@ def parcel_send(
     if not _is_valid_recipient(address):
         console.print(
             "[red]ERR_BAD_ADDRESS: '"
-            f"{address}' is not a valid XRPL classic address.[/red]"
+            f"{escape(address)}' is not a valid XRPL classic address.[/red]"
         )
         console.print(
             "[dim]hint: a classic address starts with 'r' and is 25-35 "
@@ -1056,20 +1273,23 @@ def parcel_send(
     from .save import save_game
 
     mgr = BackpackManager(persist=save_game)
-    result = _run_with_spinner(
-        f"Sending {amount} {supply} to {address[:8]}...",
-        lambda: mgr.send_parcel(state, address, supply.lower(), amount),
-    )
-    mgr.close()
+    try:
+        result = _run_with_spinner(
+            f"Sending {amount} {escape(supply)} to {escape(address[:8])}...",
+            lambda: mgr.send_parcel(state, address, supply.lower(), amount),
+        )
+    finally:
+        mgr.close()
 
     if result.success:
         save_game(state)
-        console.print(f"[green]{result.message}[/green]")
+        console.print(f"[green]{escape(result.message)}[/green]")
     else:
-        console.print(f"[red]{result.message}[/red]")
-        _network_hint(
+        console.print(f"[red]{escape(result.message)}[/red]")
+        _emit_failure_hint(
+            getattr(result, "error_kind", ""),
             "Confirm the address with 'trail wallet share' and retry: "
-            f"trail parcel send {address[:8]}... {supply} {amount}"
+            f"trail parcel send {escape(address[:8])}... {escape(supply)} {amount}",
         )
         raise typer.Exit(1)
 
@@ -1077,10 +1297,7 @@ def parcel_send(
 @parcel_app.command(name="list")
 def parcel_list() -> None:
     """List received parcels."""
-    state = load_game()
-    if state is None:
-        console.print("[red]No saved game found.[/red]")
-        raise typer.Exit(1)
+    state = _require_save()
 
     if not state.backpack.parcels:
         console.print("[dim]No parcels received.[/dim]")
@@ -1101,8 +1318,8 @@ def parcel_list() -> None:
         # (#30 D3), so show it on pending parcels.
         id_part = f" id {p.parcel_id}" if status == "pending" else ""
         console.print(
-            f"  \\[{status}] From {sender_short}: {contents} "
-            f"(day {p.day_received}){id_part}"
+            f"  \\[{status}] From {escape(sender_short)}: {escape(contents)} "
+            f"(day {p.day_received}){escape(id_part)}"
         )
 
 
@@ -1111,12 +1328,12 @@ def parcel_accept(
     parcel_id: str = typer.Argument(help="Parcel ID to accept"),
 ) -> None:
     """Accept a pending parcel."""
-    state = load_game()
-    if state is None:
-        console.print("[red]No saved game found.[/red]")
-        raise typer.Exit(1)
+    state = _require_save()
 
-    pending = [p for p in state.backpack.parcels if not p.accepted]
+    pending = [
+        p for p in state.backpack.parcels
+        if not p.accepted and not p.parcel_id.startswith("refused:")
+    ]
     parcel = next((p for p in pending if p.parcel_id == parcel_id), None)
     if parcel is None and parcel_id:
         # A unique id prefix is enough (#30 D3).
@@ -1134,24 +1351,27 @@ def parcel_accept(
         console.print("[red]Parcel not found or already accepted.[/red]")
         raise typer.Exit(1)
 
-    from .backpack import BackpackManager
+    from .backpack import BackpackManager, format_accepted_parcel
     from .save import save_game
 
     mgr = BackpackManager(persist=save_game)
-    mgr.accept_parcel(parcel, state)
+    try:
+        accepted = mgr.accept_parcel(parcel, state)
+    finally:
+        mgr.close()
+    if not accepted:
+        console.print("[red]Parcel not found or already accepted.[/red]")
+        raise typer.Exit(1)
     save_game(state)
 
-    contents = ", ".join(f"+{v} {k}" for k, v in parcel.contents.items())
-    console.print(f"[green]Parcel accepted: {contents}[/green]")
+    summary = format_accepted_parcel(parcel.contents)
+    console.print(f"[green]Parcel accepted: {escape(summary)}[/green]")
 
 
 @parcel_app.command(name="sent")
 def parcel_sent() -> None:
     """List parcels you've sent to other travelers."""
-    state = load_game()
-    if state is None:
-        console.print("[red]No saved game found.[/red]")
-        raise typer.Exit(1)
+    state = _require_save()
 
     sent = state.backpack.sent_parcels
     if not sent:
@@ -1162,8 +1382,8 @@ def parcel_sent() -> None:
         addr_short = sp.recipient[:8] + "..." if len(sp.recipient) > 12 else sp.recipient
         txid_short = sp.txid[:12] + "..." if sp.txid else "pending"
         console.print(
-            f"  To {addr_short}: {sp.amount} {sp.supply} "
-            f"(day {sp.day_sent}) [{txid_short}]"
+            f"  To {escape(addr_short)}: {sp.amount} {escape(sp.supply)} "
+            f"(day {sp.day_sent}) [{escape(txid_short)}]"
         )
 
 
@@ -1176,10 +1396,7 @@ app.add_typer(wallet_app)
 @wallet_app.command(name="share")
 def wallet_share() -> None:
     """Print your wallet address for trading with other travelers."""
-    state = load_game()
-    if state is None:
-        console.print("[red]No saved game found.[/red]")
-        raise typer.Exit(1)
+    state = _require_save()
 
     addr = state.backpack.wallet_address
     if not addr:

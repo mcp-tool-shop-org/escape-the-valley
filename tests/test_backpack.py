@@ -245,15 +245,16 @@ class TestSettleNoXrpl:
         assert result.success is False
         assert "not enabled" in result.message.lower()
 
-    def test_enable_without_xrpl(self):
+    def test_enable_without_xrpl(self, monkeypatch):
         """Enable should fail gracefully if xrpl-py not installed."""
+        monkeypatch.setattr(backpack_mod, "_HAS_XRPL", False)
         mgr = BackpackManager()
-        if not mgr.available:
-            state = _make_state()
-            result = mgr.enable(state)
-            assert result.success is False
-            assert "xrpl" in result.message.lower()
-            assert 'pip install "escape-the-valley[xrpl]"' in result.message
+        assert not mgr.available
+        state = _make_state()
+        result = mgr.enable(state)
+        assert result.success is False
+        assert "xrpl" in result.message.lower()
+        assert 'pip install "escape-the-valley[xrpl]"' in result.message
 
 
 class TestParcelMemo:
@@ -367,16 +368,17 @@ class TestSendParcelValidation:
         assert result.success is False
         assert "yourself" in result.message.lower()
 
-    def test_send_without_xrpl(self):
+    def test_send_without_xrpl(self, monkeypatch):
         """Send should fail gracefully if xrpl-py not installed."""
+        monkeypatch.setattr(backpack_mod, "_HAS_XRPL", False)
         mgr = BackpackManager()
-        if not mgr.available:
-            state = _make_state()
-            state.backpack.enabled = True
-            state.backpack.wallet_address = "rSender"
-            result = mgr.send_parcel(state, "rRecipient", "food", 5)
-            assert result.success is False
-            assert "xrpl" in result.message.lower()
+        assert not mgr.available
+        state = _make_state()
+        state.backpack.enabled = True
+        state.backpack.wallet_address = "rSender"
+        result = mgr.send_parcel(state, "rRecipient", "food", 5)
+        assert result.success is False
+        assert "xrpl" in result.message.lower()
 
 
 class TestRefuseParcel:
@@ -425,6 +427,10 @@ class TestRefuseParcel:
 
 
 class TestSettleDeltaComputation:
+    @pytest.mark.skipif(
+        not backpack_mod._HAS_XRPL,
+        reason="xrpl-py not installed; TestSettleDeltaComputation requires xrpl",
+    )
     def test_no_changes_no_settlement(self):
         state = _make_state()
         state.backpack.enabled = True
@@ -439,8 +445,6 @@ class TestSettleDeltaComputation:
         }
 
         mgr = BackpackManager()
-        if not mgr.available:
-            return  # Can't test XRPL ops without xrpl-py
         result = mgr.settle(state, "TestTown")
         # No deltas → success with "No changes"
         assert result.success is True
@@ -1800,26 +1804,21 @@ class TestSettleSetupDegrades:
 
     @requires_xrpl
     def test_settle_empty_secret_degrades_not_crash(self, monkeypatch):
-        """Live Wallet.from_seed on a missing sidecar seed is ValueError, not
-        an uncaught crash — queue remaining as pending, set last_settle_failed.
+        """Missing local secrets abort settle cleanly without claiming network failure
+        or queueing an unsignable pending settlement (F-b2b0003d).
         """
         state = _enabled_state()
         state.backpack.wallet_secret = ""
         state.supplies.set("food", 40)  # -10, would have submitted FOD
         mgr = BackpackManager()
         monkeypatch.setattr(mgr, "_get_client", lambda: _FakeClient())
-        # Intentionally do NOT mock from_seed: the real xrpl Wallet.from_seed
-        # raises ValueError('Invalid checksum') on an empty seed.
 
         res = mgr.settle(state, "Town")
         assert res.success is False
-        assert len(state.backpack.pending_settlements) == 1
-        pending = state.backpack.pending_settlements[0]
-        assert pending.status == "pending"
-        assert pending.deltas == {"food": -10}
-        assert state.backpack.last_settle_failed is True
+        assert "secret" in res.message.lower()
+        assert state.backpack.pending_settlements == []
+        assert state.backpack.last_settle_failed is False
         assert state.backpack.last_settled_supplies["food"] == 50
-        assert res.record is pending
 
     @requires_xrpl
     def test_settle_from_seed_boom_degrades(self, monkeypatch):

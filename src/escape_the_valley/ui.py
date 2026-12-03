@@ -7,6 +7,7 @@ import sys
 
 from rich import box
 from rich.console import Console, Group
+from rich.markup import escape
 from rich.panel import Panel
 from rich.table import Table
 from rich.text import Text
@@ -93,11 +94,32 @@ def _morale_cue(morale: int) -> str:
 def show_title_screen() -> None:
     """Display the game title."""
     title = Text()
-    title.append("ESCAPE THE VALLEY", style="bold white")
+    title.append("ESCAPE THE VALLEY", style="bold")
     title.append("\n")
     title.append("Ledger Trail", style="dim")
     console.print(Panel(title, border_style="dim", box=box.DOUBLE))
     console.print()
+
+
+def _wrap_gear_line(text: str, max_width: int) -> str:
+    """Wrap comma-separated gear entries cleanly without splitting 'key: val'."""
+    if max_width <= 0 or len(text) <= max_width or not text.startswith("Gear: "):
+        return text
+    items = text[len("Gear: "):].split(", ")
+    lines: list[str] = []
+    cur = "Gear:"
+    for idx, item in enumerate(items):
+        sep = " " if cur == "Gear:" else ", "
+        candidate = f"{cur}{sep}{item}"
+        reserve = 1 if idx < len(items) - 1 else 0
+        if len(candidate) + reserve <= max_width or cur == "Gear:":
+            cur = candidate
+        else:
+            lines.append(f"{cur},")
+            cur = item
+    if cur:
+        lines.append(cur)
+    return "\n".join(lines)
 
 
 def _gear_line(supplies) -> str:
@@ -129,32 +151,58 @@ def show_status(state: RunState) -> None:
     biome = node.biome.value if node else "?"
 
     # Status header
-    header = Table(show_header=False, box=None, padding=(0, 2))
-    header.add_column(width=30)
-    header.add_column(width=25)
-    header.add_column(width=25)
-
-    header.add_row(
-        f"Day {state.day}  |  {state.time_of_day.value.title()}",
-        f"Location: {location_name}",
-        f"Biome: {biome}",
+    header = Table(
+        show_header=False,
+        box=None,
+        padding=(0, 1),
+        pad_edge=False,
+        expand=True,
     )
-    header.add_row(
-        f"Pace: {state.wagon.pace.value}",
-        f"Distance to next: {state.distance_remaining} mi",
-        f"Traveled: {state.distance_traveled} mi",
-    )
+    if console.width < 72:
+        header.add_column()
+        header.add_column()
+        header.add_row(
+            f"Day {state.day}  |  {state.time_of_day.value.title()}",
+            f"Pace: {state.wagon.pace.value}",
+        )
+        header.add_row(
+            f"Location: {escape(location_name)}",
+            f"Biome: {escape(biome)}",
+        )
+        header.add_row(
+            f"Distance to next: {state.distance_remaining} mi",
+            f"Traveled: {state.distance_traveled} mi",
+        )
+    else:
+        header.add_column()
+        header.add_column()
+        header.add_column()
+        header.add_row(
+            f"Day {state.day}  |  {state.time_of_day.value.title()}",
+            f"Location: {escape(location_name)}",
+            f"Biome: {escape(biome)}",
+        )
+        header.add_row(
+            f"Pace: {state.wagon.pace.value}",
+            f"Distance to next: {state.distance_remaining} mi",
+            f"Traveled: {state.distance_traveled} mi",
+        )
     console.print(Panel(
         header, title="[bold]Trail Status[/bold]",
         border_style="blue", box=box.ROUNDED,
     ))
 
     # Party
-    party_table = Table(show_header=True, box=box.SIMPLE, header_style="bold")
-    party_table.add_column("Name", width=15)
-    party_table.add_column("Health", width=10)
-    party_table.add_column("Condition", width=12)
-    party_table.add_column("Traits", width=20)
+    party_table = Table(
+        show_header=True,
+        box=box.SIMPLE,
+        header_style="bold",
+        expand=True,
+    )
+    party_table.add_column("Name", no_wrap=True)
+    party_table.add_column("Health", no_wrap=True)
+    party_table.add_column("Condition", no_wrap=True)
+    party_table.add_column("Traits")
 
     for member in state.party.members:
         health_style = "green" if member.health > 60 else "yellow" if member.health > 30 else "red"
@@ -173,8 +221,9 @@ def show_status(state: RunState) -> None:
         else:
             health_cell = "[dim]dead[/]"
 
+        safe_name = escape(member.name)
         party_table.add_row(
-            member.name if member.is_alive() else f"[dim strikethrough]{member.name}[/]",
+            safe_name if member.is_alive() else f"[dim strikethrough]{safe_name}[/]",
             health_cell,
             f"[{cond_style}]{member.condition.value}[/]" if member.is_alive() else "",
             ", ".join(t.value for t in member.traits) if member.is_alive() else "",
@@ -200,9 +249,15 @@ def show_status(state: RunState) -> None:
     # width-80 force_terminal capture cannot wrap '0 (CRITICAL)' in the
     # 8-wide value cell to '(CRITI…'. Cue thresholds come from the catalog
     # (meds/parts warning_low=1), not a global 5.
-    supplies_table = Table(show_header=False, box=None)
-    supplies_table.add_column(width=20)
-    supplies_table.add_column(width=5, justify="right")
+    supplies_table = Table(
+        show_header=False,
+        box=None,
+        padding=(0, 1),
+        pad_edge=False,
+        expand=True,
+    )
+    supplies_table.add_column(no_wrap=True)
+    supplies_table.add_column(justify="right", no_wrap=True)
 
     s = state.supplies
     for name, key in (
@@ -220,67 +275,91 @@ def show_status(state: RunState) -> None:
         elif warning_low > 0 and val <= warning_low:
             style = "yellow"
         else:
-            style = "white"
-        supplies_table.add_row(f"{name}{cue}", f"[{style}]{val}[/]")
+            style = ""
+        val_cell = f"[{style}]{val}[/]" if style else str(val)
+        supplies_table.add_row(f"{name}{cue}", val_cell)
 
+    wagon_cue = _wagon_cue(state.wagon.condition)
     wagon_text = (
-        f"Condition: {_bar(state.wagon.condition)}\n"
-        f"Animals:   {_bar(state.wagon.animals_health)}"
+        f"Condition: {_bar(state.wagon.condition, width=14)}{wagon_cue}\n"
+        f"Animals:   {_bar(state.wagon.animals_health, width=14)}"
     )
 
     # #22: a compact "Gear: ..." row under the five core supplies so an
     # event outcome's "-1 tools" / "+1 rope" has somewhere to be seen and
     # confirmed, instead of only ever flashing by in the outcome callout.
-    supplies_content = Group(supplies_table, Text(_gear_line(s), style="dim"))
-
-    cols = Table(show_header=False, box=None, padding=(0, 3))
-    cols.add_column(width=25)
-    cols.add_column(width=35)
-    cols.add_row(
-        Panel(
-            supplies_content, title="[bold]Supplies[/bold]",
-            box=box.ROUNDED, border_style="cyan",
-        ),
-        Panel(wagon_text, title="[bold]Wagon[/bold]", box=box.ROUNDED, border_style="cyan"),
+    wagon_col_w = 45
+    stacked = console.width < 78
+    supplies_inner_w = (
+        max(1, console.width - 4)
+        if stacked
+        else max(1, console.width - wagon_col_w - 6)
     )
-    console.print(cols)
+    gear_text = _wrap_gear_line(_gear_line(s), supplies_inner_w)
+    supplies_content = Group(supplies_table, Text(gear_text, style="dim"))
+
+    supplies_panel = Panel(
+        supplies_content, title="[bold]Supplies[/bold]",
+        box=box.ROUNDED, border_style="cyan",
+    )
+    wagon_panel = Panel(
+        wagon_text, title="[bold]Wagon[/bold]",
+        box=box.ROUNDED, border_style="cyan",
+    )
+    if stacked:
+        console.print(supplies_panel)
+        console.print(wagon_panel)
+    else:
+        cols = Table(
+            show_header=False,
+            box=None,
+            padding=(0, 1),
+            pad_edge=False,
+            expand=True,
+        )
+        cols.add_column(ratio=1)
+        cols.add_column(width=wagon_col_w)
+        cols.add_row(supplies_panel, wagon_panel)
+        console.print(cols)
 
 
 def show_event_scene(title: str, narration: str, choices: list[dict]) -> str:
     """Display an event scene and get player choice."""
     console.print()
     console.print(Panel(
-        narration,
-        title=f"[bold yellow]{title}[/bold yellow]",
+        Text(narration or ""),
+        title=f"[bold yellow]{escape(title or '')}[/bold yellow]",
         border_style="yellow",
         box=box.DOUBLE,
     ))
 
     for i, choice in enumerate(choices):
-        choice_id = choice.get("id", chr(65 + i))
-        label = choice.get("label", f"Option {choice_id}")
-        risk = choice.get("risk_hint", "").rstrip(".")
-        cost = choice.get("cost_hint", "").rstrip(".")
+        choice_id = str(choice.get("id") or chr(65 + i))
+        label = str(choice.get("label") or f"Option {choice_id}")
+        risk = str(choice.get("risk_hint") or "").rstrip(".")
+        cost = str(choice.get("cost_hint") or "").rstrip(".")
 
         hint = ""
         if risk or cost:
             parts = []
             if risk:
-                parts.append(risk)
+                parts.append(escape(risk))
             if cost:
-                parts.append(cost)
+                parts.append(escape(cost))
             hint = f" [dim]({'; '.join(parts)})[/dim]"
 
-        console.print(f"  [bold]{choice_id}[/bold]. {label}{hint}")
+        console.print(f"  [bold]{escape(choice_id)}[/bold]. {escape(label)}{hint}")
 
     console.print()
 
-    valid_ids = [c.get("id", chr(65 + i)) for i, c in enumerate(choices)]
+    valid_ids = [str(c.get("id") or chr(65 + i)) for i, c in enumerate(choices)]
     while True:
         answer = console.input("[bold]Your choice: [/bold]").strip().upper()
         if answer in valid_ids:
             return answer
-        console.print(f"  [dim]Choose one of: {', '.join(valid_ids)}[/dim]")
+        console.print(
+            f"  [dim]Choose one of: {', '.join(escape(vid) for vid in valid_ids)}[/dim]"
+        )
 
 
 def _is_numeric_delta(val: object) -> bool:
@@ -311,9 +390,9 @@ def _delta_magnitude(deltas: dict) -> float:
 
 def show_outcome(title: str, narration: str, callout: str, deltas: dict) -> None:
     """Display the outcome of a choice."""
-    text = narration
+    text = escape(narration or "")
     if callout and callout != narration:
-        text += f"\n\n[bold]{callout}[/bold]"
+        text += f"\n\n[bold]{escape(callout)}[/bold]"
 
     if deltas:
         delta_parts = []
@@ -323,14 +402,20 @@ def show_outcome(title: str, narration: str, callout: str, deltas: dict) -> None
             # (cli-tui-008).
             if not _is_numeric_delta(val):
                 continue
+            safe_key = escape(str(key))
             if val > 0:
-                delta_parts.append(f"[green]+{val} {key}[/green]")
+                delta_parts.append(f"[green]+{val} {safe_key}[/green]")
             elif val < 0:
-                delta_parts.append(f"[red]{val} {key}[/red]")
+                delta_parts.append(f"[red]{val} {safe_key}[/red]")
         if delta_parts:
             text += f"\n\n{' | '.join(delta_parts)}"
 
-    console.print(Panel(text, title=f"[bold]{title}[/bold]", border_style="dim", box=box.ROUNDED))
+    console.print(Panel(
+        text,
+        title=f"[bold]{escape(title or '')}[/bold]",
+        border_style="dim",
+        box=box.ROUNDED,
+    ))
 
 
 # ── Camp action resolution (#23) ──────────────────────────────────────
@@ -434,7 +519,10 @@ def show_action_menu() -> str:
     console.print()
     valid_keys = sorted(a[0] for a in actions)
     while True:
-        raw = console.input("[bold]What do you do? [/bold]").strip()
+        try:
+            raw = console.input("[bold]What do you do? [/bold]").strip()
+        except EOFError:
+            return "Q"
         resolved = resolve_action_choice(raw, actions)
         if resolved is not None:
             return resolved
@@ -454,7 +542,10 @@ def show_pace_menu(current: Pace) -> Pace:
         console.print(f"  [bold]{key}[/bold]. {desc}{marker}")
 
     while True:
-        answer = console.input("\n[bold]Set pace: [/bold]").strip()
+        try:
+            answer = console.input("\n[bold]Set pace: [/bold]").strip()
+        except EOFError:
+            return current
         for key, pace, _ in paces:
             if answer == key:
                 return pace
@@ -469,14 +560,16 @@ def show_journal(entries: list[JournalEntry], limit: int = 10) -> None:
 
     recent = entries[-limit:]
     for entry in recent:
-        console.print(f"\n  [bold]Day {entry.day}[/bold] — {entry.location}")
-        console.print(f"  [yellow]{entry.scene_title}[/yellow]")
+        console.print(f"\n  [bold]Day {entry.day}[/bold] — {escape(entry.location)}")
+        console.print(f"  [yellow]{escape(entry.scene_title)}[/yellow]")
         if entry.narration:
-            console.print(f"  {entry.narration[:200]}{'...' if len(entry.narration) > 200 else ''}")
+            snip = entry.narration[:200] + ("..." if len(entry.narration) > 200 else "")
+            console.print(f"  {escape(snip)}")
         if entry.choice_made:
-            console.print(f"  [dim]Choice: {entry.choice_made}[/dim]")
+            console.print(f"  [dim]Choice: {escape(entry.choice_made)}[/dim]")
         if entry.outcome:
-            console.print(f"  {entry.outcome[:200]}{'...' if len(entry.outcome) > 200 else ''}")
+            snip = entry.outcome[:200] + ("..." if len(entry.outcome) > 200 else "")
+            console.print(f"  {escape(snip)}")
     console.print()
 
 
@@ -499,7 +592,10 @@ def show_game_over(state: RunState) -> None:
 
     if state.ending:
         from .gm import build_deterministic_epilogue
-        epi = build_deterministic_epilogue(state, state.ending)
+        epi = build_deterministic_epilogue(state, state.ending).strip()
+        headline = (state.ending.headline or "").strip()
+        if headline and epi.startswith(headline):
+            epi = epi[len(headline):].lstrip()
         if epi:
             # Short closer — first two sentences, same idea as TUI EndScreen.
             parts = [p.strip() for p in epi.replace("!", ".").split(".") if p.strip()]
@@ -528,7 +624,7 @@ def show_game_over(state: RunState) -> None:
         if best.scene_title:
             summary += f"\n\nMost notable event: {best.scene_title}"
 
-    console.print(Panel(summary, title=title_text, border_style="bold", box=box.DOUBLE))
+    console.print(Panel(Text(summary), title=title_text, border_style="bold", box=box.DOUBLE))
 
 
 def show_route_choice(connections: list[tuple[str, str, int]]) -> str:
@@ -545,7 +641,7 @@ def show_route_choice(connections: list[tuple[str, str, int]]) -> str:
         letter = chr(65 + i)  # A, B, C, ...
         letters.append(letter)
         by_key[letter] = node_id
-        console.print(f"  [bold]{letter}[/bold]. {name} ({dist} miles)")
+        console.print(f"  [bold]{letter}[/bold]. {escape(name)} ({dist} miles)")
 
     while True:
         answer = console.input("\n[bold]Which way? [/bold]").strip().upper()
@@ -557,9 +653,9 @@ def show_route_choice(connections: list[tuple[str, str, int]]) -> str:
 def show_message(msg: str, style: str = "") -> None:
     """Show a simple message."""
     if style:
-        console.print(f"  [{style}]{msg}[/{style}]")
+        console.print(f"  [{style}]{escape(msg)}[/{style}]")
     else:
-        console.print(f"  {msg}")
+        console.print(f"  {escape(msg)}")
 
 
 def _bar(value: int, width: int = 20) -> str:

@@ -66,15 +66,15 @@ export const config: SiteConfig = {
       cards: [
         {
           title: 'Install',
-          code: '# Install the game\npip install escape-the-valley\n\n# Optional: XRPL ledger backpack\npip install "escape-the-valley[xrpl]"\n\n# Development (editable + test/lint tooling)\npip install -e ".[dev,xrpl]"',
+          code: '# Install the game\npip install escape-the-valley\n\n# Optional: XRPL ledger backpack or spoken TTS\npip install "escape-the-valley[xrpl]"\npip install "escape-the-valley[voice]"\n\n# Development (editable + test/lint tooling)\npip install -e ".[dev,xrpl]"',
         },
         {
           title: 'Play',
-          code: '# Launch the TUI (recommended)\ntrail tui --seed 42\n\n# With AI narration (requires Ollama)\ntrail tui --seed 42 --voice\n\n# Without AI (deterministic mode)\ntrail tui --seed 42 --gm-off',
+          code: '# Launch the TUI (AI text narration on by default when Ollama runs)\ntrail tui --seed 42\n\n# Add spoken TTS audio (requires [voice] extra)\ntrail tui --seed 42 --voice\n\n# Without AI (deterministic mode)\ntrail tui --seed 42 --gm-off',
         },
         {
           title: 'Commands',
-          code: 'trail tui              # Full-screen TUI\ntrail tui --continue   # Resume saved game\ntrail status           # Party & supplies\ntrail journal -n 5     # Recent events\ntrail ledger enable    # Enable XRPL backpack\ntrail ledger proof     # Proof this save\ntrail self-check       # Environment health',
+          code: 'trail tui              # Full-screen TUI\ntrail tui --continue   # Resume saved game\ntrail status           # Party & supplies\ntrail postcard --save  # Save run postcard\ntrail ledger enable    # Enable XRPL backpack\ntrail ledger proof     # Proof this save\ntrail self-check       # Environment health',
         },
       ],
     },

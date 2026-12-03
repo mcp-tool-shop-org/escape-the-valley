@@ -12,6 +12,8 @@ means more consumption without progress. Minimize idle turns.
 
 from __future__ import annotations
 
+from weakref import WeakKeyDictionary
+
 from escape_the_valley.intent import GamePhase, IntentAction, PlayerIntent
 from escape_the_valley.models import Condition, Pace
 from escape_the_valley.physics import (
@@ -32,21 +34,66 @@ DESPERATE_REPAIR = PlayerIntent(IntentAction.DESPERATE_REPAIR)
 HARD_RATION = PlayerIntent(IntentAction.HARD_RATION)
 CHOOSE_A = PlayerIntent(IntentAction.CHOOSE, choice_id="A")
 
-# Step counter for pace management
-_step_counter = 0
+
+class SkilledBot:
+    """Stateful heuristic bot encapsulating per-run step counting."""
+
+    def __init__(self) -> None:
+        self._step_counter = 0
+
+    def reset(self) -> None:
+        self._step_counter = 0
+
+    def choose_intent(self, state, engine) -> PlayerIntent:
+        """Choose the next PlayerIntent for the given state and engine phase."""
+        if engine.phase == GamePhase.EVENT:
+            return _pick_event_choice(state, engine)
+        if engine.phase == GamePhase.ROUTE:
+            return _pick_route(state, engine)
+        pace_intent = self._should_change_pace(state)
+        if pace_intent:
+            return pace_intent
+        return _pick_camp_action(state)
+
+    def _should_change_pace(self, state) -> PlayerIntent | None:
+        """Adjust pace based on conditions. Conservative — no HARD pace."""
+        self._step_counter += 1
+
+        # Only check every 8 steps to avoid flip-flopping
+        if self._step_counter % 8 != 0:
+            return None
+
+        pressure = journey_pressure(state)
+        current = state.wagon.pace
+
+        # Late game or fragile wagon -> slow down to reduce breakdowns
+        if state.wagon.condition < 35 or (
+            pressure > 0.7 and state.wagon.condition < 50
+        ):
+            if current != Pace.SLOW:
+                return PlayerIntent(IntentAction.CHANGE_PACE, pace="slow")
+            return None
+
+        # Default: steady pace (best distance/risk ratio)
+        if current != Pace.STEADY:
+            return PlayerIntent(IntentAction.CHANGE_PACE, pace="steady")
+        return None
+
+
+_BOTS_BY_ENGINE: WeakKeyDictionary[object, SkilledBot] = WeakKeyDictionary()
+_FALLBACK_BOT = SkilledBot()
 
 
 def choose_intent(state, engine) -> PlayerIntent:
-    """Main entry point — dispatch by game phase."""
-    if engine.phase == GamePhase.EVENT:
-        return _pick_event_choice(state, engine)
-    if engine.phase == GamePhase.ROUTE:
-        return _pick_route(state, engine)
-    # CAMP phase
-    pace_intent = _should_change_pace(state)
-    if pace_intent:
-        return pace_intent
-    return _pick_camp_action(state)
+    """Main entry point — dispatch by game phase using per-engine bot state."""
+    try:
+        bot = _BOTS_BY_ENGINE.get(engine)
+        if bot is None:
+            bot = SkilledBot()
+            _BOTS_BY_ENGINE[engine] = bot
+    except TypeError:
+        bot = _FALLBACK_BOT
+    return bot.choose_intent(state, engine)
 
 
 # ── Camp actions: priority ladder ───────────────────────────────────
@@ -118,42 +165,20 @@ def _pick_camp_action(state) -> PlayerIntent:
     return TRAVEL
 
 
-# ── Pace management ─────────────────────────────────────────────────
-
-def _should_change_pace(state) -> PlayerIntent | None:
-    """Adjust pace based on conditions. Conservative — no HARD pace."""
-    global _step_counter  # noqa: PLW0603
-    _step_counter += 1
-
-    # Only check every 8 steps to avoid flip-flopping
-    if _step_counter % 8 != 0:
-        return None
-
-    pressure = journey_pressure(state)
-    current = state.wagon.pace
-
-    # Late game or fragile wagon → slow down to reduce breakdowns
-    if state.wagon.condition < 35 or (pressure > 0.7 and state.wagon.condition < 50):
-        if current != Pace.SLOW:
-            return PlayerIntent(IntentAction.CHANGE_PACE, pace="slow")
-        return None
-
-    # Default: steady pace (best distance/risk ratio)
-    if current != Pace.STEADY:
-        return PlayerIntent(IntentAction.CHANGE_PACE, pace="steady")
-    return None
-
-
 # ── Event choice strategy ───────────────────────────────────────────
+
 
 def _pick_event_choice(state, engine) -> PlayerIntent:
     """Choose event option based on resource pressure and choice style."""
-    event = engine._pending_event
-    choices = engine._pending_event_choices
-
+    choices = (
+        getattr(getattr(engine, "msgs", None), "event_choices", None)
+        or getattr(engine, "_pending_event_choices", None)
+        or ()
+    )
     if not choices:
         return CHOOSE_A
 
+    event = getattr(engine, "_pending_event", None)
     alive = state.party.alive_count or 1
 
     # Determine pressure level
@@ -170,7 +195,9 @@ def _pick_event_choice(state, engine) -> PlayerIntent:
 
     # Try to read style from the event skeleton's fallback choices
     if event and event.fallback_choices:
-        preferred = "CAUTIOUS" if under_pressure else ("BOLD" if strong else "NEUTRAL")
+        preferred = (
+            "CAUTIOUS" if under_pressure else ("BOLD" if strong else "NEUTRAL")
+        )
         fallback = "CAUTIOUS"
 
         best_idx = 0
@@ -190,18 +217,24 @@ def _pick_event_choice(state, engine) -> PlayerIntent:
                 best_score = score
                 best_idx = i
 
-        choice_ids = ["A", "B", "C", "D"]
-        if best_idx < len(choice_ids):
-            return PlayerIntent(IntentAction.CHOOSE, choice_id=choice_ids[best_idx])
+        if best_idx < len(choices):
+            return PlayerIntent(
+                IntentAction.CHOOSE, choice_id=choices[best_idx].id
+            )
 
-    return CHOOSE_A
+    return PlayerIntent(IntentAction.CHOOSE, choice_id=choices[0].id)
 
 
 # ── Route choice strategy ───────────────────────────────────────────
 
+
 def _pick_route(state, engine) -> PlayerIntent:
     """Score route options and pick the best one."""
-    routes = engine._pending_routes
+    routes = (
+        getattr(getattr(engine, "msgs", None), "route_options", None)
+        or getattr(engine, "_pending_routes", None)
+        or ()
+    )
     if not routes:
         return CHOOSE_A
 
@@ -214,9 +247,11 @@ def _pick_route(state, engine) -> PlayerIntent:
             best_score = score
             best_idx = i
 
-    choice_ids = ["A", "B", "C", "D"]
+    choice_ids = ("A", "B", "C", "D")
     if best_idx < len(choice_ids):
-        return PlayerIntent(IntentAction.CHOOSE, choice_id=choice_ids[best_idx])
+        return PlayerIntent(
+            IntentAction.CHOOSE, choice_id=choice_ids[best_idx]
+        )
     return CHOOSE_A
 
 
@@ -257,13 +292,6 @@ def _score_route(state, route_option) -> float:
 
 # ── Helpers ──────────────────────────────────────────────────────────
 
-def _current_node(state):
-    """Get the current map node."""
-    for node in state.map_nodes:
-        if node.node_id == state.location_id:
-            return node
-    return None
-
 
 def _find_node_by_id(state, node_id: str):
     """Find a map node by ID."""
@@ -275,5 +303,5 @@ def _find_node_by_id(state, node_id: str):
 
 def reset_step_counter() -> None:
     """Reset the step counter between runs."""
-    global _step_counter  # noqa: PLW0603
-    _step_counter = 0
+    _BOTS_BY_ENGINE.clear()
+    _FALLBACK_BOT.reset()

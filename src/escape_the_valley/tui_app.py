@@ -14,8 +14,10 @@ Keys:
 
 from __future__ import annotations
 
+import concurrent.futures
 import re
 import sys
+import threading
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal
@@ -23,12 +25,13 @@ from typing import Literal
 from textual import work
 from textual.app import App, ComposeResult
 from textual.binding import Binding
-from textual.containers import Container, Grid, Vertical
+from textual.containers import Container, Grid, Vertical, VerticalScroll
 from textual.markup import escape
 from textual.reactive import reactive
-from textual.widgets import Footer, Header, Input, Markdown, Rule, Static
+from textual.widgets import Footer, Header, Input, Markdown, Static
 from textual.worker import WorkerState
 
+from .backpack_ui import ScrollableText
 from .resources import RESOURCE_CATALOG
 from .ui import _supply_cue
 
@@ -139,7 +142,7 @@ class FrameState:
 # ── Widgets ─────────────────────────────────────────────────────────
 
 
-class StatusPanel(Static):
+class StatusPanel(ScrollableText):
     def update_from(self, s: FrameState) -> None:
         # F-2f661eea: every field below is engine/adapter-derived dynamic text
         # (not literal chrome), so it is escaped before interpolation. Only
@@ -180,7 +183,7 @@ class StatusPanel(Static):
         self.update("\n".join(lines))
 
 
-class SuppliesPanel(Static):
+class SuppliesPanel(ScrollableText):
     # Display keys that belong to the GEAR category (for visual grouping)
     _GEAR_KEYS = {"PART", "ROPE", "TOOL", "BOOT"}
     _DEFS_BY_DISPLAY = {rdef.display: rdef for rdef in RESOURCE_CATALOG.values()}
@@ -216,12 +219,22 @@ class SuppliesPanel(Static):
         self.update(body)
 
 
-class MapPanel(Static):
+class MapPanel(ScrollableText):
     def update_from(self, s: FrameState) -> None:
         self.update("[b]Route[/b]\n" + _escape_dynamic(s.route_ascii))
 
 
 class NarrationPanel(Markdown):
+    can_focus = True
+    BINDINGS = [
+        Binding("up", "scroll_up", "Scroll Up", show=False),
+        Binding("down", "scroll_down", "Scroll Down", show=False),
+        Binding("pageup", "page_up", "Page Up", show=False),
+        Binding("pagedown", "page_down", "Page Down", show=False),
+        Binding("home", "scroll_home", "Scroll Home", show=False),
+        Binding("end", "scroll_end", "Scroll End", show=False),
+    ]
+
     # F-2f661eea: Markdown.update() is NOT affected by this finding's crash
     # class. Verified directly (inspect.getsource(Markdown.update) against
     # this repo's installed textual): it parses via MarkdownIt("gfm-like")
@@ -248,12 +261,12 @@ class NarrationPanel(Markdown):
         self.update(self._stream_text)
 
 
-class PartyPanel(Static):
+class PartyPanel(ScrollableText):
     def update_from(self, s: FrameState) -> None:
         member_lines = []
         for d in s.party_detail:
             esc = _escape_dynamic(d)
-            if d.endswith("dead"):
+            if " \u2014 dead" in d or d.endswith("dead"):
                 member_lines.append(f"[dim strikethrough]{esc}[/]")
             elif " (!)" in d:
                 member_lines.append(f"[bold red]{esc}[/]")
@@ -273,8 +286,88 @@ class PartyPanel(Static):
         self.update(body)
 
 
-class EventBar(Static):
-    """Bottom prompt + choices."""
+class EventBar(Vertical):
+    """Bottom prompt + scrollable choices + pinned persistent key footer."""
+
+    DEFAULT_CSS = """
+    EventBar {
+        height: auto;
+        min-height: 3;
+        max-height: 6;
+        padding: 0 1;
+        border: none;
+        border-top: none;
+        background: #0f1620;
+    }
+    EventBar.-degraded {
+        max-height: 8;
+    }
+    EventBar > #eventbar_scroll {
+        height: auto;
+        max-height: 4;
+        overflow-y: auto;
+    }
+    EventBar > #eventbar_scroll > #eventbar_body {
+        width: 1fr;
+        height: auto;
+    }
+    EventBar > #eventbar_footer {
+        width: 1fr;
+        height: auto;
+    }
+    """
+
+    def __init__(self, *args, **kwargs) -> None:
+        super().__init__(*args, **kwargs)
+        self._body = Static("", id="eventbar_body")
+        self._footer = Static("", id="eventbar_footer")
+        self._combined = Static("")
+
+    def compose(self) -> ComposeResult:
+        scroll = VerticalScroll(id="eventbar_scroll")
+        scroll.can_focus = True
+        with scroll:
+            yield self._body
+        yield self._footer
+
+    @property
+    def content(self):
+        return self._combined.content
+
+    @property
+    def visual(self):
+        return self._combined.visual
+
+    def update(self, renderable: str = "") -> None:
+        self._combined.update(renderable)
+        self._body.update(renderable)
+        self._footer.update("")
+
+    def render_line(self, y: int):
+        if self.is_mounted:
+            try:
+                scroll = self.query_one("#eventbar_scroll", VerticalScroll)
+                scroll_h = scroll.size.height
+                if 0 <= y < scroll_h and self._body.is_mounted:
+                    off_y = y + int(round(scroll.scroll_offset.y))
+                    if 0 <= off_y < self._body.size.height:
+                        return self._body.render_line(off_y)
+                footer_y = y - scroll_h
+                if 0 <= footer_y < self._footer.size.height and self._footer.is_mounted:
+                    return self._footer.render_line(footer_y)
+            except Exception:
+                pass
+        return super().render_line(y)
+
+    @staticmethod
+    def _plain_choice_len(c: Choice) -> int:
+        hint_parts = []
+        if c.risk_hint:
+            hint_parts.append(c.risk_hint)
+        if c.cost_hint:
+            hint_parts.append(c.cost_hint)
+        extra = 4 + len("; ".join(hint_parts)) if hint_parts else 0
+        return len(c.id) + 2 + len(c.label) + extra
 
     def update_from(
         self, s: FrameState, *, busy: bool = False, streaming: bool = False,
@@ -283,59 +376,60 @@ class EventBar(Static):
             # cli-tui-B-02: a step/ledger call is in flight on a worker thread.
             # Show a visible loading state so the UI never looks frozen, and
             # make it plain that input is paused.
-            #
-            # gm-feat-01: once the first narration token has arrived the state
-            # shifts from 'thinking' to 'writing' \u2014 the storyteller is no longer
-            # composing in silence, the words are landing in the panel. Choices
-            # stay withheld until the step completes either way.
             if streaming:
-                self.update(
+                msg = (
                     "[b]The storyteller is writing...[/b]\n"
                     "[dim]Watch the trail above \u2014 keys resume in a "
                     "moment.[/dim]"
                 )
             else:
-                self.update(
+                msg = (
                     "[b]The storyteller is thinking...[/b]\n"
                     "[dim]Working \u2014 keys are paused for a moment.[/dim]"
                 )
+            self.set_class(False, "-degraded")
+            self._combined.update(msg)
+            self._body.update(msg)
+            self._footer.update("")
             return
 
-        # F-d4a8ed17: c.label/risk_hint/cost_hint AND c.id are all
-        # EventChoiceInfo fields built straight from the GM's own
-        # scene.choices[] JSON on the primary EVENT path
-        # (step_engine.py's _maybe_trigger_event -> EventChoiceInfo(id=
-        # c.get('id', '?'), ...) -> adapter.py's _build_prompt(id=c.id) ->
-        # here). gm.py's _validate_scene only checks choice['id'] for
-        # truthiness, never that it's one of A-G, short, or bracket-free.
-        # Only the ROUTE/CAMP phases mint id via chr(65+i) / a fixed table
-        # (adapter.py) -- EVENT's id is exactly as GM-controlled as the
-        # sibling fields, so it is escaped the same way. The [b]...[/b]
-        # wrapper stays literal chrome authored right here, untouched.
+        # F-d4a8ed17: escape every EventChoiceInfo field from GM/engine JSON.
         choice_lines = []
         for c in s.choices:
             hints = []
             if c.risk_hint:
-                hints.append(f"risk: {_escape_dynamic(c.risk_hint)}")
+                hints.append(_escape_dynamic(c.risk_hint))
             if c.cost_hint:
-                hints.append(f"cost: {_escape_dynamic(c.cost_hint)}")
+                hints.append(_escape_dynamic(c.cost_hint))
             hint_txt = f"  ({'; '.join(hints)})" if hints else ""
             choice_lines.append(
                 f"[b]{_escape_dynamic(c.id)}[/b]) {_escape_dynamic(c.label)}{hint_txt}"
             )
 
-        # cli-tui-B-01 / B-08: the choose-prompt enumerates the *visible*
-        # choices (so the conditional valves E/F/G are named), and the
-        # persistent hint is now complete \u2014 every always-available key,
-        # including ledger, voice, and quit. c.id is escaped here too (same
-        # F-d4a8ed17 rationale above) since it folds into the [i]...[/i]
-        # -wrapped hint_line below.
+        # Compact two-column packing when adjacent choices fit available width;
+        # fall back to one choice per line on narrow viewports (<76 cols).
+        term_w = self.size.width or (self.app.size.width if self.is_attached else 80)
+        avail = max(0, term_w - 6)
+        packed_lines: list[str] = []
+        idx = 0
+        while idx < len(choice_lines):
+            if (
+                term_w >= 76
+                and idx + 1 < len(choice_lines)
+                and self._plain_choice_len(s.choices[idx])
+                + 2
+                + self._plain_choice_len(s.choices[idx + 1])
+                <= avail
+            ):
+                packed_lines.append(f"{choice_lines[idx]}  {choice_lines[idx + 1]}")
+                idx += 2
+            else:
+                packed_lines.append(choice_lines[idx])
+                idx += 1
+
         choice_letters = (
             ", ".join(_escape_dynamic(c.id) for c in s.choices) if s.choices else ""
         )
-        # Live choose keys are 1-7 (BINDINGS), not a-g. e/f/g pick E/F/G
-        # via on_key when no overlay is open — listed in HELP_TEXT, not
-        # claimed as a-g here. Journal is Shift+J, not unshifted j.
         if s.choices:
             digit_keys = ", ".join(
                 str(i) for i in range(1, len(s.choices) + 1)
@@ -349,37 +443,30 @@ class EventBar(Static):
             "? help \u2022 q quit[/i]"
         )
 
-        # gm-B-02 / ENG-B-05 consumer: a single subtle footer line when the GM
-        # fell back to the engine's own voice. Not a popup, not repeated per
-        # choice \u2014 just enough that a degraded GM reads differently from a
-        # deliberately terse one. Never nags.
+        # gm-B-02 / ENG-B-05 / F-a0305eaf: surface actionable GM recovery hint.
         degraded_line = ""
         if s.gm_degraded:
+            reason = (s.gm_degraded_reason or "").strip()
+            detail = _escape_dynamic(reason) if reason else "the storyteller is quiet"
             degraded_line = (
-                "\n[dim]\u2022 Narration: engine fallback "
-                "(the storyteller is quiet)[/dim]"
+                f"\n[dim]\u2022 Narration: engine fallback ({detail})[/dim]"
             )
+        self.set_class(bool(s.gm_degraded), "-degraded")
 
-        # s.prompt_title carries scene.title/event.title (step_engine.py) via
-        # adapter.py's prompt_title -- the same GM-authored field that also
-        # reaches JournalDrawer as JournalEntry.scene_title. s.prompt_text is
-        # engine/ledger-derived text (also dynamic); both are escaped. The
-        # [b]/[/b] wrapper is literal chrome authored right here, untouched.
-        body = "\n".join(choice_lines)
-        # F-a0f79af3 / F-23cf9a9a: docked bar budget is App.CSS #eventbar
-        # (height: auto; max-height: 5; no border). Title + A–D fit five
-        # painted rows at 80x24; E/F/G valves scroll (overflow-y: auto).
-        text = (
+        header = (
             f"[b]{_escape_dynamic(s.prompt_title)}[/b]  "
-            f"{_escape_dynamic(s.prompt_text)}\n"
-            + body
-            + f"\n{hint_line}"
-            + degraded_line
+            f"{_escape_dynamic(s.prompt_text)}"
         )
-        self.update(text)
+        body = "\n".join(packed_lines)
+        top_text = f"{header}\n{body}" if body else header
+        bottom_text = f"{hint_line}{degraded_line}"
+
+        self._combined.update(f"{top_text}\n{bottom_text}")
+        self._body.update(top_text)
+        self._footer.update(bottom_text)
 
 
-class JournalDrawer(Static):
+class JournalDrawer(ScrollableText):
     """Toggle-able journal panel (right side drawer)."""
 
     def update_from(self, s: FrameState) -> None:
@@ -387,14 +474,15 @@ class JournalDrawer(Static):
         # (GM-authored, confirmed end-to-end from step_engine.py through
         # adapter.py:145) and choice_made -- escape the per-entry text, not
         # the "[b]Journal[/b]" header, which is literal chrome authored here.
+        header = "[b]Journal[/b]  [dim]Esc to close, Up/Down to scroll[/dim]\n"
         if not s.journal:
-            self.update("[b]Journal[/b]\nNo journal entries yet.")
+            self.update(header + "No journal entries yet.")
             return
         lines = "\n".join(f"- {_escape_dynamic(entry)}" for entry in s.journal)
-        self.update("[b]Journal[/b]\n" + lines)
+        self.update(header + lines)
 
 
-class EndScreen(Static):
+class EndScreen(ScrollableText):
     """The end-of-run screen (EC-04 / FEAT-CLITUI-01).
 
     Replaces the old clinical cause-of-death line with an ending that feels like
@@ -435,19 +523,27 @@ class EndScreen(Static):
         if s.ending_headline:
             lines.append("")
             lines.append(_escape_dynamic(s.ending_headline))
+        lines.append(
+            "[dim]Up/Down to scroll \u2022 Press C to copy \u2022 q to close[/dim]"
+        )
 
         # The epilogue — the storyteller's closing words. While the GM is still
         # composing it on the worker, show a quiet placeholder rather than a
         # blank gap. F-2f661eea: FrameState.epilogue is the confirmed
         # GM-authored (or deterministic-floor) free text this finding traced
         # end-to-end -- escaped here, at the point it is interpolated.
-        lines.append("")
-        lines.append("─" * 30)
-        if s.epilogue:
-            lines.append(_escape_dynamic(s.epilogue))
-        else:
-            lines.append("[dim]The storyteller gathers the last of it...[/dim]")
-        lines.append("─" * 30)
+        epilogue = (s.epilogue or "").strip()
+        headline = (s.ending_headline or "").strip()
+        if headline and epilogue.startswith(headline):
+            epilogue = epilogue[len(headline):].lstrip()
+        if epilogue or not s.epilogue:
+            lines.append("")
+            lines.append("─" * 30)
+            if epilogue:
+                lines.append(_escape_dynamic(epilogue))
+            else:
+                lines.append("[dim]The storyteller gathers the last of it...[/dim]")
+            lines.append("─" * 30)
 
         # The graded facts. label/value are always str (see
         # adapter.build_ending_facts) but can carry engine-derived free text
@@ -487,6 +583,7 @@ class EndScreen(Static):
 
 HELP_TEXT = """\
 [b]Escape the Valley: Ledger Trail[/b]
+[dim]Esc to close, Up/Down to scroll[/dim]
 
 Keys:
 \u2022 t Travel    \u2022 r Rest    \u2022 h Hunt    \u2022 p Repair
@@ -505,7 +602,7 @@ The engine decides outcomes. The GM narrates.
 """
 
 
-class HelpOverlay(Static):
+class HelpOverlay(ScrollableText):
     def on_mount(self) -> None:
         self.update(HELP_TEXT)
 
@@ -581,6 +678,10 @@ class LedgerTrailApp(App):
     # background) so tui.tcss leftover `height: 9` + `border-top: tall` cannot
     # eat a content row of the max-height budget (F-23cf9a9a).
     CSS = """
+    Screen {
+        layers: base overlay;
+        overflow-y: hidden;
+    }
     #main {
         height: 1fr;
         grid-size: 3 1;
@@ -594,6 +695,7 @@ class LedgerTrailApp(App):
         grid-size: 1 3;
         grid-columns: 1fr;
         grid-rows: 1fr 2fr 1fr;
+        overflow-y: auto;
     }
     #left, #center, #right {
         border: none;
@@ -602,60 +704,278 @@ class LedgerTrailApp(App):
         width: 100%;
         overflow-y: auto;
     }
-    #main.-stack #left {
-        height: 2fr;
-        min-height: 5;
-    }
-    #main.-stack #center {
-        height: 2fr;
-        min-height: 4;
-    }
+    #main.-stack #left,
+    #main.-stack #center,
     #main.-stack #right {
-        height: 1fr;
-        min-height: 3;
+        height: auto;
+        min-height: 0;
+        overflow-y: hidden;
     }
     #status, #supplies {
         height: 1fr;
         min-height: 1;
         overflow-y: auto;
         padding: 0 1;
-        border: tall #223040;
+        border: round #223040;
     }
     #map {
         height: 1fr;
-        min-height: 3;
+        min-height: 8;
         overflow-y: auto;
         padding: 0 1;
-        border: tall #223040;
+        border: round #223040;
     }
     #narration {
         height: 2fr;
         overflow-y: auto;
         padding: 0 1;
-        border: tall #223040;
+        border: round #223040;
     }
     #party {
         height: 1fr;
         overflow-y: auto;
         padding: 0 1;
-        border: tall #223040;
+        border: round #223040;
+    }
+    #main.-stack #status,
+    #main.-stack #supplies,
+    #main.-stack #map,
+    #main.-stack #party {
+        height: auto;
+        min-height: 4;
+        max-height: 9;
+        border: none;
+        border-bottom: solid #223040;
+        padding: 0 1;
+    }
+    #main.-stack #narration {
+        height: auto;
+        min-height: 5;
+        max-height: 10;
+        border: none;
+        border-bottom: solid #223040;
+        padding: 0 1;
     }
     #eventbar {
-        dock: bottom;
         height: auto;
         min-height: 3;
-        max-height: 5;
-        overflow-y: auto;
+        max-height: 6;
         padding: 0 1;
         border: none;
         border-top: none;
         background: #0f1620;
     }
+    #eventbar.-degraded {
+        max-height: 8;
+    }
+    #eventbar_scroll {
+        height: auto;
+        max-height: 4;
+        overflow-y: auto;
+    }
+    #eventbar_body {
+        width: 1fr;
+        height: auto;
+    }
+    #eventbar_footer {
+        width: 1fr;
+        height: auto;
+    }
+    #eventbar_scroll:focus {
+        border-left: thick #5ea8ff;
+        padding-left: 1;
+        background: #1a2738;
+    }
+    #help:focus,
+    #journal:focus,
+    #end_screen:focus,
+    #ledger_menu:focus,
+    #nudge:focus,
+    #enable_flow:focus,
+    #wallet_info:focus,
+    #learn_more:focus,
+    #parcel_notify:focus,
+    #send_parcel:focus,
+    #ledger_proof:focus,
+    #status:focus,
+    #supplies:focus,
+    #map:focus,
+    #narration:focus,
+    #party:focus {
+        border: round #5ea8ff;
+    }
+    #main.-stack #status:focus,
+    #main.-stack #supplies:focus,
+    #main.-stack #map:focus,
+    #main.-stack #narration:focus,
+    #main.-stack #party:focus {
+        border: round #5ea8ff;
+    }
+    #overlays {
+        layer: overlay;
+        layers: modal drawer;
+        visibility: hidden;
+        display: none;
+        width: 100%;
+        height: 100%;
+        padding: 1 0;
+        background: transparent;
+        align: center middle;
+    }
+    #overlays > * {
+        visibility: visible;
+    }
+    #help {
+        display: none;
+        width: 70%;
+        min-width: 44;
+        max-width: 76;
+        height: 75%;
+        margin: 0;
+        padding: 1 2;
+        border: round #3a4b60;
+        background: #0f1620;
+        overflow-y: auto;
+    }
+    #journal {
+        display: none;
+        layer: drawer;
+        dock: right;
+        width: 40%;
+        min-width: 30;
+        max-width: 52;
+        height: 100%;
+        border: round #2a3440;
+        background: #0f1620;
+        padding: 1 2;
+        overflow-y: auto;
+    }
+    #end_screen {
+        display: none;
+        width: 90%;
+        height: 92%;
+        margin: 0;
+        padding: 1 3;
+        border: round #3a4b60;
+        background: #0b0f14;
+        overflow-y: auto;
+    }
+    #ledger_menu {
+        display: none;
+        width: 66%;
+        min-width: 44;
+        max-width: 72;
+        height: auto;
+        min-height: 9;
+        max-height: 75%;
+        margin: 0;
+        padding: 1 2;
+        border: round #3a6040;
+        background: #0f1620;
+        overflow-y: auto;
+    }
+    #nudge {
+        display: none;
+        width: 66%;
+        min-width: 44;
+        max-width: 72;
+        height: auto;
+        min-height: 6;
+        max-height: 55%;
+        margin: 0;
+        padding: 1 2;
+        border: round #605a30;
+        background: #0f1620;
+        overflow-y: auto;
+    }
+    #enable_flow {
+        display: none;
+        width: 66%;
+        min-width: 44;
+        max-width: 72;
+        height: auto;
+        min-height: 6;
+        max-height: 70%;
+        margin: 0;
+        padding: 1 2;
+        border: round #3a6040;
+        background: #0f1620;
+        overflow-y: auto;
+    }
+    #wallet_info {
+        display: none;
+        width: 66%;
+        min-width: 44;
+        max-width: 72;
+        height: auto;
+        min-height: 9;
+        max-height: 75%;
+        margin: 0;
+        padding: 1 2;
+        border: round #3a4b60;
+        background: #0f1620;
+        overflow-y: auto;
+    }
+    #learn_more {
+        display: none;
+        width: 66%;
+        min-width: 44;
+        max-width: 72;
+        height: auto;
+        min-height: 9;
+        max-height: 80%;
+        margin: 0;
+        padding: 1 2;
+        border: round #3a4b60;
+        background: #0f1620;
+        overflow-y: auto;
+    }
+    #parcel_notify {
+        display: none;
+        width: 66%;
+        min-width: 44;
+        max-width: 72;
+        height: auto;
+        min-height: 6;
+        max-height: 60%;
+        margin: 0;
+        padding: 1 2;
+        border: round #604030;
+        background: #0f1620;
+        overflow-y: auto;
+    }
+    #send_parcel {
+        display: none;
+        width: 70%;
+        min-width: 44;
+        max-width: 64;
+        height: auto;
+        min-height: 6;
+        max-height: 55%;
+        margin: 0;
+        padding: 1 2;
+        border: round #3a6040;
+        background: #0f1620;
+        overflow-y: auto;
+    }
+    #parcel_input {
+        display: none;
+        width: 70%;
+        min-width: 44;
+        max-width: 64;
+        margin: 0;
+        border: round #3a6040;
+        background: #0f1620;
+    }
     #ledger_proof {
         display: none;
-        width: 50%;
-        height: 60%;
-        margin: 2 0 0 0;
+        width: 66%;
+        min-width: 44;
+        max-width: 72;
+        height: auto;
+        min-height: 9;
+        max-height: 75%;
+        margin: 0;
         padding: 1 2;
         border: round #3a4b60;
         background: #0f1620;
@@ -666,9 +986,14 @@ class LedgerTrailApp(App):
     BINDINGS = [
         Binding("q", "quit", "Quit"),
         Binding("question_mark", "toggle_help", "Help"),
+        Binding("J", "toggle_journal", "Journal", show=False),
         Binding("shift+j", "toggle_journal", "Journal", show=False),
         Binding("l", "toggle_ledger", "Ledger", show=False),
+        Binding("L", "toggle_ledger", "Ledger", show=False),
+        Binding("shift+l", "toggle_ledger", "Ledger", show=False),
         Binding("v", "toggle_voice", "Voice", show=False),
+        Binding("V", "toggle_voice", "Voice", show=False),
+        Binding("shift+v", "toggle_voice", "Voice", show=False),
         Binding("t", "intent('TRAVEL')", "Travel", group=_CAMP_KEYS),
         Binding("r", "intent('REST')", "Rest", group=_CAMP_KEYS),
         Binding("h", "intent('HUNT')", "Hunt", group=_CAMP_KEYS),
@@ -740,6 +1065,13 @@ class LedgerTrailApp(App):
         # EC-04: the narrated epilogue once computed (empty until then). Held on
         # the app so a frame re-sync after game-over re-applies it.
         self._epilogue_text = ""
+        self._current_parcel = None
+        self._unmounted = False
+        self._worker_lock = threading.Lock()
+        self._active_workers = 0
+        self._engine_closed = False
+        self._prior_focus = None
+        self._active_modal_key: str | None = None
 
     def compose(self) -> ComposeResult:
         yield Header(show_clock=True)
@@ -747,12 +1079,10 @@ class LedgerTrailApp(App):
         with Grid(id="main"):
             with Vertical(id="left"):
                 yield StatusPanel(id="status")
-                yield Rule()
                 yield SuppliesPanel(id="supplies")
 
             with Vertical(id="center"):
                 yield MapPanel(id="map")
-                yield Rule()
                 yield NarrationPanel(id="narration")
 
             with Vertical(id="right"):
@@ -761,10 +1091,11 @@ class LedgerTrailApp(App):
         yield EventBar(id="eventbar")
 
         with Container(id="overlays"):
+            # EC-04 / FEAT-CLITUI-01: the full-screen end-of-run screen
+            # sits first so help, journal, and ledger overlays paint above it.
+            yield EndScreen(id="end_screen")
             yield HelpOverlay(id="help")
             yield JournalDrawer(id="journal")
-            # EC-04 / FEAT-CLITUI-01: the full-screen end-of-run screen.
-            yield EndScreen(id="end_screen")
 
             from .backpack_ui import (
                 EnableFlowOverlay,
@@ -788,7 +1119,7 @@ class LedgerTrailApp(App):
             # can_focus starts False so the hidden input doesn't steal initial
             # focus from the gameplay key bindings; it's enabled when shown.
             parcel_input = Input(
-                placeholder="<address> <supply> <amount>  (Esc to cancel)",
+                placeholder="addr supply amt (Esc cancels)",
                 id="parcel_input",
             )
             parcel_input.can_focus = False
@@ -800,6 +1131,13 @@ class LedgerTrailApp(App):
 
     def on_resize(self, event) -> None:
         self._reflow_hud()
+        try:
+            eventbar = self.query_one("#eventbar", EventBar)
+            eventbar.update_from(
+                self._frame, busy=self._in_flight, streaming=self._streaming,
+            )
+        except Exception:
+            pass
 
     def _reflow_hud(self) -> None:
         """Stack the three HUD columns under ~100 cols (F-a0f79af3).
@@ -890,6 +1228,28 @@ class LedgerTrailApp(App):
         if epilogue and self._frame.game_over:
             self._frame.epilogue = epilogue
 
+    def _persist_engine_state(self, state=None) -> None:
+        """Persist state respecting engine._autosave and engine._base_path."""
+        if not self._engine:
+            return
+        target_state = state if state is not None else self._engine.state
+        hook = getattr(self._engine, "_backpack_persist_hook", None)
+        if callable(hook):
+            hook(target_state)
+            return
+        if not getattr(self._engine, "_autosave", True):
+            return
+        from .save import save_game
+
+        save_game(target_state, getattr(self._engine, "_base_path", None))
+
+    def _persist_hook(self):
+        """Return a persist callable bound to the engine's save configuration."""
+        hook = getattr(self._engine, "_backpack_persist_hook", None)
+        if callable(hook):
+            return hook
+        return self._persist_engine_state
+
     def _save(self) -> None:
         """Persist the current run to disk after a backpack/parcel mutation.
 
@@ -897,10 +1257,7 @@ class LedgerTrailApp(App):
         wallet created via the ledger menu (or any settle/parcel change) would
         be lost on quit without this explicit write (cli-tui-001).
         """
-        if self._engine:
-            from .save import save_game
-
-            save_game(self._engine.state)
+        self._persist_engine_state()
 
     def _render_all(self) -> None:
         s = self._frame
@@ -910,40 +1267,107 @@ class LedgerTrailApp(App):
         self.query_one("#narration", NarrationPanel).update_from(s)
         self.query_one("#party", PartyPanel).update_from(s)
         # cli-tui-B-02: while a worker is running, the event bar shows a
-        # loading state instead of the choices.
-        self.query_one("#eventbar", EventBar).update_from(s, busy=self._in_flight)
+        # loading state instead of the choices. Hide EventBar while EndScreen
+        # is active so it never paints over the end-of-run screen.
+        eventbar = self.query_one("#eventbar", EventBar)
+        eventbar.display = not self.show_end
+        eventbar.update_from(s, busy=self._in_flight)
         self.query_one("#journal", JournalDrawer).update_from(s)
         # EC-04 / FEAT-CLITUI-01: keep the end screen's content fresh (the GM
         # epilogue lands asynchronously, so this re-renders when it arrives).
         self.query_one("#end_screen", EndScreen).update_from(s)
 
-        self.query_one("#help").display = self.show_help
-        self.query_one("#journal").display = self.show_journal
-        self.query_one("#end_screen").display = self.show_end
-        self.query_one("#ledger_menu").display = self.show_ledger
-        self.query_one("#nudge").display = self.show_nudge
-        self.query_one("#enable_flow").display = self.show_enable_flow
-        self.query_one("#wallet_info").display = self.show_wallet_info
-        self.query_one("#learn_more").display = self.show_learn_more
-        self.query_one("#send_parcel").display = self.show_send_parcel
+        modal_overlays = (
+            ("show_help", "#help", True),
+            ("show_journal", "#journal", True),
+            ("show_ledger", "#ledger_menu", True),
+            ("show_nudge", "#nudge", False),
+            ("show_enable_flow", "#enable_flow", True),
+            ("show_wallet_info", "#wallet_info", True),
+            ("show_learn_more", "#learn_more", True),
+            ("show_send_parcel", "#send_parcel", False),
+            ("show_parcel_notify", "#parcel_notify", True),
+            ("show_ledger_proof", "#ledger_proof", True),
+            ("show_end", "#end_screen", True),
+        )
+        overlay_widgets = []
+        active_key: str | None = None
+        focus_target = None
+        for flag_name, sel, focusable in modal_overlays:
+            visible = bool(getattr(self, flag_name))
+            w = self.query_one(sel)
+            w.display = visible
+            if focusable or isinstance(w, ScrollableText):
+                w.can_focus = visible
+            overlay_widgets.append(w)
+            if visible and active_key is None:
+                active_key = sel.lstrip("#")
+                if focusable:
+                    focus_target = w
+
         # cli-tui-B-03: the parcel input rides with the send-parcel overlay.
         # It is only focusable while shown, so it never steals focus from the
         # gameplay keys when hidden.
         parcel_input = self.query_one("#parcel_input", Input)
         parcel_input.display = self.show_send_parcel
         parcel_input.can_focus = self.show_send_parcel
-        if not self.show_send_parcel and self.focused is parcel_input:
-            # Release focus so gameplay key bindings work again once the
-            # overlay closes.
-            try:
-                self.set_focus(None)
-            except Exception:
-                pass
-        self.query_one("#parcel_notify").display = self.show_parcel_notify
-        self.query_one("#ledger_proof").display = self.show_ledger_proof
+        if self.show_send_parcel:
+            active_key = "parcel_input"
+            focus_target = parcel_input
+
+        self.query_one("#overlays").display = bool(active_key or self.show_end)
+
+        try:
+            prev_key = self._active_modal_key
+            if active_key != prev_key:
+                self._active_modal_key = active_key
+                if active_key is not None:
+                    cur = getattr(self, "focused", None)
+                    if cur is not None and cur not in overlay_widgets and cur is not parcel_input:
+                        self._prior_focus = cur
+                    if focus_target is not None and getattr(focus_target, "can_focus", False):
+                        self.set_focus(focus_target)
+                else:
+                    prior = self._prior_focus
+                    self._prior_focus = None
+                    cur = getattr(self, "focused", None)
+                    if cur is None or cur in overlay_widgets or cur is parcel_input:
+                        if (
+                            prior is not None
+                            and getattr(prior, "is_mounted", False)
+                            and getattr(prior, "display", True)
+                            and getattr(prior, "can_focus", False)
+                        ):
+                            self.set_focus(prior)
+                        else:
+                            self.set_focus(None)
+        except Exception:
+            pass
+
+    def _enqueue_step_narration(self) -> None:
+        """Extract narration for the latest step and check voice bridge health."""
+        if self._voice_enabled and self._voice_bridge and self._engine:
+            from .narration import extract_narration
+
+            events = extract_narration(
+                self._engine.msgs,
+                self._engine.phase.value,
+                warnings=self._frame.warnings,
+            )
+            for event in events:
+                self._voice_bridge.enqueue(event)
+
+        # gm-B-06 consumer: voice synth/playback runs on the bridge's own
+        # worker thread, so an infra failure (no audio player, engine raised)
+        # surfaces asynchronously — often a tick or two after the enqueue that
+        # triggered it. Re-check the bridge status every step so the player is
+        # told the storyteller went quiet, instead of a silent stale ON state.
+        self._check_voice_health()
 
     def _after_step(self) -> None:
         """Sync frame, render, optionally narrate, and check nudge."""
+        if self._unmounted:
+            return
         self._sync_frame()
         self._render_all()
 
@@ -956,6 +1380,7 @@ class LedgerTrailApp(App):
             and not self.show_end
         ):
             self._begin_end_screen()
+            self._enqueue_step_narration()
             return
 
         # Nudge: show once at first town if backpack not enabled/dismissed
@@ -977,23 +1402,17 @@ class LedgerTrailApp(App):
                     self.show_nudge = True
                     self._render_all()
 
-        if self._voice_enabled and self._voice_bridge:
-            from .narration import extract_narration
-
-            events = extract_narration(
-                self._engine.msgs,
-                self._engine.phase.value,
-                warnings=self._frame.warnings,
+            pending_parcel = next(
+                (
+                    p for p in bp.parcels
+                    if not p.accepted and not p.parcel_id.startswith("refused:")
+                ),
+                None,
             )
-            for event in events:
-                self._voice_bridge.enqueue(event)
+            if pending_parcel is not None and not self.show_nudge:
+                self.action_show_parcel(pending_parcel)
 
-        # gm-B-06 consumer: voice synth/playback runs on the bridge's own
-        # worker thread, so an infra failure (no audio player, engine raised)
-        # surfaces asynchronously — often a tick or two after the enqueue that
-        # triggered it. Re-check the bridge status every step so the player is
-        # told the storyteller went quiet, instead of a silent stale ON state.
-        self._check_voice_health()
+        self._enqueue_step_narration()
 
     def _voice_unavailable_message(self) -> str:
         """Honest next-step when voice was requested but is not running.
@@ -1037,17 +1456,97 @@ class LedgerTrailApp(App):
         # Reflect the quieted state in the event bar / footer immediately.
         self._render_all()
 
+    def _close_engine_clients(self) -> None:
+        """Close engine/GM clients safely once all worker threads finish."""
+        with self._worker_lock:
+            if self._engine_closed:
+                return
+            self._engine_closed = True
+        if self._engine is not None:
+            close_fn = getattr(self._engine, "close", None)
+            if callable(close_fn):
+                close_fn()
+            else:
+                gm = getattr(self._engine, "gm", None)
+                gm_close = getattr(gm, "close", None)
+                if callable(gm_close):
+                    gm_close()
+
+    def _enter_worker(self) -> None:
+        with self._worker_lock:
+            self._active_workers += 1
+
+    def _leave_worker(self) -> None:
+        with self._worker_lock:
+            if self._active_workers > 0:
+                self._active_workers -= 1
+            should_close = self._unmounted and self._active_workers == 0
+        if should_close:
+            self._close_engine_clients()
+
+    def _dispatch_ui(self, fn, *args) -> None:
+        """Run a marshalled UI callback only while the app is mounted."""
+        if self._unmounted:
+            return
+        try:
+            fn(*args)
+        except Exception as exc:
+            from textual.css.query import NoMatches
+
+            if self._unmounted or isinstance(exc, (RuntimeError, NoMatches)):
+                return
+            raise
+
+    def _call_ui(self, fn, *args) -> None:
+        """Marshal a UI callback safely, ignoring teardown errors."""
+        if self._unmounted:
+            return
+        try:
+            self.call_from_thread(self._dispatch_ui, fn, *args)
+        except (RuntimeError, concurrent.futures.CancelledError):
+            return
+
     def on_unmount(self) -> None:
-        """Clean shutdown of voice worker."""
+        """Clean shutdown of voice worker, workers, and engine clients."""
+        self._unmounted = True
+        workers = getattr(self, "workers", None)
+        if workers is not None:
+            try:
+                workers.cancel_all()
+            except Exception:
+                pass
         if self._voice_bridge:
             self._voice_bridge.stop()
+        with self._worker_lock:
+            idle = self._active_workers == 0
+        if idle:
+            self._close_engine_clients()
+
+    def _any_overlay_open(self, *, include_nudge: bool = True) -> bool:
+        """True when the journal drawer or a blocking overlay is visible."""
+        return any([
+            self.show_help,
+            self.show_journal,
+            self.show_ledger,
+            include_nudge and self.show_nudge,
+            self.show_enable_flow,
+            self.show_wallet_info,
+            self.show_learn_more,
+            self.show_send_parcel,
+            self.show_parcel_notify,
+            self.show_ledger_proof,
+        ])
 
     def action_toggle_help(self) -> None:
-        self.show_help = not self.show_help
+        was_open = self.show_help
+        self._close_all_overlays()
+        self.show_help = not was_open
         self._render_all()
 
     def action_toggle_journal(self) -> None:
-        self.show_journal = not self.show_journal
+        was_open = self.show_journal
+        self._close_all_overlays()
+        self.show_journal = not was_open
         self._render_all()
 
     def action_toggle_voice(self) -> None:
@@ -1103,7 +1602,8 @@ class LedgerTrailApp(App):
         # dispatching a step worker here only spins a wasted thread + a redundant
         # re-render. Make an end-screen gameplay keypress a clean no-op without
         # disturbing the keys that DO work there (quit/journal/help/copy/close).
-        if self.show_end:
+        # #30 D1: show_nudge is a non-modal offer that closes on gameplay (_run_step).
+        if self.show_end or self._any_overlay_open(include_nudge=False):
             return
         if not self._engine or self._in_flight:
             return
@@ -1138,7 +1638,8 @@ class LedgerTrailApp(App):
         """Map hotkeys t/r/h/p to engine intents."""
         # End-screen gameplay keys are a no-op (see action_choose): the run is
         # over, so t/r/h/p should not dispatch a step worker behind the ending.
-        if self.show_end:
+        # #30 D1: show_nudge is a non-modal offer that closes on gameplay (_run_step).
+        if self.show_end or self._any_overlay_open(include_nudge=False):
             return
         if not self._engine or self._in_flight:
             return
@@ -1182,6 +1683,8 @@ class LedgerTrailApp(App):
         """
         if self.show_end:
             self.action_copy_postcard()
+            return
+        if self._any_overlay_open(include_nudge=False):
             return
         if not self._engine or self._in_flight:
             return
@@ -1283,26 +1786,19 @@ class LedgerTrailApp(App):
         self._gm_wrapped = True
 
     def _on_narration_token(self, delta: str) -> None:
-        """GM streaming callback — runs on the WORKER thread (gm-feat-01).
-
-        Every widget mutation must be marshalled back onto the UI thread, so we
-        hand the delta to _apply_narration_token via call_from_thread. The first
-        token of a step flips _streaming True, which lets the event bar drop the
-        'thinking…' line and the narration panel begin showing prose. A buggy
-        renderer can never brick generation: gm._safe_emit already swallows any
-        exception this callback raises.
-        """
-        if not delta:
+        if not delta or self._unmounted:
             return
         try:
             self.call_from_thread(self._apply_narration_token, delta)
-        except Exception:
-            # No live loop (defensive): drop the delta; the final render still
-            # paints the complete narration.
+        except (RuntimeError, concurrent.futures.CancelledError, Exception):
+            # No live loop / torn down (defensive): drop the delta; the final
+            # render still paints the complete narration.
             pass
 
     def _apply_narration_token(self, delta: str) -> None:
         """UI-thread half of streaming: grow the narration panel (gm-feat-01)."""
+        if self._unmounted:
+            return
         first = not self._streaming
         self._streaming = True
         panel = self.query_one("#narration", NarrationPanel)
@@ -1350,10 +1846,18 @@ class LedgerTrailApp(App):
         text = self._compute_epilogue(ending)
         self._finish_epilogue(text)
 
-    @work(thread=True, exclusive=True, group="epilogue")
+    @work(thread=True, exclusive=True, group="epilogue", exit_on_error=False)
     def _epilogue_worker(self, ending) -> None:
-        text = self._compute_epilogue(ending)
-        self.call_from_thread(self._finish_epilogue, text)
+        self._enter_worker()
+        try:
+            try:
+                text = self._compute_epilogue(ending)
+            except Exception as exc:
+                self._call_ui(self._worker_failed, "epilogue", exc)
+                return
+            self._call_ui(self._finish_epilogue, text)
+        finally:
+            self._leave_worker()
 
     def _compute_epilogue(self, ending) -> str:
         """Call the (fallback-safe) GM epilogue API; never raises, never None.
@@ -1397,9 +1901,17 @@ class LedgerTrailApp(App):
         from .cli import write_postcard_file
 
         try:
-            path = write_postcard_file(
-                self._engine.state, self._frame.postcard_lines,
-            )
+            base_path = getattr(self._engine, "_base_path", None)
+            if base_path is not None:
+                path = write_postcard_file(
+                    self._engine.state,
+                    self._frame.postcard_lines,
+                    base_path=base_path,
+                )
+            else:
+                path = write_postcard_file(
+                    self._engine.state, self._frame.postcard_lines,
+                )
         except OSError as e:
             self.notify(f"Could not write postcard: {e}", markup=False)
             return
@@ -1453,6 +1965,35 @@ class LedgerTrailApp(App):
         self._in_flight = False
         self._token_sink = None
         self._streaming = False
+        try:
+            if self.show_enable_flow:
+                from .backpack_ui import EnableFlowOverlay
+
+                self.query_one("#enable_flow", EnableFlowOverlay).show_failure(
+                    str(exc)
+                )
+            if self.show_send_parcel:
+                from .backpack_ui import SendParcelOverlay
+
+                self.query_one("#send_parcel", SendParcelOverlay).show_failure(
+                    str(exc)
+                )
+            if self.show_wallet_info:
+                from .backpack_ui import WalletInfoOverlay
+
+                self.query_one("#wallet_info", WalletInfoOverlay).update(
+                    f"[b]Wallet Info failed[/b]\n[b]Esc[/b] to close.\n\n"
+                    f"{_escape_dynamic(str(exc))}"
+                )
+            if self.show_ledger_proof:
+                from .backpack_ui import ProofOverlay
+
+                self.query_one("#ledger_proof", ProofOverlay).update(
+                    f"[b]Ledger Proof failed[/b]\n[b]Esc[/b] to close.\n\n"
+                    f"{_escape_dynamic(str(exc))}"
+                )
+        except Exception:
+            pass
         self.notify(
             f"Something went wrong ({context}): {exc}. "
             "Your last save is intact.",
@@ -1482,7 +2023,7 @@ class LedgerTrailApp(App):
         exit_on_error=False, so Textual's default 'crash the whole app on an
         unhandled worker exception' handling never pre-empts this recovery.
         """
-        if event.state is not WorkerState.ERROR:
+        if self._unmounted or event.state is not WorkerState.ERROR:
             return
         worker = event.worker
         error = worker.error or RuntimeError("unknown worker failure")
@@ -1505,13 +2046,17 @@ class LedgerTrailApp(App):
     @work(thread=True, exclusive=True, group="step", exit_on_error=False)
     def _step_worker(self, intent) -> None:
         """Thread worker: the actual blocking engine step + frame sync."""
+        self._enter_worker()
         try:
-            self._engine.step(intent)
-        except Exception as exc:
-            self.call_from_thread(self._worker_failed, "step", exc)
-            return
-        # Marshal all widget/state mutations back onto the UI thread.
-        self.call_from_thread(self._finish_step)
+            try:
+                self._engine.step(intent)
+            except Exception as exc:
+                self._call_ui(self._worker_failed, "step", exc)
+                return
+            # Marshal all widget/state mutations back onto the UI thread.
+            self._call_ui(self._finish_step)
+        finally:
+            self._leave_worker()
 
     def _finish_step(self) -> None:
         """UI-thread completion: clear busy state, sync, render, narrate."""
@@ -1528,8 +2073,9 @@ class LedgerTrailApp(App):
 
     def action_toggle_ledger(self) -> None:
         """Toggle the ledger menu overlay."""
+        was_open = self.show_ledger
         self._close_all_overlays()
-        self.show_ledger = not self.show_ledger
+        self.show_ledger = not was_open
         if self.show_ledger and self._engine:
             from .backpack_ui import LedgerMenuOverlay
 
@@ -1568,12 +2114,14 @@ class LedgerTrailApp(App):
     def _enable_blocking(self):
         """The blocking enable round-trip. Returns the EnableResult."""
         from .backpack import BackpackManager
-        from .save import save_game
+        from .backpack_models import has_partial_backpack_setup
 
-        mgr = BackpackManager(persist=save_game)
-        result = mgr.enable(self._engine.state)
-        mgr.close()
-        if result.success:
+        mgr = BackpackManager(persist=self._persist_hook())
+        try:
+            result = mgr.enable(self._engine.state)
+        finally:
+            mgr.close()
+        if result.success or has_partial_backpack_setup(self._engine.state.backpack):
             self._save()
         self._finish_enable(result)
         return result
@@ -1581,24 +2129,37 @@ class LedgerTrailApp(App):
     @work(thread=True, exclusive=True, group="ledger", exit_on_error=False)
     def _enable_worker(self) -> None:
         from .backpack import BackpackManager
-        from .save import save_game
+        from .backpack_models import has_partial_backpack_setup
 
+        self._enter_worker()
         try:
-            mgr = BackpackManager(persist=save_game)
-            result = mgr.enable(self._engine.state)
-            mgr.close()
-            if result.success:
-                self._save()
-        except Exception as exc:
-            self.call_from_thread(self._worker_failed, "ledger enable", exc)
-            return
-        self.call_from_thread(self._finish_enable, result)
+            try:
+                mgr = BackpackManager(persist=self._persist_hook())
+                try:
+                    result = mgr.enable(self._engine.state)
+                finally:
+                    mgr.close()
+                if result.success or has_partial_backpack_setup(self._engine.state.backpack):
+                    self._save()
+            except Exception as exc:
+                if has_partial_backpack_setup(self._engine.state.backpack):
+                    try:
+                        self._save()
+                    except Exception:
+                        pass
+                self._call_ui(self._worker_failed, "ledger enable", exc)
+                return
+            self._call_ui(self._finish_enable, result)
+        finally:
+            self._leave_worker()
 
     def _finish_enable(self, result) -> None:
         """UI-thread completion for the enable flow."""
         self._in_flight = False
         from .backpack_ui import EnableFlowOverlay
 
+        self._close_all_overlays()
+        self.show_enable_flow = True
         overlay = self.query_one("#enable_flow", EnableFlowOverlay)
         if result.success:
             overlay.show_success(result.wallet_address)
@@ -1618,10 +2179,12 @@ class LedgerTrailApp(App):
             return
 
         from .backpack import BackpackManager
-        from .save import save_game
 
-        mgr = BackpackManager(persist=save_game)
-        mgr.disable(self._engine.state)
+        mgr = BackpackManager(persist=self._persist_hook())
+        try:
+            mgr.disable(self._engine.state)
+        finally:
+            mgr.close()
         self._save()
 
         self._close_all_overlays()
@@ -1656,11 +2219,12 @@ class LedgerTrailApp(App):
 
     def _settle_blocking(self, location: str):
         from .backpack import BackpackManager
-        from .save import save_game
 
-        mgr = BackpackManager(persist=save_game)
-        result = mgr.settle(self._engine.state, location)
-        mgr.close()
+        mgr = BackpackManager(persist=self._persist_hook())
+        try:
+            result = mgr.settle(self._engine.state, location)
+        finally:
+            mgr.close()
         self._save()
         self._finish_settle(result)
         return result
@@ -1668,17 +2232,22 @@ class LedgerTrailApp(App):
     @work(thread=True, exclusive=True, group="ledger", exit_on_error=False)
     def _settle_worker(self, location: str) -> None:
         from .backpack import BackpackManager
-        from .save import save_game
 
+        self._enter_worker()
         try:
-            mgr = BackpackManager(persist=save_game)
-            result = mgr.settle(self._engine.state, location)
-            mgr.close()
-            self._save()
-        except Exception as exc:
-            self.call_from_thread(self._worker_failed, "ledger settle", exc)
-            return
-        self.call_from_thread(self._finish_settle, result)
+            try:
+                mgr = BackpackManager(persist=self._persist_hook())
+                try:
+                    result = mgr.settle(self._engine.state, location)
+                finally:
+                    mgr.close()
+                self._save()
+            except Exception as exc:
+                self._call_ui(self._worker_failed, "ledger settle", exc)
+                return
+            self._call_ui(self._finish_settle, result)
+        finally:
+            self._leave_worker()
 
     def _finish_settle(self, result) -> None:
         self._in_flight = False
@@ -1712,25 +2281,33 @@ class LedgerTrailApp(App):
 
     def _wallet_info_blocking(self):
         from .backpack import BackpackManager
-        from .save import save_game
 
-        mgr = BackpackManager(persist=save_game)
-        info = mgr.wallet_info(self._engine.state)
+        mgr = BackpackManager(persist=self._persist_hook())
+        try:
+            info = mgr.wallet_info(self._engine.state)
+        finally:
+            mgr.close()
         self._finish_wallet_info(info)
         return info
 
     @work(thread=True, exclusive=True, group="ledger", exit_on_error=False)
     def _wallet_info_worker(self) -> None:
         from .backpack import BackpackManager
-        from .save import save_game
 
+        self._enter_worker()
         try:
-            mgr = BackpackManager(persist=save_game)
-            info = mgr.wallet_info(self._engine.state)
-        except Exception as exc:
-            self.call_from_thread(self._worker_failed, "wallet info", exc)
-            return
-        self.call_from_thread(self._finish_wallet_info, info)
+            try:
+                mgr = BackpackManager(persist=self._persist_hook())
+                try:
+                    info = mgr.wallet_info(self._engine.state)
+                finally:
+                    mgr.close()
+            except Exception as exc:
+                self._call_ui(self._worker_failed, "wallet info", exc)
+                return
+            self._call_ui(self._finish_wallet_info, info)
+        finally:
+            self._leave_worker()
 
     def _finish_wallet_info(self, info) -> None:
         self._in_flight = False
@@ -1774,12 +2351,16 @@ class LedgerTrailApp(App):
     def _ledger_proof_worker(self) -> None:
         from .ledger_proof import proof_player_save
 
+        self._enter_worker()
         try:
-            result = proof_player_save(self._engine.state)
-        except Exception as exc:
-            self.call_from_thread(self._worker_failed, "ledger proof", exc)
-            return
-        self.call_from_thread(self._finish_ledger_proof, result)
+            try:
+                result = proof_player_save(self._engine.state)
+            except Exception as exc:
+                self._call_ui(self._worker_failed, "ledger proof", exc)
+                return
+            self._call_ui(self._finish_ledger_proof, result)
+        finally:
+            self._leave_worker()
 
     def _finish_ledger_proof(self, result) -> None:
         self._in_flight = False
@@ -1804,17 +2385,12 @@ class LedgerTrailApp(App):
 
         from .backpack_models import XRPL_TOKEN_MAP
         from .backpack_ui import SendParcelOverlay
-        from .resources import RESOURCE_CATALOG
 
         supplies = self._engine.state.supplies
-        supply_lines = []
-        for key in sorted(XRPL_TOKEN_MAP.keys()):
-            amount = supplies.get(key)
-            # Show the 4-char display label (FOOD/WATR/...) like SuppliesPanel,
-            # not the raw lowercase game key (cli-tui-007).
-            rdef = RESOURCE_CATALOG.get(key)
-            label = rdef.display if rdef else key.upper()
-            supply_lines.append(f"  {label}: {amount}")
+        supply_lines = [
+            f"  {key}: {supplies.get(key)}"
+            for key in sorted(XRPL_TOKEN_MAP.keys())
+        ]
 
         self._close_all_overlays()
         self.show_send_parcel = True
@@ -1890,7 +2466,16 @@ class LedgerTrailApp(App):
             self._render_all()
             return
 
-        supply = supply.lower()
+        supply_aliases = {
+            "fod": "food",
+            "wtr": "water",
+            "watr": "water",
+            "med": "meds",
+            "amo": "ammo",
+            "part": "parts",
+            "prt": "parts",
+        }
+        supply = supply_aliases.get(supply.lower(), supply.lower())
         if self._in_flight:
             return
         if not self._has_worker_runtime():
@@ -1903,11 +2488,12 @@ class LedgerTrailApp(App):
 
     def _send_parcel_blocking(self, address: str, supply: str, amount: int):
         from .backpack import BackpackManager
-        from .save import save_game
 
-        mgr = BackpackManager(persist=save_game)
-        result = mgr.send_parcel(self._engine.state, address, supply, amount)
-        mgr.close()
+        mgr = BackpackManager(persist=self._persist_hook())
+        try:
+            result = mgr.send_parcel(self._engine.state, address, supply, amount)
+        finally:
+            mgr.close()
         if result.success:
             self._save()
         self._finish_send_parcel(result)
@@ -1918,18 +2504,23 @@ class LedgerTrailApp(App):
         self, address: str, supply: str, amount: int,
     ) -> None:
         from .backpack import BackpackManager
-        from .save import save_game
 
+        self._enter_worker()
         try:
-            mgr = BackpackManager(persist=save_game)
-            result = mgr.send_parcel(self._engine.state, address, supply, amount)
-            mgr.close()
-            if result.success:
-                self._save()
-        except Exception as exc:
-            self.call_from_thread(self._worker_failed, "send parcel", exc)
-            return
-        self.call_from_thread(self._finish_send_parcel, result)
+            try:
+                mgr = BackpackManager(persist=self._persist_hook())
+                try:
+                    result = mgr.send_parcel(self._engine.state, address, supply, amount)
+                finally:
+                    mgr.close()
+                if result.success:
+                    self._save()
+            except Exception as exc:
+                self._call_ui(self._worker_failed, "send parcel", exc)
+                return
+            self._call_ui(self._finish_send_parcel, result)
+        finally:
+            self._leave_worker()
 
     def _finish_send_parcel(self, result) -> None:
         self._in_flight = False
@@ -1963,24 +2554,24 @@ class LedgerTrailApp(App):
         """Accept the currently shown parcel."""
         # Serialize against any in-flight worker (accept mutates state +
         # _save()s synchronously) — see the worker-invariant note above.
-        if (
-            not self._engine
-            or self._in_flight
-            or not hasattr(self, "_current_parcel")
-        ):
+        parcel = getattr(self, "_current_parcel", None)
+        if not self._engine or self._in_flight or parcel is None:
             return
 
-        from .backpack import BackpackManager
-        from .save import save_game
+        from .backpack import BackpackManager, format_accepted_parcel
 
-        mgr = BackpackManager(persist=save_game)
-        mgr.accept_parcel(self._current_parcel, self._engine.state)
-        self._save()
-
-        contents = ", ".join(
-            f"+{v} {k}" for k, v in self._current_parcel.contents.items()
-        )
-        self.notify(f"Parcel accepted: {contents}", markup=False)
+        mgr = BackpackManager(persist=self._persist_hook())
+        try:
+            accepted = mgr.accept_parcel(parcel, self._engine.state)
+        finally:
+            mgr.close()
+        if accepted:
+            self._save()
+            summary = format_accepted_parcel(parcel.contents)
+            self.notify(f"Parcel accepted: {summary}", markup=False)
+        else:
+            self.notify("Parcel already handled", markup=False)
+        self._current_parcel = None
         self._close_all_overlays()
         self._sync_frame()
         self._render_all()
@@ -1989,21 +2580,23 @@ class LedgerTrailApp(App):
         """Refuse the currently shown parcel."""
         # Serialize against any in-flight worker (refuse mutates state +
         # _save()s synchronously) — see the worker-invariant note above.
-        if (
-            not self._engine
-            or self._in_flight
-            or not hasattr(self, "_current_parcel")
-        ):
+        parcel = getattr(self, "_current_parcel", None)
+        if not self._engine or self._in_flight or parcel is None:
             return
 
         from .backpack import BackpackManager
-        from .save import save_game
 
-        mgr = BackpackManager(persist=save_game)
-        mgr.refuse_parcel(self._current_parcel)
-        self._save()
-
-        self.notify("Parcel refused", markup=False)
+        mgr = BackpackManager(persist=self._persist_hook())
+        try:
+            refused = mgr.refuse_parcel(parcel)
+        finally:
+            mgr.close()
+        if refused:
+            self._save()
+            self.notify("Parcel refused", markup=False)
+        else:
+            self.notify("Parcel already handled", markup=False)
+        self._current_parcel = None
         self._close_all_overlays()
         self._render_all()
 
@@ -2031,7 +2624,9 @@ class LedgerTrailApp(App):
         self._render_all()
 
     def _close_all_overlays(self) -> None:
-        """Close all backpack overlays."""
+        """Close all overlays and drawers."""
+        self.show_help = False
+        self.show_journal = False
         self.show_ledger = False
         self.show_nudge = False
         self.show_enable_flow = False
@@ -2040,12 +2635,20 @@ class LedgerTrailApp(App):
         self.show_send_parcel = False
         self.show_parcel_notify = False
         self.show_ledger_proof = False
+        self._current_parcel = None
 
     def on_key(self, event) -> None:
         """Handle overlay keys and voice interrupt."""
-        key = event.key
+        raw_key = event.key
+        # Normalize single-character shifted/Caps-Lock keys to lowercase, except
+        # explicit Shift+J ('J') which maps to the journal drawer.
+        key = (
+            raw_key
+            if raw_key in ("J", "shift+j")
+            else (raw_key.lower() if len(raw_key) == 1 else raw_key)
+        )
 
-        # FEAT-CLITUI-01: on the end screen, 'c' copies the postcard to a file.
+        # On the end screen, 'c'/'C' copies the postcard to a file.
         # Handled first so it never collides with gameplay letters (the play
         # surface is behind the end screen and its keys are irrelevant now).
         if self.show_end:
@@ -2058,28 +2661,14 @@ class LedgerTrailApp(App):
         # on_key-routed gameplay/overlay letters so queued keypresses can't
         # pile up and double-act. Escape (to close an overlay) still works.
         if self._in_flight and key != "escape":
-            no_overlay = not any([
-                self.show_ledger, self.show_nudge,
-                self.show_enable_flow, self.show_wallet_info,
-                self.show_learn_more, self.show_help,
-                self.show_send_parcel, self.show_parcel_notify,
-                self.show_ledger_proof,
-            ])
-            if no_overlay and key in ("e", "f", "g"):
+            if not self._any_overlay_open() and key in ("e", "f", "g"):
                 event.prevent_default()
                 return
 
-        # Escape closes any overlay
+        # Escape closes any overlay (including help and journal drawer)
         if key == "escape":
-            if any([
-                self.show_ledger, self.show_nudge,
-                self.show_enable_flow, self.show_wallet_info,
-                self.show_learn_more, self.show_help,
-                self.show_send_parcel, self.show_parcel_notify,
-                self.show_ledger_proof,
-            ]):
+            if self._any_overlay_open():
                 self._close_all_overlays()
-                self.show_help = False
                 self._render_all()
                 event.prevent_default()
                 return
@@ -2136,8 +2725,12 @@ class LedgerTrailApp(App):
                 event.prevent_default()
                 return
 
-        # Learn more from nudge or ledger
-        if self.show_nudge or self.show_ledger:
+        # Learn more only when [L] Learn more is offered (nudge, or ledger menu
+        # while backpack is OFF). When backpack is ON, L toggles ledger closed.
+        bp_enabled = bool(
+            self._engine and self._engine.state.backpack.enabled
+        )
+        if self.show_nudge or (self.show_ledger and not bp_enabled):
             if key == "l":
                 self.action_learn_more()
                 event.prevent_default()
@@ -2146,14 +2739,7 @@ class LedgerTrailApp(App):
         # cli-tui-B-01: e/f/g pick the conditional escape valves when no
         # overlay is open. (5/6/7 are bound globally; the letters are routed
         # here so they don't collide with the ledger/nudge overlay letters.)
-        no_overlay = not any([
-            self.show_ledger, self.show_nudge,
-            self.show_enable_flow, self.show_wallet_info,
-            self.show_learn_more, self.show_help,
-            self.show_send_parcel, self.show_parcel_notify,
-            self.show_ledger_proof,
-        ])
-        if no_overlay and key in ("e", "f", "g"):
+        if not self._any_overlay_open() and key in ("e", "f", "g"):
             self.action_choose(key.upper())
             event.prevent_default()
             return

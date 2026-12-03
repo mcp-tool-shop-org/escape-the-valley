@@ -180,6 +180,7 @@ class TestVoiceRuntimeStatus:
         def _no_player(*_a, **_k):
             raise FileNotFoundError("not installed")
 
+        monkeypatch.setattr(subprocess, "Popen", _no_player)
         monkeypatch.setattr(subprocess, "run", _no_player)
         monkeypatch.setattr(sys, "platform", "linux")
         bridge = VoiceBridge(VoiceConfig(enabled=True))

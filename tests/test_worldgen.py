@@ -151,9 +151,7 @@ class TestDoctrineTabooAssignment:
             if s.doctrine == "no_debts":
                 assert s.wagon.capacity < 200
                 return
-        # If no seed produced no_debts, that's statistically near-impossible
-        # but skip rather than fail
-        assert True  # pragma: no cover
+        raise AssertionError("No seed in 0..99 rolled doctrine='no_debts'")
 
     def test_rationing_starts_zero(self):
         state = create_new_run(seed=42)

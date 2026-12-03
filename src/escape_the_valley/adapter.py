@@ -27,7 +27,7 @@ def camp_choices(state):
     """
     menu = [
         ("A", IntentAction.TRAVEL, "Travel",
-         "Consumes supplies", "Food/Water"),
+         "Uses supplies", "Food/Water"),
         ("B", IntentAction.REST, "Rest", "Heals party", "Food/Water"),
         ("C", IntentAction.HUNT, "Hunt", "Needs ammo", "Ammo"),
         ("D", IntentAction.REPAIR, "Repair", "Needs parts", "Parts"),
@@ -390,9 +390,9 @@ def _build_route_ascii(s, cur_node, dest_node) -> str:
     lines = ["  [You]", "    |"]
 
     if cur_node:
-        lines.append(f" {cur_node.name}")
+        lines.append(f"  {cur_node.name}")
     else:
-        lines.append(" ???")
+        lines.append("  ???")
 
     if dest_node and s.distance_remaining > 0:
         lines.append("    |")
@@ -400,35 +400,33 @@ def _build_route_ascii(s, cur_node, dest_node) -> str:
             f"  {dest_node.name} ({s.distance_remaining} mi)"
         )
 
-        # Show next node after destination
-        if dest_node.connections:
-            next_id = dest_node.connections[0]
-            next_node = _node_by_id(s, next_id)
-            if next_node:
-                lines.append("    |")
-                lines.append(f"  {next_node.name}")
-
-            # Show fork if multiple connections
-            if len(dest_node.connections) > 1:
-                fork_names = []
-                for cid in dest_node.connections[1:]:
-                    fn = _node_by_id(s, cid)
-                    if fn:
-                        fork_names.append(fn.name)
-                if fork_names:
-                    lines.append("   / \\")
-                    lines.append(
-                        "  "
-                        + "   ".join(fork_names[:2])
-                    )
+        # Show next node(s) after destination
+        next_nodes = [
+            n for cid in dest_node.connections
+            if (n := _node_by_id(s, cid)) is not None
+        ]
+        if len(next_nodes) == 1:
+            lines.append("    |")
+            lines.append(f"  {next_nodes[0].name}")
+        elif len(next_nodes) > 1:
+            for idx, fn in enumerate(next_nodes):
+                branch = "└─" if idx == len(next_nodes) - 1 else "├─"
+                lines.append(f"    {branch} {fn.name}")
     elif cur_node and cur_node.connections:
         # At a node, show connections
+        conns = []
         for cid in cur_node.connections:
             cn = _node_by_id(s, cid)
-            dist = cur_node.distance_to.get(cid, "?")
-            if cn:
-                lines.append("    |")
-                lines.append(f"  {cn.name} ({dist} mi)")
+            if cn is not None:
+                conns.append((cn, cur_node.distance_to.get(cid, "?")))
+        if len(conns) == 1:
+            cn, dist = conns[0]
+            lines.append("    |")
+            lines.append(f"  {cn.name} ({dist} mi)")
+        elif len(conns) > 1:
+            for idx, (cn, dist) in enumerate(conns):
+                branch = "└─" if idx == len(conns) - 1 else "├─"
+                lines.append(f"    {branch} {cn.name} ({dist} mi)")
 
     return "\n".join(lines)
 

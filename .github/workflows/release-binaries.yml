@@ -36,6 +36,9 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event.workflow_run.head_branch || github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
   build:
     # Under workflow_run, only build if the upstream Release succeeded (release /
@@ -61,6 +64,17 @@ jobs:
     runs-on: ${{ matrix.os }}
     container: ${{ matrix.container }}
     steps:
+      - name: Validate workflow_dispatch tag input
+        if: github.event_name == 'workflow_dispatch'
+        shell: bash
+        env:
+          INPUT_TAG: ${{ github.event.inputs.tag }}
+        run: |
+          if [ -z "${INPUT_TAG}" ] || [[ "${INPUT_TAG}" != v* ]]; then
+            echo "::error::workflow_dispatch input 'tag' must start with 'v' (e.g. v1.3.4); got '${INPUT_TAG}'"
+            exit 1
+          fi
+
       - name: Install container build prerequisites (Linux)
         if: runner.os == 'Linux'
         shell: bash
@@ -76,6 +90,7 @@ jobs:
 
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
+          persist-credentials: false
           ref: ${{ github.event.workflow_run.head_branch || github.event.inputs.tag || github.event.release.tag_name || github.ref }}
 
       - uses: astral-sh/setup-uv@fac544c07dec837d0ccb6301d7b5580bf5edae39 # v8.2.0
@@ -112,7 +127,7 @@ jobs:
       - run: uv venv --python 3.12.13
 
       - name: Install dependencies + PyInstaller
-        run: uv pip install ".[xrpl]" "pyinstaller>=6.9.0"
+        run: uv pip install ".[xrpl]" "pyinstaller==6.12.0"
 
       - name: Remove PEP 610 direct_url.json build record from venv
         shell: bash

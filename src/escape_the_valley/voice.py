@@ -152,6 +152,8 @@ class VoiceBridge:
         self._worker: threading.Thread | None = None
         self._stop = threading.Event()
         self._playing = threading.Event()
+        self._proc_lock = threading.Lock()
+        self._play_proc = None
         # gm-B-06 — runtime voice honesty. _HAS_VOICE only says the library
         # imported; it cannot know whether an audio player exists or whether
         # the first synth/playback will raise. When the infra actually fails
@@ -242,9 +244,12 @@ class VoiceBridge:
                 default_voice=self.config.voice_id,
                 default_speed=self.config.speed,
             ))
-            self._stop.clear()
+            stop_event = threading.Event()
+            self._stop = stop_event
+            self._queue = Queue(maxsize=4)
             self._worker = threading.Thread(
                 target=self._worker_loop,
+                args=(stop_event,),
                 daemon=True,
                 name="voice-dm",
             )
@@ -286,9 +291,31 @@ class VoiceBridge:
             except Exception:
                 pass
 
+    def _terminate_play_proc(self) -> None:
+        """Terminate any active non-Windows playback subprocess."""
+        with self._proc_lock:
+            proc = self._play_proc
+            self._play_proc = None
+        if proc is None:
+            return
+        try:
+            if proc.poll() is None:
+                proc.terminate()
+                try:
+                    proc.wait(timeout=0.5)
+                except Exception:
+                    proc.kill()
+                    try:
+                        proc.wait(timeout=0.5)
+                    except Exception:
+                        pass
+        except Exception:
+            pass
+
     def interrupt(self) -> None:
         """Stop current audio and drain queue."""
         self._playing.clear()
+        self._terminate_play_proc()
         while not self._queue.empty():
             try:
                 self._queue.get_nowait()
@@ -337,18 +364,22 @@ class VoiceBridge:
 
     # ── Worker thread ──────────────────────────────────────────────
 
-    def _worker_loop(self) -> None:
+    def _worker_loop(self, stop_event: threading.Event | None = None) -> None:
         """Background: pull events, synthesize, play."""
         import time as _time
 
-        while not self._stop.is_set():
+        if stop_event is None:
+            stop_event = self._stop
+        queue = self._queue
+
+        while not stop_event.is_set():
             try:
-                event = self._queue.get(timeout=0.5)
+                event = queue.get(timeout=0.5)
             except Empty:
                 continue
 
             if event is None:
-                if self._stop.is_set():
+                if stop_event.is_set():
                     # Expected shutdown sentinel from stop().
                     break
                 # F-b68b2a77 — enqueue() rejects None, so the only way one
@@ -363,27 +394,31 @@ class VoiceBridge:
                 )
                 break
 
-            if self._stop.is_set():
+            if stop_event.is_set():
                 break
 
             try:
                 if event.pause_before_ms > 0:
                     _time.sleep(event.pause_before_ms / 1000.0)
 
-                if self._stop.is_set():
+                if stop_event.is_set():
                     break
 
                 result = self._speak_with_timeout(event)
 
+                if stop_event.is_set():
+                    break
+
                 self._playing.set()
-                self._play_audio(result.audio_path)
+                self._play_audio(result.audio_path, stop_event=stop_event)
                 self._playing.clear()
             except Exception as exc:
                 # gm-B-06 — the first synth/playback failure is real infra
                 # trouble (missing player, broken engine). Surface it and flip
                 # voice off rather than logging into the void every turn.
                 self._playing.clear()
-                self._fail_runtime(f"voice playback failed: {exc}")
+                if not stop_event.is_set():
+                    self._fail_runtime(f"voice playback failed: {exc}")
                 break
 
     def _speak_with_timeout(self, event: NarrationEvent):
@@ -400,12 +435,15 @@ class VoiceBridge:
         (daemon, so it can't block process exit) rather than actually
         stopped.
         """
+        engine = self._engine
+        if engine is None:
+            raise RuntimeError("voice engine is stopped")
         result_box = []
         error_box: list[Exception] = []
 
         def _run() -> None:
             try:
-                result_box.append(self._engine.speak(
+                result_box.append(engine.speak(
                     event.voice_text,
                     voice=self.config.voice_id,
                     speed=self.config.speed,
@@ -428,10 +466,17 @@ class VoiceBridge:
             raise error_box[0]
         return result_box[0]
 
-    def _play_audio(self, path: Path) -> None:
+    def _play_audio(
+        self,
+        path: Path,
+        stop_event: threading.Event | None = None,
+    ) -> None:
         """Play WAV with interrupt support."""
         import sys
         import time as _time
+
+        if stop_event is None:
+            stop_event = self._stop
 
         if sys.platform == "win32":
             import winsound
@@ -453,7 +498,7 @@ class VoiceBridge:
             else:
                 play_until = _PLAYBACK_SAFETY_CAP_S
             deadline = _time.monotonic() + play_until
-            while self._playing.is_set() and not self._stop.is_set():
+            while self._playing.is_set() and not stop_event.is_set():
                 if _time.monotonic() >= deadline:
                     break
                 _time.sleep(0.05)
@@ -461,25 +506,53 @@ class VoiceBridge:
         else:
             import subprocess
 
-            try:
-                subprocess.run(
-                    ["aplay", "-q", str(path)],
-                    timeout=30,
-                    check=False,
-                )
-            except FileNotFoundError:
+            players = (
+                ["aplay", "-q", str(path)],
+                [
+                    "ffplay", "-nodisp", "-autoexit",
+                    "-loglevel", "quiet", str(path),
+                ],
+            )
+            proc = None
+            for cmd in players:
                 try:
-                    subprocess.run(
-                        [
-                            "ffplay", "-nodisp", "-autoexit",
-                            "-loglevel", "quiet", str(path),
-                        ],
-                        timeout=30,
-                        check=False,
+                    proc = subprocess.Popen(
+                        cmd,
+                        stdin=subprocess.DEVNULL,
+                        stdout=subprocess.DEVNULL,
+                        stderr=subprocess.DEVNULL,
                     )
-                except FileNotFoundError as exc:
-                    # gm-B-06 — no player on PATH. Raise so the worker records
-                    # it via _fail_runtime instead of swallowing to a log.
-                    raise NoAudioPlayerError(
-                        "no audio player found (tried aplay, ffplay)"
-                    ) from exc
+                    break
+                except FileNotFoundError:
+                    continue
+            if proc is None:
+                # gm-B-06 — no player on PATH. Raise so the worker records
+                # it via _fail_runtime instead of swallowing to a log.
+                raise NoAudioPlayerError(
+                    "no audio player found (tried aplay, ffplay)"
+                )
+
+            with self._proc_lock:
+                self._play_proc = proc
+            deadline = _time.monotonic() + 30.0
+            try:
+                while self._playing.is_set() and not stop_event.is_set():
+                    if proc.poll() is not None:
+                        break
+                    if _time.monotonic() >= deadline:
+                        break
+                    _time.sleep(0.05)
+            finally:
+                with self._proc_lock:
+                    if self._play_proc is proc:
+                        self._play_proc = None
+                if proc.poll() is None:
+                    try:
+                        proc.terminate()
+                        proc.wait(timeout=0.5)
+                    except Exception:
+                        try:
+                            proc.kill()
+                            proc.wait(timeout=0.5)
+                        except Exception:
+                            pass

@@ -2,7 +2,7 @@
 title: XRPL Ledger
 description: On-chain supply tracking with the Ledger Backpack.
 sidebar:
-  order: 5
+  order: 6
 ---
 
 The Ledger Backpack tracks your 5 core supplies as tokens on the XRPL Testnet. Every town checkpoint records a settlement receipt on-chain. At the end of your run, your trail ledger includes transaction IDs anyone can look up on the Testnet, until the Testnet is next wiped (see [When the Testnet is reset](#when-the-testnet-is-reset)).
@@ -77,9 +77,9 @@ The settlement receipts make a claim: this is what your supplies did, recorded o
 trail ledger proof
 ```
 
-The TUI **R** key on the ledger menu is the same proof: it calls `proof_player_save` on the loaded save and paints the verdict. Camp **R** without that menu still Rests. Parcel **R** still refuses.
+The TUI `R` key on the ledger menu runs the exact same on-ledger verification on the loaded save and paints the verdict. Camp `r` without that menu still Rests. Parcel `R` still refuses.
 
-The proof reads the ledger itself, not only the save. It makes three checks: the token balances on the XRPL Testnet equal the supplies the save says were settled; the starting mint plus every saved settlement adds up to that final total; and each settlement's on-chain memo, read back through `AccountTx`, begins with this run's id and day.
+The proof reads the ledger itself, not only the save. It makes three checks: the token balances on the XRPL Testnet equal the supplies the save says were settled; the starting mint plus every saved settlement adds up to that final total; and each settlement's on-chain memo, read back from the XRPL Testnet account transaction history, begins with this run's id and day.
 
 **What it does not check.** The proof does not compare the amounts written in each on-chain memo with the per-checkpoint amounts in the save, so it shows that the save and the ledger agree in total, not that every saved entry is untouched. A save edited so that its totals still add up can pass. Treat a PASS as a consistency check between your save and the ledger, not as tamper-proofing. Until the Testnet is next reset, anyone with the transaction IDs can read the memos on the Testnet and compare them by hand.
 

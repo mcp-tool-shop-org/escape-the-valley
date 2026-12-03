@@ -71,29 +71,61 @@
   "changes": {
     "fileCounts": {
       "added": 0,
-      "changed": 1,
+      "assigned": 0,
+      "changed": 3,
       "moved": 0,
-      "parts": 1,
-      "removed": 0
+      "parts": 3,
+      "removed": 0,
+      "unassigned": 0
     },
     "items": [
       {
         "kind": "counts",
-        "sentence": "Nothing structural changed since 2026-11-09; 1 file changed content.",
+        "sentence": "Nothing structural changed since 2026-12-03; 3 files changed content.",
         "subjects": []
       }
     ],
     "since": {
-      "commit": "5e0367ff62b62afd60fcbec155a61981ab7097bd",
-      "generatedAt": "2026-11-09T14:05:35.595Z"
+      "commit": "a70ec95ddf4e7aba5765871d8df5a6b3a3fe5bcb",
+      "generatedAt": "2026-12-03T00:45:10.512Z"
     },
     "unchanged": true
   },
   "changesTogether": [
     {
+      "a": "bin/escape-the-valley.js",
+      "b": "src/escape_the_valley/__init__.py",
+      "either": 7,
+      "partLabels": [
+        "bin",
+        "src"
+      ],
+      "parts": [
+        "bin",
+        "src"
+      ],
+      "relation": "none",
+      "shared": 5
+    },
+    {
+      "a": "src/escape_the_valley/engine.py",
+      "b": "src/escape_the_valley/step_engine.py",
+      "either": 24,
+      "partLabels": [
+        "src",
+        "src"
+      ],
+      "parts": [
+        "src",
+        "src"
+      ],
+      "relation": "inside",
+      "shared": 16
+    },
+    {
       "a": "src/escape_the_valley/tui_app.py",
       "b": "tests/test_tui_smoke.py",
-      "either": 14,
+      "either": 22,
       "partLabels": [
         "src",
         "tests"
@@ -106,24 +138,24 @@
       "shared": 13
     },
     {
-      "a": "src/escape_the_valley/cli.py",
-      "b": "tests/test_cli_stats.py",
-      "either": 7,
+      "a": "tests/test_adapter.py",
+      "b": "tests/test_tui_smoke.py",
+      "either": 15,
       "partLabels": [
-        "src",
+        "tests",
         "tests"
       ],
       "parts": [
-        "src",
+        "tests",
         "tests"
       ],
-      "relation": "b-imports-a",
-      "shared": 6
+      "relation": "inside",
+      "shared": 8
     },
     {
       "a": "src/escape_the_valley/engine.py",
       "b": "tests/test_step_engine.py",
-      "either": 18,
+      "either": 27,
       "partLabels": [
         "src",
         "tests"
@@ -134,47 +166,17 @@
       ],
       "relation": "b-imports-a",
       "shared": 14
-    },
-    {
-      "a": "src/escape_the_valley/ui.py",
-      "b": "tests/test_adapter.py",
-      "either": 9,
-      "partLabels": [
-        "src",
-        "tests"
-      ],
-      "parts": [
-        "src",
-        "tests"
-      ],
-      "relation": "b-imports-a",
-      "shared": 7
-    },
-    {
-      "a": "src/escape_the_valley/engine.py",
-      "b": "src/escape_the_valley/step_engine.py",
-      "either": 17,
-      "partLabels": [
-        "src",
-        "src"
-      ],
-      "parts": [
-        "src",
-        "src"
-      ],
-      "relation": "inside",
-      "shared": 13
     }
   ],
   "changesTogetherNote": [
-    "8 files changed together with their own tests, as expected.",
+    "7 files changed together with their own tests, as expected.",
     "Confidence is low: fewer than 25 source files reach 10 revisions in the window.",
-    "Window: 180 days; a pair counts from 3 shared commits, since 8 source files reach 10 revisions; the floor rises to 10 when 25 do."
+    "Window: 180 days; a pair counts from 3 shared commits, since 14 source files reach 10 revisions; the floor rises to 10 when 25 do."
   ],
-  "changesTogetherWithTests": 8,
-  "commit": "714f79ef886759f099df2d1202440621313a017d",
+  "changesTogetherWithTests": 7,
+  "commit": "f28d3ca5f07d7fe58e2bf181d4675a6089bdf97a",
   "defaultBranch": "main",
-  "derived": "10 parts, mostly Python (66 files), shell (13), CSS (2), JavaScript (2), TypeScript (2) and HTML (1). Work enters through 8 doors; CI and Release each reach 4 parts, and CI is followed because a pull request goes through it. It publishes to npm and PyPI. It deploys a site to GitHub Pages. People run escape-the-valley and trail.",
+  "derived": "10 parts, mostly Python (75 files), shell (13), CSS (2), JavaScript (2), TypeScript (2) and HTML (1). Work enters through 8 doors; CI and Release each reach 4 parts, and CI is followed because a pull request goes through it. It publishes to npm and PyPI. It deploys a site to GitHub Pages. People run escape-the-valley and trail.",
   "doors": [
     {
       "checks": [
@@ -202,7 +204,7 @@
         {
           "boundary": "tests",
           "depth": 0,
-          "files": 28
+          "files": 37
         },
         {
           "boundary": "agents",
@@ -222,7 +224,7 @@
       "stages": [],
       "triggers": [
         "on a pull request",
-        "on a push touching 9 paths",
+        "on a push touching 13 paths",
         "on a `workflow_call` event",
         "or by hand"
       ]
@@ -253,7 +255,7 @@
         {
           "boundary": "tests",
           "depth": 0,
-          "files": 28
+          "files": 37
         },
         {
           "boundary": "agents",
@@ -496,13 +498,13 @@
       "to": "src"
     }
   ],
-  "engine": "1.26.0",
+  "engine": "1.27.0",
   "generated": [],
-  "generatedAt": "2026-11-11T22:15:56.881Z",
+  "generatedAt": "2026-12-03T00:56:45.583Z",
   "limits": [
-    "1 import could not be resolved: `src/escape_the_valley/notices.py` imports a path built at run time.",
-    "2 writes and 6 reads use paths built at run time and are not named here.",
-    "4 writes and 20 reads go to a path their caller passes, not to this repository.",
+    "3 imports could not be resolved: `src/escape_the_valley/notices.py` imports a path built at run time; `tests/test_smoke_test_binary.py` imports a path built at run time; `tests/test_stage_d_scripts.py` imports a path built at run time.",
+    "3 writes and 7 reads use paths built at run time and are not named here.",
+    "3 writes and 21 reads go to a path their caller passes, not to this repository.",
     "5 writes go to the directory the command is run in (.trail/) or a path their caller passes, not to this repository.",
     "Statistics confidence is low: fewer than 25 source files reach 10 revisions in the window."
   ],
@@ -531,15 +533,15 @@
   ],
   "summary": null,
   "summaryFrom": null,
-  "testFiles": 29,
+  "testFiles": 38,
   "testedBy": {
-    "agents": 1,
+    "agents": 2,
     "bin": 0,
-    "scripts": 2,
-    "src": 24
+    "scripts": 3,
+    "src": 34
   },
   "testedCodeParts": 4,
-  "unnamedWrites": 2,
+  "unnamedWrites": 3,
   "unread": [],
   "unreadFiles": 0,
   "unreadNote": [],

@@ -9,6 +9,7 @@ reports unavailable and all operations are no-ops.
 
 from __future__ import annotations
 
+import json
 import logging
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -31,6 +32,7 @@ from .backpack_models import (
     SettlementRecord,
     minted_snapshot_of,
     stamp_minted_snapshot,
+    unsettled_supply_deltas,
 )
 
 if TYPE_CHECKING:
@@ -115,6 +117,7 @@ class EnableResult:
     success: bool
     message: str
     wallet_address: str = ""
+    error_kind: str = ""
 
 
 @dataclass
@@ -123,6 +126,7 @@ class SettlementResult:
     message: str
     txids: list[str] | None = None
     record: SettlementRecord | None = None
+    error_kind: str = ""
 
 
 @dataclass
@@ -130,6 +134,7 @@ class SendResult:
     success: bool
     message: str
     txid: str = ""
+    error_kind: str = ""
 
 
 # ── Helpers ───────────────────────────────────────────────────────
@@ -187,6 +192,21 @@ def _shorten_address(addr: str) -> str:
 def _hex_decode(hex_str: str) -> str:
     """Decode a hex string from XRPL memo fields."""
     return bytes.fromhex(hex_str).decode("utf-8")
+
+
+def _extract_first_memo_data(tx: dict) -> str | None:
+    """Safely extract Memos[0].Memo.MemoData as str from an XRPL tx dict."""
+    memos = tx.get("Memos")
+    if not isinstance(memos, list) or not memos:
+        return None
+    first = memos[0]
+    if not isinstance(first, dict):
+        return None
+    memo_obj = first.get("Memo")
+    if not isinstance(memo_obj, dict):
+        return None
+    memo_data = memo_obj.get("MemoData")
+    return memo_data if isinstance(memo_data, str) else None
 
 
 def _build_parcel_memo(run_id: str, day: int, supply: str, amount: int) -> list:
@@ -333,6 +353,85 @@ def _ledger_result(resp, account: str) -> dict:
     return result
 
 
+_MISSING_SECRETS_MSG = (
+    "Local wallet secrets (.trail/secrets.json) are missing or unreadable. "
+    "Cannot sign XRPL transactions for this save."
+)
+
+
+def accepted_parcel_deltas(
+    contents: dict[str, int],
+    cap: int = PARCEL_ACCEPT_CAP,
+) -> tuple[dict[str, int], bool]:
+    """Return actual clamped parcel deltas applied and whether cap triggered."""
+    applied: dict[str, int] = {}
+    capped = False
+    for key, amount in contents.items():
+        if key not in XRPL_TOKEN_MAP:
+            continue
+        clamped = max(0, min(amount, cap))
+        if amount > cap:
+            capped = True
+        applied[key] = clamped
+    return applied, capped
+
+
+def format_accepted_parcel(
+    contents: dict[str, int],
+    cap: int = PARCEL_ACCEPT_CAP,
+) -> str:
+    """Format accepted parcel deltas accurately (including cap notice)."""
+    applied, capped = accepted_parcel_deltas(contents, cap=cap)
+    if not applied:
+        return "no valid supplies"
+    summary = ", ".join(f"+{v} {k}" for k, v in applied.items())
+    if capped:
+        summary += f" (capped at {cap})"
+    return summary
+
+
+def _marker_key(marker: object) -> str:
+    """Canonical hashable key for AccountTx pagination markers."""
+    try:
+        return json.dumps(marker, sort_keys=True, default=str)
+    except TypeError:
+        return repr(marker)
+
+
+def _run_bounded(
+    fn: Callable[[], object],
+    *,
+    deadline: float | None = None,
+    label: str = "XRPL operation",
+):
+    """Run a synchronous XRPL call on a daemon thread under a wall-clock deadline."""
+    import threading
+
+    if deadline is None:
+        deadline = XRPL_WRITE_DEADLINE
+
+    result: dict = {}
+
+    def _worker() -> None:
+        try:
+            result["value"] = fn()
+        except BaseException as exc:  # noqa: BLE001 - re-raised on the caller thread
+            result["error"] = exc
+
+    worker = threading.Thread(target=_worker, daemon=True)
+    worker.start()
+    worker.join(deadline)
+
+    if worker.is_alive():
+        raise WriteTimeoutError(
+            f"{label} exceeded {deadline:.0f}s deadline "
+            f"(testnet stalled); degrading to offline/pending"
+        )
+    if "error" in result:
+        raise result["error"]
+    return result["value"]
+
+
 def _submit_and_wait_bounded(tx, client, signer, *, deadline: float | None = None):
     """Run ``submit_and_wait`` with a wall-clock deadline (ledger-B02 WRITE).
 
@@ -343,46 +442,31 @@ def _submit_and_wait_bounded(tx, client, signer, *, deadline: float | None = Non
     the *number* of round-trips is unbounded; only an outer wall-clock deadline
     makes the WRITE path honor the "never hang, degrade to offline" guarantee.
 
-    We drive the (synchronous) ``submit_and_wait`` on a daemon worker thread and
-    wait at most ``deadline`` seconds for it. On timeout we raise
-    ``WriteTimeoutError`` so the caller degrades exactly as it would for any other
-    submit failure (settle → pending, send_parcel → supplies unchanged, enable
-    → stays OFF). The worker is a daemon: if the underlying socket is wedged
-    past the per-request timeout the thread cannot be force-killed, but it can
-    never block the run or process exit, and the next attempt (manual or
-    next-town retry) starts fresh.
-
     ``deadline`` defaults to ``None`` and is resolved to the module-level
     ``XRPL_WRITE_DEADLINE`` at call time (not bound at definition), so the
     ceiling stays tunable by monkeypatching the constant. ``submit_and_wait`` is
     likewise resolved through the module namespace so test monkeypatching of
     ``backpack.submit_and_wait`` continues to apply.
     """
-    import threading
+    return _run_bounded(
+        lambda: submit_and_wait(tx, client, signer),
+        deadline=deadline,
+        label="submit_and_wait",
+    )
 
-    if deadline is None:
-        deadline = XRPL_WRITE_DEADLINE
 
-    result: dict = {}
+def _generate_faucet_wallet_bounded(client, *, deadline: float | None = None):
+    """Run ``generate_faucet_wallet`` with a wall-clock deadline.
 
-    def _worker() -> None:
-        try:
-            result["value"] = submit_and_wait(tx, client, signer)
-        except BaseException as exc:  # noqa: BLE001 - re-raised on the caller thread
-            result["error"] = exc
-
-    worker = threading.Thread(target=_worker, daemon=True)
-    worker.start()
-    worker.join(deadline)
-
-    if worker.is_alive():
-        raise WriteTimeoutError(
-            f"submit_and_wait exceeded {deadline:.0f}s deadline "
-            f"(testnet stalled); degrading to offline/pending"
-        )
-    if "error" in result:
-        raise result["error"]
-    return result["value"]
+    xrpl-py's faucet helper can loop up to 40 polls at 10s default timeout per
+    round-trip; wrapping it in the same bounded daemon worker ensures a stalled
+    faucet degrades within ``XRPL_WRITE_DEADLINE`` instead of hanging UI/CLI.
+    """
+    return _run_bounded(
+        lambda: generate_faucet_wallet(client, debug=False),
+        deadline=deadline,
+        label="generate_faucet_wallet",
+    )
 
 
 # ── BackpackManager ──────────────────────────────────────────────
@@ -447,6 +531,9 @@ class BackpackManager:
         # Set by _retry_pending when a saved account is gone from the
         # ledger (a Testnet reset), so `trail ledger reconcile` can say why.
         self.missing_account: str | None = None
+        # Error kind from last _retry_pending pass ("", "extra_missing",
+        # "missing_secrets", "network") so reconcile CLI hints accurately.
+        self.last_retry_error_kind: str = ""
 
     def _persist_state(self, state: RunState) -> None:
         """Invoke the ``persist`` hook, if any, tolerating its failure.
@@ -495,6 +582,7 @@ class BackpackManager:
             return EnableResult(
                 success=False,
                 message=XRPL_EXTRA_MISSING_MSG,
+                error_kind="extra_missing",
             )
 
         bp = state.backpack
@@ -509,6 +597,21 @@ class BackpackManager:
         # (no fresh faucet, no re-mint — that would orphan the old wallet's
         # tokens); a half-built pack falls through to RESUME the missing steps
         # below using the wallets it already has.
+        missing_issuer_secret = bool(bp.issuer_address and not bp.issuer_secret)
+        missing_player_secrets = bool(
+            bp.wallet_address and (not bp.wallet_secret or not bp.issuer_secret)
+        )
+        if missing_issuer_secret or missing_player_secrets:
+            log.warning(
+                "Backpack enable aborted for run %s: missing local secrets",
+                state.run_id,
+            )
+            return EnableResult(
+                success=False,
+                message=_MISSING_SECRETS_MSG,
+                error_kind="missing_secrets",
+            )
+
         if bp.wallet_address and bp.issuer_secret and _setup_complete(bp):
             bp.enabled = True
             # Hydrate minted_initial from the save shim. Do not copy
@@ -520,34 +623,41 @@ class BackpackManager:
                 wallet_address=bp.wallet_address,
             )
 
-        resuming = bool(bp.wallet_address and bp.issuer_secret)
+        has_issuer = bool(bp.issuer_address and bp.issuer_secret)
+        has_player = bool(bp.wallet_address and bp.wallet_secret)
+        resuming = has_issuer or has_player
 
         # F-9517936e: _get_client / from_seed / faucet / mint all live inside
         # this try so a client-construct failure returns EnableResult
         # (success=False), matching send_parcel / settle. Never raise out.
         try:
             client = self._get_client()
-            if resuming:
-                # Reuse the wallets a prior partial enable already created —
-                # generating new faucet wallets would strand the old addresses
-                # that `settlements`/`pending_settlements` may already reference.
+            if has_issuer:
+                # Reuse the issuer funded on an earlier attempt (Step 2 failure
+                # or later step resume) rather than fauceting a fresh issuer.
                 issuer = Wallet.from_seed(bp.issuer_secret)
+            else:
+                # Step 1: Create issuer wallet ("Trail Authority")
+                issuer = _generate_faucet_wallet_bounded(client)
+                bp.issuer_address = issuer.address
+                bp.issuer_secret = issuer.seed
+                self._persist_state(state)
+
+            if has_player:
                 player = Wallet.from_seed(bp.wallet_secret)
+            else:
+                # Step 2: Create player wallet
+                player = _generate_faucet_wallet_bounded(client)
+                bp.wallet_address = player.address
+                bp.wallet_secret = player.seed
+                self._persist_state(state)
+
+            if resuming:
                 log.info(
                     "Backpack enable: resuming partial setup "
                     "(trust_lines_ready=%s, minted=%s)",
                     bp.trust_lines_ready, bool(bp.last_settled_supplies),
                 )
-            else:
-                # Step 1: Create issuer wallet ("Trail Authority")
-                issuer = generate_faucet_wallet(client, debug=False)
-                bp.issuer_address = issuer.address
-                bp.issuer_secret = issuer.seed
-
-                # Step 2: Create player wallet
-                player = generate_faucet_wallet(client, debug=False)
-                bp.wallet_address = player.address
-                bp.wallet_secret = player.seed
 
             # Step 3: Set trust lines (player trusts issuer for each token).
             # Skipped when already ready — TrustSet is idempotent on XRPL (a
@@ -581,6 +691,12 @@ class BackpackManager:
             if XRPL_RESOURCES - bp.last_settled_supplies.keys():
                 for key, (code, _display) in XRPL_TOKEN_MAP.items():
                     if key in bp.last_settled_supplies:
+                        # F-28796a70: restore partial mint snapshot from prior
+                        # Step 4 progress before skipping so stamp_minted_snapshot()
+                        # below sees all 5 keys once the remaining resources mint.
+                        bp.minted_initial.setdefault(
+                            key, int(bp.last_settled_supplies[key]),
+                        )
                         continue  # already minted (or needed none) previously
                     amount = state.supplies.get(key)
                     if amount > 0:
@@ -635,6 +751,7 @@ class BackpackManager:
                     "Ledger Backpack stays OFF. "
                     "You can try again at the next town."
                 ),
+                error_kind="network",
             )
 
     def settle(self, state: RunState, location: str) -> SettlementResult:
@@ -671,24 +788,35 @@ class BackpackManager:
         """
         if not _HAS_XRPL:
             return SettlementResult(
-                success=False, message=XRPL_EXTRA_MISSING_MSG,
+                success=False,
+                message=XRPL_EXTRA_MISSING_MSG,
+                error_kind="extra_missing",
             )
 
         bp = state.backpack
         if not bp.enabled or not bp.wallet_address:
-            return SettlementResult(success=False, message="Backpack not enabled")
+            return SettlementResult(
+                success=False,
+                message="Backpack not enabled. Run: trail ledger enable",
+                error_kind="not_enabled",
+            )
+
+        if not bp.wallet_secret or not bp.issuer_secret:
+            log.warning(
+                "Backpack settle aborted for run %s: missing local secrets",
+                state.run_id,
+            )
+            return SettlementResult(
+                success=False,
+                message=_MISSING_SECRETS_MSG,
+                error_kind="missing_secrets",
+            )
 
         # Retry any pending settlements first
         self._retry_pending(state)
 
-        # Compute deltas since last settlement
-        deltas: dict[str, int] = {}
-        for key in XRPL_RESOURCES:
-            current = state.supplies.get(key)
-            previous = bp.last_settled_supplies.get(key, 0)
-            diff = current - previous
-            if diff != 0:
-                deltas[key] = diff
+        # Compute deltas since last settlement (excluding already-queued pending deltas)
+        deltas = unsettled_supply_deltas(state)
 
         if not deltas:
             return SettlementResult(
@@ -859,6 +987,7 @@ class BackpackManager:
             ),
             txids=confirmed_txids or None,
             record=pending_record,
+            error_kind="network",
         )
 
     def _find_missing_account(self, client, bp) -> str | None:
@@ -913,10 +1042,12 @@ class BackpackManager:
         # Only this pass's finding counts: a reused manager must not carry
         # an earlier pass's missing account.
         self.missing_account = None
+        self.last_retry_error_kind = ""
         if not bp.pending_settlements:
             return
 
         if not _HAS_XRPL:
+            self.last_retry_error_kind = "extra_missing"
             return
 
         # F-86a4c19c: skip unknown pending keys like accept_parcel so a
@@ -939,6 +1070,14 @@ class BackpackManager:
             bp.last_settle_failed = False
             return
 
+        if not bp.wallet_secret or not bp.issuer_secret:
+            log.warning(
+                "Retry settlement skipped for run %s: missing local secrets",
+                state.run_id,
+            )
+            self.last_retry_error_kind = "missing_secrets"
+            return
+
         try:
             client = self._get_client()
             player = Wallet.from_seed(bp.wallet_secret)
@@ -947,6 +1086,7 @@ class BackpackManager:
         except Exception as e:  # noqa: BLE001 - degrade; retry later
             log.warning("Retry settlement setup failed: %s", e)
             bp.last_settle_failed = True
+            self.last_retry_error_kind = "network"
             return
 
         if missing:
@@ -1093,6 +1233,8 @@ class BackpackManager:
                 record.memo = _settlement_memo_text(
                     state.run_id, record.day, record.deltas,
                 )
+                self._persist_state(state)
+                break
             else:
                 # Fully confirmed: record.deltas is now empty (every key was
                 # removed above as it cleared) — drop the emptied record
@@ -1116,6 +1258,7 @@ class BackpackManager:
         )
         if bp.pending_settlements:
             bp.last_settle_failed = True
+            self.last_retry_error_kind = "network"
         elif moved:
             bp.last_settle_failed = False
 
@@ -1135,7 +1278,8 @@ class BackpackManager:
         if not bp.enabled or not bp.wallet_address:
             return SendResult(
                 success=False,
-                message="Ledger Backpack is not enabled.",
+                message="Ledger Backpack is not enabled. Run: trail ledger enable",
+                error_kind="not_enabled",
             )
 
         # Input validation (no xrpl-py needed)
@@ -1144,26 +1288,48 @@ class BackpackManager:
             return SendResult(
                 success=False,
                 message=f"Unknown supply '{supply}'. Valid: {valid}",
+                error_kind="validation",
             )
 
         if amount <= 0:
-            return SendResult(success=False, message="Amount must be positive.")
+            return SendResult(
+                success=False,
+                message="Amount must be positive.",
+                error_kind="validation",
+            )
 
         current = state.supplies.get(supply)
         if current < amount:
             return SendResult(
                 success=False,
                 message=f"Not enough {supply} (have {current}, need {amount}).",
+                error_kind="validation",
             )
 
         if recipient == bp.wallet_address:
-            return SendResult(success=False, message="Cannot send to yourself.")
+            return SendResult(
+                success=False,
+                message="Cannot send to yourself.",
+                error_kind="validation",
+            )
 
         # XRPL required for actual send (F-64e78470: same pip extra as enable)
         if not _HAS_XRPL:
             return SendResult(
                 success=False,
                 message=XRPL_EXTRA_MISSING_MSG,
+                error_kind="extra_missing",
+            )
+
+        if not bp.wallet_secret:
+            log.warning(
+                "Backpack send_parcel aborted for run %s: missing local wallet secret",
+                state.run_id,
+            )
+            return SendResult(
+                success=False,
+                message=_MISSING_SECRETS_MSG,
+                error_kind="missing_secrets",
             )
 
         # Build memo and send XRP micropayment (12 drops = minimum)
@@ -1215,6 +1381,7 @@ class BackpackManager:
                     "The ledger is quiet. Couldn't send the parcel right now. "
                     "Your supplies are unchanged."
                 ),
+                error_kind="network",
             )
 
     def check_parcels(self, state: RunState) -> list[ParcelRecord]:
@@ -1244,6 +1411,7 @@ class BackpackManager:
             client = self._get_client()
             marker = None
             pages = 0
+            seen_markers: set[str] = set()
             for _ in range(max_pages):
                 resp = client.request(AccountTx(
                     account=bp.wallet_address,
@@ -1253,9 +1421,20 @@ class BackpackManager:
                 pages += 1
                 result = _ledger_result(resp, bp.wallet_address)
 
-                for tx_entry in result.get("transactions", []):
-                    tx = tx_entry.get("tx", tx_entry.get("tx_json", {}))
-                    meta = tx_entry.get("meta", {})
+                transactions = result.get("transactions")
+                if not isinstance(transactions, list):
+                    transactions = []
+                for tx_entry in transactions:
+                    if not isinstance(tx_entry, dict):
+                        continue
+                    tx = tx_entry.get("tx")
+                    if not isinstance(tx, dict):
+                        tx = tx_entry.get("tx_json")
+                    if not isinstance(tx, dict):
+                        continue
+                    meta = tx_entry.get("meta")
+                    if not isinstance(meta, dict):
+                        meta = {}
 
                     # Only incoming XRP payments
                     if tx.get("TransactionType") != "Payment":
@@ -1264,7 +1443,7 @@ class BackpackManager:
                         continue
 
                     sender = tx.get("Account", "")
-                    if not sender or sender == bp.wallet_address:
+                    if not isinstance(sender, str) or not sender or sender == bp.wallet_address:
                         continue
 
                     # tx-hash location varies by AccountTx api_version
@@ -1273,16 +1452,17 @@ class BackpackManager:
                     # inside `tx`. Read the wrapper first, fall back to the
                     # inner object.
                     tx_hash = tx_entry.get("hash") or tx.get("hash", "")
-                    if not tx_hash or tx_hash in known_txids:
+                    if not isinstance(tx_hash, str) or not tx_hash or tx_hash in known_txids:
                         continue
 
                     # Check for PARCEL memo
-                    memos = tx.get("Memos", [])
-                    if not memos:
+                    memo_data = _extract_first_memo_data(tx)
+                    if not memo_data:
                         continue
-
-                    memo_data = memos[0].get("Memo", {}).get("MemoData", "")
-                    parsed = _decode_parcel_memo(memo_data)
+                    try:
+                        parsed = _decode_parcel_memo(memo_data)
+                    except (TypeError, ValueError, UnicodeDecodeError):
+                        continue
                     if parsed is None:
                         continue
 
@@ -1307,6 +1487,13 @@ class BackpackManager:
                 marker = result.get("marker")
                 if not marker:
                     break
+                m_key = _marker_key(marker)
+                if m_key in seen_markers:
+                    log.warning(
+                        "check_parcels: repeated pagination marker; stopping",
+                    )
+                    break
+                seen_markers.add(m_key)
 
             log.info(
                 "check_parcels: pages=%d new_parcels=%d", pages, len(new_parcels),
@@ -1352,13 +1539,11 @@ class BackpackManager:
         from any caller (the TUI path does not guard) cannot double the supplies
         and break conservation. Mirrors refuse_parcel's `accepted` guard.
         """
-        if parcel.accepted:
+        if parcel.accepted or parcel.parcel_id.startswith("refused:"):
             return False
 
-        for key, amount in parcel.contents.items():
-            if key not in XRPL_TOKEN_MAP:
-                continue
-            capped_amount = max(0, min(amount, cap))
+        applied, _ = accepted_parcel_deltas(parcel.contents, cap=cap)
+        for key, capped_amount in applied.items():
             current = state.supplies.get(key)
             state.supplies.set(key, current + capped_amount)
 
@@ -1367,7 +1552,7 @@ class BackpackManager:
 
     def refuse_parcel(self, parcel: ParcelRecord) -> bool:
         """Refuse a parcel. Marks it refused without applying supplies."""
-        if parcel.accepted:
+        if parcel.accepted or parcel.parcel_id.startswith("refused:"):
             return False
         parcel.accepted = False
         parcel.parcel_id = f"refused:{parcel.parcel_id}"
@@ -1410,31 +1595,48 @@ class BackpackManager:
             for account in accounts:
                 marker = None
                 pages = 0
+                seen_markers: set[str] = set()
                 for _ in range(max_pages):
                     resp = client.request(AccountTx(
                         account=account, limit=200, marker=marker,
                     ))
                     pages += 1
                     result = _ledger_result(resp, account)
-                    seen += len(result.get("transactions", []))
-                    for tx_entry in result.get("transactions", []):
-                        tx = tx_entry.get("tx", tx_entry.get("tx_json", {}))
+                    transactions = result.get("transactions")
+                    if not isinstance(transactions, list):
+                        transactions = []
+                    seen += len(transactions)
+                    for tx_entry in transactions:
+                        if not isinstance(tx_entry, dict):
+                            continue
+                        tx = tx_entry.get("tx")
+                        if not isinstance(tx, dict):
+                            tx = tx_entry.get("tx_json")
+                        if not isinstance(tx, dict):
+                            continue
                         tx_hash = tx_entry.get("hash") or tx.get("hash", "")
-                        if not tx_hash or tx_hash in memos:
+                        if not isinstance(tx_hash, str) or not tx_hash or tx_hash in memos:
                             continue
-                        tx_memos = tx.get("Memos", [])
-                        if not tx_memos:
+                        memo_data = _extract_first_memo_data(tx)
+                        if memo_data is None:
                             continue
-                        memo_data = tx_memos[0].get("Memo", {}).get("MemoData", "")
                         try:
                             decoded = _hex_decode(memo_data)
-                        except (ValueError, UnicodeDecodeError):
+                        except (TypeError, ValueError, UnicodeDecodeError):
                             continue
                         memos[tx_hash] = decoded
                     # No marker → this account is fully paged.
                     marker = result.get("marker")
                     if not marker:
                         break
+                    m_key = _marker_key(marker)
+                    if m_key in seen_markers:
+                        log.warning(
+                            "fetch_onchain_memos: repeated pagination marker for %s; stopping",
+                            _shorten_address(account),
+                        )
+                        break
+                    seen_markers.add(m_key)
                 # Pagination-lifecycle log (ledger-B07): how many AccountTx pages
                 # were walked per account, so a missing memo can be traced to an
                 # un-paged account rather than a verification bug.

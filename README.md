@@ -27,6 +27,10 @@ An optional AI Game Master (powered by Ollama) narrates your journey with three 
 
 ## What's New
 
+**1.3.5** — Saving in the middle of a trail event or an interrupted XRPL backpack setup now resumes cleanly where you left off. The full-screen TUI fixes overlay rendering, narrow-terminal focus borders, route-fork maps, and bottom bar layout, while `trail status` improves narrow-width wrapping and light-terminal readability. Handbook pages now share a unified light and dark theme, and `npx @mcptoolshop/escape-the-valley` launches the v1.3.5 binary.
+
+**1.3.4** — XRPL Testnet wipes no longer turn an honest older save into a `FAIL`: `trail ledger proof` reports `INCONCLUSIVE` and names the missing account when the Testnet has been reset (while saves whose own math or memos disagree still report `FAIL`), and `trail ledger reconcile` / `trail ledger wallet` explain the reset instead of retrying blindly. Classic CLI camp prompts now accept action names and unambiguous prefixes alongside numbers (#22), `trail status` displays extended gear (#23, #106), importing `escape_the_valley.cli` no longer reconfigures `stdio` at import time (#27, #105), and Linux release binaries build in `ubuntu:22.04` with a verified `GLIBC <= 2.35` floor.
+
 **1.3.3** — Reloading a save at a fork now puts you back in camp, where you left off, so a reloaded run plays the same as one you never closed (#41). Every death is now reported with its cause, including deaths while resting, hunting, repairing, hard-rationing, or from an event wound; they reach the Trail Ledger, stats, and the Game Master's memory (#42).
 
 **1.3.2** — Per-`event_id` cooldown (`N=4`) prevents the same event skeleton from repeating on consecutive or near-consecutive turns (#21; 1.3.1 → 1.3.2 moves event draws after a repeat would have happened, so a run saved in 1.3.1 continues differently after upgrading to 1.3.2 because event draws move. Within one version, the same seed and the same choices play the same run). GM-off CLI Outcome panel renders the fallback summary once (#20), choice hints strip trailing double punctuation, and `1 mile remaining.` uses singular grammar. Corrupt `.trail/secrets.json` files are quarantined before rewrite (#31.7). `THIRD_PARTY_NOTICES*.txt` and `trail licenses` output are normalised to LF across all platforms, and CI verifies vendored licence integrity against the downloaded python-build-standalone archive (#31.1, #31.2, #31.3, #31.5).
@@ -50,7 +54,7 @@ Binaries attached to the v1.1.0 and v1.1.1 GitHub Releases do not launch (a rela
 ```bash
 pip install escape-the-valley
 
-# Zero-prerequisite npm launcher (GitHub v1.3.3 binary; v1.1.0 and v1.1.1
+# Zero-prerequisite npm launcher (GitHub v1.3.5 binary; v1.1.0 and v1.1.1
 # artifacts do not start):
 #   npx @mcptoolshop/escape-the-valley tui --seed 42
 
@@ -152,7 +156,8 @@ Bundled in the `npx` / GitHub Release binary; for `pip` installs, run `pip insta
 | `trail ledger reconcile` | Retry failed settlements |
 | `trail ledger proof` | Proof the loaded save (PASS/FAIL/INCONCLUSIVE) |
 | `trail ledger wallet` | Show wallet details |
-| `trail stats` | Show run statistics and memory cards (supports `--json`) |
+| `trail stats` | Show run statistics and memory cards (supports `--json`, `--gm`) |
+| `trail postcard` | Print end-of-run postcard (supports `--save`) |
 | `trail parcel send <addr> <supply> <amount>` | Send supplies to another traveler |
 | `trail parcel list` | List received parcels |
 | `trail parcel accept <id>` | Accept a pending parcel |
@@ -170,22 +175,22 @@ trail new --callouts minimal
 
 ## Troubleshooting
 
-**If anything looks wrong, run `trail self-check` first.** It reports whether Ollama is reachable, whether your save loads, and which model is installed. The three things that go wrong:
+**If anything looks wrong, run `trail self-check` first.** It reports whether Ollama is reachable, whether your save loads, and which model is installed. Common issues and how to recover:
 
 | Symptom | Cause | Fix |
 |---------|-------|-----|
 | **Generic / no narration** | Ollama isn't running (the GM is optional and falls back, never bricks) | Start Ollama (`ollama serve`), or play deterministically with `--gm-off`. Run `trail self-check` to confirm. |
 | **Ledger pending / settlement failed** | XRPL Testnet is a public test network and is sometimes flaky | `trail ledger reconcile` retries the failed settlements; run it again when the network recovers. Supplies are correct locally either way. |
 | **"Not on the XRPL Testnet"** | The Testnet was reset, which deletes every account on it | Nothing is wrong with your save, and supplies are correct locally. The proof reads INCONCLUSIVE, and reconcile can't settle on the old accounts. |
-| **Save won't resume** | `run.json` was truncated or corrupted mid-write | The engine quarantines it as `run.json.corrupt-<timestamp>` before refusing it, so your next save can't clobber the evidence. Recover from that backup, or start a fresh run from a seed. |
+| **Save won't resume** | Launched from a different working directory, or `.trail/run.json` was truncated mid-write | Confirm you are in the folder where you started the run (saves live in `.trail/run.json`). If corrupt, the engine quarantines `.trail/run.json.corrupt-<timestamp>` before refusing it; recover from that backup or start a fresh run from a seed. |
 
 The first narrated turn loads the model and can take 10-30s — that's normal, not a hang. Full details: [Troubleshooting handbook](https://mcp-tool-shop-org.github.io/escape-the-valley/handbook/troubleshooting/).
 
 ## Requirements
 
-- Python 3.11+
-- Ollama (optional, for AI narration)
-- xrpl-py (optional, for ledger backpack on `pip` installs; bundled in the `npx` / GitHub Release binary)
+- **PyPI (`pip install escape-the-valley`):** Python 3.11+ (plus optional `[xrpl]` or `[voice]` extras)
+- **Standalone / npm launcher (`npx @mcptoolshop/escape-the-valley`):** Node.js 18+ (downloads the prebuilt GitHub Release binary with `xrpl-py` bundled; no Python install needed, while `--voice` requires a `pip` install)
+- **Ollama** (optional, local AI narration)
 
 ## Security
 

@@ -372,7 +372,8 @@ class TestDesperateRepair:
             result = desperate_repair(state, rng)
             if result["success"]:
                 assert result["wagon_delta"] > 0
-                break
+                return
+        raise AssertionError("No seed in 0..99 hit desperate_repair success branch")
 
     def test_failure_damages_wagon_and_injures(self):
         state = create_new_run(seed=42)
@@ -385,7 +386,8 @@ class TestDesperateRepair:
             if not result["success"]:
                 assert result["wagon_delta"] < 0
                 assert "injured" in result
-                break
+                return
+        raise AssertionError("No seed in 0..99 hit desperate_repair failure branch")
 
 
 class TestHardRation:

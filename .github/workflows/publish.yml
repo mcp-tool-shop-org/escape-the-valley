@@ -1,7 +1,7 @@
 # Publish escape-the-valley sdist + wheel to PyPI.
 #
 # Auth: PyPI Trusted Publisher (OIDC). No PYPI_TOKEN secret required.
-# Pre-condition (one-time, Mike-action at pypi.org — already configured for
+# Pre-condition (one-time maintainer setup at pypi.org — already configured for
 # v1.0.0, bound to THIS workflow filename; do not rename publish.yml):
 #   pypi.org/manage/account/publishing/ -> pending/active publisher
 #     Owner:        mcp-tool-shop-org
@@ -31,20 +31,25 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event.workflow_run.head_branch || github.ref }}
   cancel-in-progress: false
 
+permissions:
+  contents: read
+
 jobs:
-  publish:
+  build:
     # Skip prereleases (alpha/beta/rc) — they must not land on PyPI's stable
     # index. Under workflow_run, only proceed if the upstream Release succeeded
-    # (release / workflow_dispatch set workflow_run to null, which keeps the
-    # success check truthy — we only short-circuit FAILED workflow_run events).
-    if: ${{ (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success') && (github.event_name != 'release' || !github.event.release.prerelease) }}
+    # AND the triggering tag is not a prerelease (contains '-'). (release /
+    # workflow_dispatch set workflow_run to null, which keeps the workflow_run
+    # check truthy — we only short-circuit FAILED or prerelease workflow_run events).
+    if: ${{ (github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && !contains(github.event.workflow_run.head_branch, '-'))) && (github.event_name != 'release' || (!github.event.release.prerelease && !contains(github.event.release.tag_name, '-'))) }}
     runs-on: ubuntu-latest
-    environment: pypi
+    timeout-minutes: 15
     permissions:
-      id-token: write  # required for trusted publisher OIDC exchange
+      contents: read
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
+          persist-credentials: false
           # Under workflow_run, github.ref is the default branch (main), NOT the
           # tag — build from the tag that started the Release run so the version
           # is correct even if main has advanced past it.
@@ -56,8 +61,31 @@ jobs:
 
       - name: Build sdist + wheel
         run: |
-          python -m pip install --upgrade build
+          python -m pip install build==1.2.2.post1
           python -m build
+
+      - name: Upload built distributions
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: pypi-dist
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 3
+
+  publish:
+    needs: build
+    if: ${{ (github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && !contains(github.event.workflow_run.head_branch, '-'))) && (github.event_name != 'release' || (!github.event.release.prerelease && !contains(github.event.release.tag_name, '-'))) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: pypi
+    permissions:
+      id-token: write  # required for trusted publisher OIDC exchange
+    steps:
+      - name: Download built distributions
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: pypi-dist
+          path: dist
 
       - name: Publish to PyPI
         uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3

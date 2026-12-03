@@ -5,10 +5,15 @@ Usage: python scripts/sim_skilled.py [num_runs]
 
 from __future__ import annotations
 
+import argparse
 import sys
 from collections import Counter
+from pathlib import Path
 
-sys.path.insert(0, ".")
+_REPO_ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(_REPO_ROOT))
+sys.path.insert(0, str(_REPO_ROOT / "src"))
+
 from agents.skilled import choose_intent, reset_step_counter  # noqa: E402
 from escape_the_valley.gm import GMConfig  # noqa: E402
 from escape_the_valley.intent import GamePhase  # noqa: E402
@@ -21,7 +26,7 @@ def simulate_run(seed: int, max_steps: int = 600) -> dict:
     """Run one headless game with the skilled heuristic bot."""
     reset_step_counter()
     state = create_new_run(seed=seed)
-    engine = StepEngine(state, gm_config=GMConfig(enabled=False))
+    engine = StepEngine(state, gm_config=GMConfig(enabled=False), autosave=False)
 
     hunts = 0
 
@@ -56,8 +61,25 @@ def simulate_run(seed: int, max_steps: int = 600) -> dict:
     }
 
 
-def main() -> None:
-    num_runs = int(sys.argv[1]) if len(sys.argv) > 1 else 20
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        description="Run N headless skilled-bot simulations with doctrine breakdown.",
+    )
+    parser.add_argument(
+        "num_runs",
+        nargs="?",
+        type=int,
+        default=20,
+        help="number of simulation runs (default: 20)",
+    )
+    parsed = parser.parse_args(argv)
+    num_runs = parsed.num_runs
+    if num_runs < 1:
+        print(
+            f"[ERROR] num_runs must be >= 1 (got {num_runs})",
+            file=sys.stderr,
+        )
+        return 2
     results = []
 
     for i in range(num_runs):
@@ -106,11 +128,12 @@ def main() -> None:
         avg_day = 0
         print("\nNo deaths!")
 
-    print("\nDeath causes:")
     total_deaths = len(deaths) or 1
-    for cause, count in causes.most_common():
-        pct = 100 * count / total_deaths
-        print(f"  {cause:25s} {pct:5.1f}% ({count})")
+    if deaths:
+        print("\nDeath causes:")
+        for cause, count in causes.most_common():
+            pct = 100 * count / total_deaths
+            print(f"  {cause:25s} {pct:5.1f}% ({count})")
 
     # ── Diagnostics ──
 
@@ -169,17 +192,19 @@ def main() -> None:
             f"{'Food':>5} {'Water':>5} {'Wagon':>5} {'BD':>3} "
             f"{'MW':>3} {'CA':>3} {'HU':>3} Result"
         )
-        print("-" * 85)
+        print("-" * 78)
         for r in results:
             result_str = "WIN" if r["victory"] else r["cause"][:20]
             print(
-                f"{r['seed']:>6} {r['day']:>4} {r['progress']:>5} "
+                f"{r['seed']:>6} {r['day']:>4} {r['progress']:>5.2f} "
                 f"{r['alive']:>5} {r['food']:>5} {r['water']:>5} "
                 f"{r['wagon']:>5} {r['breakdowns']:>3} "
                 f"{r['maintenance_windows']:>3} {r['caches_found']:>3} "
                 f"{r['hunts']:>3} {result_str}"
             )
 
+    return 0 if passed else 1
+
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
