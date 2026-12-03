@@ -2775,7 +2775,7 @@
       "externals": 0,
       "files": [
         {
-          "hash": "3217c5c27aee3d24efb9836a1bb7c826c05d1cf6b6bec3553e1ce8d97ec850f5",
+          "hash": "af3fefff77c107ac2c47c4a2f4fde5b2cdd221d53507f7d4b2d33ceb48b55ffc",
           "importNames": [
             {
               "form": "import",
@@ -10152,7 +10152,7 @@
             "test_tui_end_screen_hides_eventbar_and_deduplicates_headline",
             "test_tui_hud_visible_without_overlay_mask_or_footer_overlap"
           ],
-          "hash": "7baaf4439e13c2e6bf700b00f5285f174b097d58c2e0fb737fdc9adc231a37b7",
+          "hash": "24f64865fbafb12685014efd8559f678d7150e40a0cf098bbef053131837bff1",
           "importOrder": [
             "src/escape_the_valley/__init__.py",
             "src/escape_the_valley/ui.py",
@@ -11868,7 +11868,7 @@
   ],
   "engine": "1.27.0",
   "generatedFrom": {
-    "commit": "f28d3ca5f07d7fe58e2bf181d4675a6089bdf97a",
+    "commit": "6fa8f1abb15a19522781841e0623818f08d0b50f",
     "tracked": 725
   },
   "landings": [
