@@ -106,6 +106,7 @@ def test_site_favicon_and_starlight_theme_harmony() -> None:
     assert favicon.is_file()
     assert favicon.read_text(encoding="utf-8").lstrip().startswith("<svg")
     assert "favicon: '/favicon.svg'" in astro_cfg
+    assert "items: [{ autogenerate: { directory: 'handbook' } }]" in astro_cfg
     assert '/escape-the-valley/favicon.svg' in landing
     assert ":root[data-theme='light']" in starlight_css
     assert ":root[data-theme='dark']" in starlight_css
