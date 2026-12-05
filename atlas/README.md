@@ -1,14 +1,14 @@
 # escape-the-valley: how it works
 
-Mapped at 2026-12-03 from commit 6fa8f1a by Atlas 1.27.0.
+Mapped at 2026-12-05 from commit 4600906 by Atlas 1.28.0.
 
 ## What this is
 
 10 parts, mostly Python (75 files), shell (13), CSS (2), JavaScript (2), TypeScript (2) and HTML (1). Work enters through 8 doors; CI and Release each reach 4 parts, and CI is followed because a pull request goes through it. It publishes to npm and PyPI. It deploys a site to GitHub Pages. People run escape-the-valley and trail.
 
-## What changed since 2026-12-03 (f28d3ca)
+## What changed since 2026-12-03 (6fa8f1a)
 
-Nothing structural changed since 2026-12-03; 2 files changed content.
+Nothing structural changed since 2026-12-03; 1 file changed content.
 
 ## What comes in
 
