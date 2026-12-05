@@ -72,22 +72,22 @@
     "fileCounts": {
       "added": 0,
       "assigned": 0,
-      "changed": 2,
+      "changed": 1,
       "moved": 0,
-      "parts": 2,
+      "parts": 1,
       "removed": 0,
       "unassigned": 0
     },
     "items": [
       {
         "kind": "counts",
-        "sentence": "Nothing structural changed since 2026-12-03; 2 files changed content.",
+        "sentence": "Nothing structural changed since 2026-12-03; 1 file changed content.",
         "subjects": []
       }
     ],
     "since": {
-      "commit": "f28d3ca5f07d7fe58e2bf181d4675a6089bdf97a",
-      "generatedAt": "2026-12-03T00:56:45.583Z"
+      "commit": "6fa8f1abb15a19522781841e0623818f08d0b50f",
+      "generatedAt": "2026-12-03T01:05:17.168Z"
     },
     "unchanged": true
   },
@@ -174,7 +174,7 @@
     "Window: 180 days; a pair counts from 3 shared commits, since 14 source files reach 10 revisions; the floor rises to 10 when 25 do."
   ],
   "changesTogetherWithTests": 7,
-  "commit": "6fa8f1abb15a19522781841e0623818f08d0b50f",
+  "commit": "4600906d6c25c4a438d9365c5d992539702b2f06",
   "defaultBranch": "main",
   "derived": "10 parts, mostly Python (75 files), shell (13), CSS (2), JavaScript (2), TypeScript (2) and HTML (1). Work enters through 8 doors; CI and Release each reach 4 parts, and CI is followed because a pull request goes through it. It publishes to npm and PyPI. It deploys a site to GitHub Pages. People run escape-the-valley and trail.",
   "doors": [
@@ -498,9 +498,9 @@
       "to": "src"
     }
   ],
-  "engine": "1.27.0",
+  "engine": "1.28.0",
   "generated": [],
-  "generatedAt": "2026-12-03T01:05:17.168Z",
+  "generatedAt": "2026-12-05T19:22:43.589Z",
   "limits": [
     "3 imports could not be resolved: `src/escape_the_valley/notices.py` imports a path built at run time; `tests/test_smoke_test_binary.py` imports a path built at run time; `tests/test_stage_d_scripts.py` imports a path built at run time.",
     "3 writes and 7 reads use paths built at run time and are not named here.",

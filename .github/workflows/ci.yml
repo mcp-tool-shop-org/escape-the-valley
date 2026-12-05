@@ -73,7 +73,7 @@ jobs:
         if: matrix.python-version == '3.12'
         env:
           npm_config_ignore_scripts: "true"
-        run: npx --yes @dogfood-lab/atlas@1.27.0 check
+        run: npx --yes @dogfood-lab/atlas@1.28.0 check
 
       - name: Install dependencies
         # Install the xrpl extra so _HAS_XRPL is True and the mock-based XRPL
