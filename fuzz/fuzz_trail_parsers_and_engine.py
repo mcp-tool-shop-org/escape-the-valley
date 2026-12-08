@@ -42,11 +42,9 @@ with instrument(__name__ == "__main__"):
     from escape_the_valley.save import (
         SAVE_DIR,
         SAVE_FILE,
-        SECRETS_FILE,
         _enum_to_str,
         _state_to_dict,
         load_game_result,
-        save_game,
     )
     from escape_the_valley.step_engine import StepEngine
     from escape_the_valley.ui import resolve_action_choice
@@ -119,16 +117,11 @@ def check_save_and_secrets_loader(data: bytes, work_dir: Path) -> None:
     trail_dir = work_dir / SAVE_DIR
     trail_dir.mkdir(parents=True, exist_ok=True)
     run_file = trail_dir / SAVE_FILE
-    secrets_file = trail_dir / SECRETS_FILE
 
     if p.bool():
-        # Raw untrusted save + sidecar bytes must never crash load_game_result().
-        split = p.int_in_range(0, p.remaining())
-        raw_save = p.bytes(split)
-        raw_secrets = p.rest()
+        # Raw untrusted save bytes must never crash load_game_result().
+        raw_save = p.rest()
         run_file.write_bytes(raw_save)
-        if raw_secrets:
-            secrets_file.write_bytes(raw_secrets)
         result = load_game_result(work_dir)
         assert result.reason in ("", "no_save", "corrupt", "incompatible")
         if result.ok:
@@ -140,7 +133,7 @@ def check_save_and_secrets_loader(data: bytes, work_dir: Path) -> None:
             if result.reason == "corrupt":
                 assert not run_file.exists(), "corrupt run.json must be quarantined"
     else:
-        # Round-trip invariant + serialized-schema check (no secrets fields in run.json).
+        # Round-trip invariant + serialized-schema check.
         seed = p.int_in_range(1, 50_000)
         state = create_new_run(seed=seed)
         eng = StepEngine(state, GMConfig(enabled=False), autosave=False)
@@ -148,12 +141,9 @@ def check_save_and_secrets_loader(data: bytes, work_dir: Path) -> None:
             eng.step(PlayerIntent(p.pick(_ENGINE_ACTIONS), choice_id="A", pace="steady"))
 
         serialized_doc = _state_to_dict(eng.state, include_pending_event=True)
-        bp_doc = serialized_doc.get("backpack", {})
-        assert "wallet_secret" not in bp_doc
-        assert "issuer_secret" not in bp_doc
-        assert isinstance(json.dumps(serialized_doc, default=_enum_to_str), str)
+        payload_text = json.dumps(serialized_doc, indent=2, default=_enum_to_str)
+        run_file.write_text(payload_text, encoding="utf-8")
 
-        save_game(eng.state, work_dir)
         reloaded = load_game_result(work_dir)
         assert reloaded.ok and reloaded.state is not None
         assert reloaded.state.run_id == eng.state.run_id

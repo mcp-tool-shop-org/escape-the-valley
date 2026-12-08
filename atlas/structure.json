@@ -2281,10 +2281,10 @@
             },
             {
               "kind": "raise",
-              "line": 365
+              "line": 355
             }
           ],
-          "hash": "04a598d7e1def7328caee99ef12cb4a64abda4d90c0658f8392ef55969c55687",
+          "hash": "ffec4b015957f559b6cc52797bfbb39ecc6331e4afab7b7b1efd90f62a519eac",
           "importOrder": [
             "fuzz/fuzz_common.py",
             "src/escape_the_valley/__init__.py",
@@ -9847,7 +9847,7 @@
             "test_fuzz_common_provider_and_missing_atheris_exit",
             "test_main_entrypoint_smoke_hooks_and_corrupt_save_shapes"
           ],
-          "hash": "fa56f0800accdd986d7aa1bbe920ef698f0a9d880dcf614a8e4041c86c5d6771",
+          "hash": "c0601aa3d6f6b1dd63415a6d08057fef87ada6dad48699184f1ce4e00ede6b56",
           "importsFiles": [
             "fuzz/fuzz_common.py",
             "fuzz/fuzz_trail_parsers_and_engine.py",
@@ -12186,7 +12186,7 @@
   ],
   "engine": "1.28.0",
   "generatedFrom": {
-    "commit": "de26ede30b177f56786bd507d0a35b16495f5713",
+    "commit": "463dc14d51bbf5c85911eaa4f152a984f5d261e7",
     "tracked": 733
   },
   "landings": [

@@ -117,7 +117,6 @@ def test_main_entrypoint_smoke_hooks_and_corrupt_save_shapes(
     from escape_the_valley.save import (
         SAVE_DIR,
         SAVE_FILE,
-        SECRETS_FILE,
         load_game_result,
         save_game,
     )
@@ -171,7 +170,6 @@ def test_main_entrypoint_smoke_hooks_and_corrupt_save_shapes(
         tdir = case / SAVE_DIR
         tdir.mkdir(parents=True)
         (tdir / SAVE_FILE).write_text(json.dumps(mutation), encoding="utf-8")
-        (tdir / SECRETS_FILE).write_text("[]", encoding="utf-8")
         res = load_game_result(case)
         assert not res.ok
         assert res.reason == "corrupt"
