@@ -1,25 +1,14 @@
 # escape-the-valley: how it works
 
-Mapped at 2026-12-08 from commit decce8d by Atlas 1.28.0.
+Mapped at 2026-12-08 from commit de26ede by Atlas 1.28.0.
 
 ## What this is
 
 11 parts, mostly Python (78 files), shell (13), CSS (2), JavaScript (2), TypeScript (2) and HTML (1). Work enters through 9 doors; CI, Release and Release Binaries each reach 5 parts, and CI is followed because a pull request goes through it. It publishes to npm and PyPI. It deploys a site to GitHub Pages. People run escape-the-valley and trail.
 
-## What changed since 2026-12-05 (4600906)
+## What changed since 2026-12-08 (decce8d)
 
-- fuzz now imports src.
-- tests now imports fuzz.
-- CI's push trigger now also names `fuzz/**`, `package-lock.json` and `uv.lock`.
-- CI now also checks agents/ and fuzz/.
-- Publish to PyPI no longer starts when the workflow Release completes.
-- And 8 more changes to doors.
-- CHANGELOG.md is now also read by .github/workflows/release-binaries.yml.
-- bin/escape-the-valley.js is now also read by package-lock.json.
-- fuzz/ is now read by scripts/verify.sh.
-- And 1 more new writer or reader of a place.
-- fuzz is a new part, drawn from `fuzz/**`.
-- 8 files added and 10 changed content, across 5 parts.
+Nothing structural changed since 2026-12-08; 1 file changed content.
 
 ## What comes in
 
@@ -114,7 +103,7 @@ Read those in order to follow one pull request end to end.
 ## What this map cannot see
 
 - 3 imports could not be resolved: `src/escape_the_valley/notices.py` imports a path built at run time; `tests/test_smoke_test_binary.py` imports a path built at run time; `tests/test_stage_d_scripts.py` imports a path built at run time.
-- 3 writes and 8 reads use paths built at run time and are not named here.
+- 3 writes and 7 reads use paths built at run time and are not named here.
 - 7 writes and 21 reads go to a path their caller passes, not to this repository.
 - 5 writes go to the directory the command is run in (.trail/) or a path their caller passes, not to this repository.
 - Statistics confidence is low: fewer than 25 source files reach 10 revisions in the window.

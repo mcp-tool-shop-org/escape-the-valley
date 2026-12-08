@@ -2244,7 +2244,7 @@
       "unresolvedSites": 0
     },
     {
-      "dynamicReads": 1,
+      "dynamicReads": 0,
       "dynamicSpawns": 0,
       "dynamicSpawnsInTests": 0,
       "dynamicWrites": 0,
@@ -2281,10 +2281,10 @@
             },
             {
               "kind": "raise",
-              "line": 364
+              "line": 365
             }
           ],
-          "hash": "8a8ce2e09e66a2dcb2ab7f0ba46f55753207c41e2eaa414102f85b8c091ba1f9",
+          "hash": "04a598d7e1def7328caee99ef12cb4a64abda4d90c0658f8392ef55969c55687",
           "importOrder": [
             "fuzz/fuzz_common.py",
             "src/escape_the_valley/__init__.py",
@@ -12186,7 +12186,7 @@
   ],
   "engine": "1.28.0",
   "generatedFrom": {
-    "commit": "decce8dcdbe2f663e5956a735de6453990039f41",
+    "commit": "de26ede30b177f56786bd507d0a35b16495f5713",
     "tracked": 733
   },
   "landings": [

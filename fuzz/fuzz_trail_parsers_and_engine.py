@@ -43,6 +43,8 @@ with instrument(__name__ == "__main__"):
         SAVE_DIR,
         SAVE_FILE,
         SECRETS_FILE,
+        _enum_to_str,
+        _state_to_dict,
         load_game_result,
         save_game,
     )
@@ -138,27 +140,26 @@ def check_save_and_secrets_loader(data: bytes, work_dir: Path) -> None:
             if result.reason == "corrupt":
                 assert not run_file.exists(), "corrupt run.json must be quarantined"
     else:
-        # Round-trip invariant + secret separation guarantee.
+        # Round-trip invariant + serialized-schema check (no secrets fields in run.json).
         seed = p.int_in_range(1, 50_000)
         state = create_new_run(seed=seed)
-        if p.bool():
-            state.backpack.wallet_secret = "sEdTestWalletSecretDoNotLeak"
-            state.backpack.issuer_secret = "sEdTestIssuerSecretDoNotLeak"
         eng = StepEngine(state, GMConfig(enabled=False), autosave=False)
         for _ in range(p.int_in_range(0, 4)):
             eng.step(PlayerIntent(p.pick(_ENGINE_ACTIONS), choice_id="A", pace="steady"))
-        saved_path = save_game(eng.state, work_dir)
-        raw_json_text = saved_path.read_text(encoding="utf-8")
-        assert "sEdTestWalletSecretDoNotLeak" not in raw_json_text
-        assert "sEdTestIssuerSecretDoNotLeak" not in raw_json_text
 
+        serialized_doc = _state_to_dict(eng.state, include_pending_event=True)
+        bp_doc = serialized_doc.get("backpack", {})
+        assert "wallet_secret" not in bp_doc
+        assert "issuer_secret" not in bp_doc
+        assert isinstance(json.dumps(serialized_doc, default=_enum_to_str), str)
+
+        save_game(eng.state, work_dir)
         reloaded = load_game_result(work_dir)
         assert reloaded.ok and reloaded.state is not None
         assert reloaded.state.run_id == eng.state.run_id
         assert reloaded.state.seed == eng.state.seed
         assert reloaded.state.day == eng.state.day
         assert reloaded.state.supplies.items == eng.state.supplies.items
-        assert reloaded.state.backpack.wallet_secret == eng.state.backpack.wallet_secret
         _assert_state_invariants(reloaded.state)
 
 

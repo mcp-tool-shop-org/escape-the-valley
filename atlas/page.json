@@ -81,106 +81,26 @@
   ],
   "changes": {
     "fileCounts": {
-      "added": 8,
+      "added": 0,
       "assigned": 0,
-      "changed": 10,
+      "changed": 1,
       "moved": 0,
-      "parts": 5,
+      "parts": 1,
       "removed": 0,
       "unassigned": 0
     },
     "items": [
       {
-        "kind": "import-added",
-        "sentence": "fuzz now imports src.",
-        "subjects": [
-          "fuzz",
-          "src"
-        ]
-      },
-      {
-        "kind": "import-added",
-        "sentence": "tests now imports fuzz.",
-        "subjects": [
-          "tests",
-          "fuzz"
-        ]
-      },
-      {
-        "kind": "door",
-        "sentence": "CI's push trigger now also names `fuzz/**`, `package-lock.json` and `uv.lock`.",
-        "subjects": [
-          ".github/workflows/ci.yml"
-        ]
-      },
-      {
-        "kind": "door",
-        "sentence": "CI now also checks agents/ and fuzz/.",
-        "subjects": [
-          ".github/workflows/ci.yml",
-          "agents/",
-          "fuzz/"
-        ]
-      },
-      {
-        "kind": "door",
-        "sentence": "Publish to PyPI no longer starts when the workflow Release completes.",
-        "subjects": [
-          ".github/workflows/publish.yml"
-        ]
-      },
-      {
-        "kind": "door",
-        "sentence": "And 8 more changes to doors.",
-        "subjects": []
-      },
-      {
-        "kind": "landing",
-        "sentence": "CHANGELOG.md is now also read by .github/workflows/release-binaries.yml.",
-        "subjects": [
-          "CHANGELOG.md",
-          ".github/workflows/release-binaries.yml"
-        ]
-      },
-      {
-        "kind": "landing",
-        "sentence": "bin/escape-the-valley.js is now also read by package-lock.json.",
-        "subjects": [
-          "bin/escape-the-valley.js",
-          "package-lock.json"
-        ]
-      },
-      {
-        "kind": "landing",
-        "sentence": "fuzz/ is now read by scripts/verify.sh.",
-        "subjects": [
-          "fuzz/",
-          "scripts/verify.sh"
-        ]
-      },
-      {
-        "kind": "landing",
-        "sentence": "And 1 more new writer or reader of a place.",
-        "subjects": []
-      },
-      {
-        "kind": "part",
-        "sentence": "fuzz is a new part, drawn from `fuzz/**`.",
-        "subjects": [
-          "fuzz"
-        ]
-      },
-      {
         "kind": "counts",
-        "sentence": "8 files added and 10 changed content, across 5 parts.",
+        "sentence": "Nothing structural changed since 2026-12-08; 1 file changed content.",
         "subjects": []
       }
     ],
     "since": {
-      "commit": "4600906d6c25c4a438d9365c5d992539702b2f06",
-      "generatedAt": "2026-12-05T19:22:43.589Z"
+      "commit": "decce8dcdbe2f663e5956a735de6453990039f41",
+      "generatedAt": "2026-12-08T06:41:04.067Z"
     },
-    "unchanged": false
+    "unchanged": true
   },
   "changesTogether": [
     {
@@ -265,7 +185,7 @@
     "Window: 180 days; a pair counts from 3 shared commits, since 14 source files reach 10 revisions; the floor rises to 10 when 25 do."
   ],
   "changesTogetherWithTests": 7,
-  "commit": "decce8dcdbe2f663e5956a735de6453990039f41",
+  "commit": "de26ede30b177f56786bd507d0a35b16495f5713",
   "defaultBranch": "main",
   "derived": "11 parts, mostly Python (78 files), shell (13), CSS (2), JavaScript (2), TypeScript (2) and HTML (1). Work enters through 9 doors; CI, Release and Release Binaries each reach 5 parts, and CI is followed because a pull request goes through it. It publishes to npm and PyPI. It deploys a site to GitHub Pages. People run escape-the-valley and trail.",
   "doors": [
@@ -654,10 +574,10 @@
   ],
   "engine": "1.28.0",
   "generated": [],
-  "generatedAt": "2026-12-08T06:41:04.067Z",
+  "generatedAt": "2026-12-08T06:47:09.776Z",
   "limits": [
     "3 imports could not be resolved: `src/escape_the_valley/notices.py` imports a path built at run time; `tests/test_smoke_test_binary.py` imports a path built at run time; `tests/test_stage_d_scripts.py` imports a path built at run time.",
-    "3 writes and 8 reads use paths built at run time and are not named here.",
+    "3 writes and 7 reads use paths built at run time and are not named here.",
     "7 writes and 21 reads go to a path their caller passes, not to this repository.",
     "5 writes go to the directory the command is run in (.trail/) or a path their caller passes, not to this repository.",
     "Statistics confidence is low: fewer than 25 source files reach 10 revisions in the window."
