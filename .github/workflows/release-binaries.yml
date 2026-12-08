@@ -1,50 +1,60 @@
-# Build platform binaries for npm distribution via @mcptoolshop/npm-launcher.
+# Build platform binaries for npm distribution via @mcptoolshop/npm-launcher
+# and stage an atomic DRAFT GitHub Release (org-wide Immutable Releases safe).
+#
 # Asset naming convention (locked):
 #   escape-the-valley-<version>-<os>-<arch>[.exe]
 #   THIRD_PARTY_NOTICES-<os>-<arch>.txt
 #   checksums-<version>.txt
+#   escape-the-valley-<version>.sigstore.json
 #
-# linux-x64 + win-x64 + darwin-arm64. macOS parity restored at the director's
-# request (2026-06-15): the macos runner costs ~10x Linux minutes, but keeps
-# `npx @mcptoolshop/escape-the-valley` working on Apple Silicon without a pip
-# fallback. pip/pipx remains available on every platform.
+# Immutable-release flow:
+#   1. Tag push `vX.Y.Z` (or `workflow_dispatch` from the tag ref) gates on
+#      `ci.yml`, builds + verifies Linux (`ubuntu:22.04`, GLIBC <= 2.35),
+#      macOS (`darwin-arm64`), and Windows (`win-x64.exe`) binaries, runs
+#      clean-container Linux smoke checks, attests SLSA provenance, and stages
+#      every asset into a single DRAFT GitHub Release (`gh release create --draft`).
+#   2. Never uploads assets to an already-published immutable release.
+#   3. When the maintainer publishes the draft release (`gh release edit vX.Y.Z --draft=false`),
+#      GitHub seals the Immutable Release and fires `release: published`, which
+#      triggers `publish.yml` (PyPI OIDC) and `release.yml` (npm launcher OIDC).
 
 name: Release Binaries
 
 on:
-  release:
-    types: [published]
-  # workflow_run chains off the Release workflow completing — a Release created
-  # by release.yml with GITHUB_TOKEN does not fire `release: published`. Gated
-  # on success in the build job; the tag is resolved from
-  # github.event.workflow_run.head_branch (github.ref is main under this event).
-  # See publish.yml for the full rationale.
-  workflow_run:
-    workflows: [Release]
-    types: [completed]
+  push:
+    tags:
+      - 'v*'
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Tag to build (e.g. v1.1.0). On release/workflow_run events the tag comes from the event.'
+        description: 'Existing v* tag being built (dispatch from the tag ref, e.g. v1.3.6).'
         required: true
+        type: string
 
 env:
   TOOL_NAME: escape-the-valley
   ENTRYPOINT: src/escape_the_valley/__main__.py
+  RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.workflow_run.head_branch || github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+  cancel-in-progress: false
 
-permissions:
-  contents: read
+permissions: {}
 
 jobs:
+  gate:
+    name: Verify (lint + test) before building binaries
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+      id-token: write
+
   build:
-    # Under workflow_run, only build if the upstream Release succeeded (release /
-    # workflow_dispatch set workflow_run to null → success check stays truthy).
-    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
+    needs: gate
     timeout-minutes: 30
+    permissions:
+      contents: read
     strategy:
       fail-fast: false
       matrix:
@@ -64,14 +74,11 @@ jobs:
     runs-on: ${{ matrix.os }}
     container: ${{ matrix.container }}
     steps:
-      - name: Validate workflow_dispatch tag input
-        if: github.event_name == 'workflow_dispatch'
+      - name: Validate release tag
         shell: bash
-        env:
-          INPUT_TAG: ${{ github.event.inputs.tag }}
         run: |
-          if [ -z "${INPUT_TAG}" ] || [[ "${INPUT_TAG}" != v* ]]; then
-            echo "::error::workflow_dispatch input 'tag' must start with 'v' (e.g. v1.3.4); got '${INPUT_TAG}'"
+          if [ -z "${RELEASE_TAG}" ] || [[ "${RELEASE_TAG}" != v* ]]; then
+            echo "::error::Release tag must start with 'v' (e.g. v1.3.6); got '${RELEASE_TAG}'"
             exit 1
           fi
 
@@ -91,7 +98,6 @@ jobs:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           persist-credentials: false
-          ref: ${{ github.event.workflow_run.head_branch || github.event.inputs.tag || github.event.release.tag_name || github.ref }}
 
       - uses: astral-sh/setup-uv@fac544c07dec837d0ccb6301d7b5580bf5edae39 # v8.2.0
         with:
@@ -99,15 +105,10 @@ jobs:
 
       - name: Set neutral UV_PYTHON_INSTALL_DIR outside user homes (G1)
         shell: bash
+        env:
+          RUNNER_OS: ${{ runner.os }}
         run: |
-          # G1: astral-sh/setup-uv sets UV_PYTHON_INSTALL_DIR under runner.temp
-          # (/home/<x>/... on Linux and /Users/<x>/... on macOS), and local uv
-          # defaults to ~/.local/share/uv/python or %APPDATA%\uv\python. uv
-          # writes that install prefix into CPython's _sysconfigdata__*.py,
-          # which PyInstaller bundles into the PYZ archive. Use /opt/uv-python
-          # on Linux/macOS and C:\uv-python on Windows so no home path enters
-          # _sysconfigdata.
-          if [ "${{ runner.os }}" = "Windows" ]; then
+          if [ "${RUNNER_OS}" = "Windows" ]; then
             mkdir -p /c/uv-python
             echo "UV_PYTHON_INSTALL_DIR=C:\\uv-python" >> "$GITHUB_ENV"
           else
@@ -125,6 +126,16 @@ jobs:
       - run: uv python install 3.12.13
 
       - run: uv venv --python 3.12.13
+
+      - name: Verify checked-out pyproject.toml matches release tag
+        shell: bash
+        run: |
+          PY_VERSION=$(uv run --no-sync python -c "import tomllib; print(tomllib.load(open('pyproject.toml','rb'))['project']['version'])")
+          TAG_VERSION="${RELEASE_TAG#v}"
+          if [ "${PY_VERSION}" != "${TAG_VERSION}" ]; then
+            echo "::error::pyproject.toml version ${PY_VERSION} does not match release tag ${RELEASE_TAG}"
+            exit 1
+          fi
 
       - name: Install dependencies + PyInstaller
         run: uv pip install ".[xrpl]" "pyinstaller==6.12.0"
@@ -149,45 +160,17 @@ jobs:
       - name: Build binary
         shell: bash
         env:
-          # F-812f18ad: route the event-derived ref through env instead of
-          # inline ${{ }} interpolation into this run: block. Template
-          # substitution happens BEFORE bash parses the script, so a value
-          # containing shell metacharacters (possible here: on workflow_dispatch,
-          # github.event.inputs.tag is a free-form, unvalidated string anyone
-          # with Actions-trigger rights can set) would otherwise become part of
-          # the executed command. Env-var substitution happens after the script
-          # text is fixed, so metacharacters are inert data.
-          REF_NAME_RAW: ${{ github.event.workflow_run.head_branch || github.event.inputs.tag || github.event.release.tag_name || github.ref_name }}
+          RUNNER_OS: ${{ runner.os }}
+          MATRIX_TARGET: ${{ matrix.target }}
+          MATRIX_EXT: ${{ matrix.ext }}
         run: |
-          REF_NAME="$REF_NAME_RAW"
-          VERSION=${REF_NAME#v}
-          # F-a4d8291c: PyInstaller's --add-data separator is OS-specific (`;`
-          # on Windows, `:` elsewhere) -- this step runs under bash on every
-          # matrix leg via `shell: bash`, but PyInstaller itself is a native
-          # Windows Python process on windows-latest and parses the
-          # SRC<sep>DEST spec using the target OS's separator, not the
-          # invoking shell's.
-          if [ "${{ runner.os }}" = "Windows" ]; then
+          VERSION="${RELEASE_TAG#v}"
+          if [ "${RUNNER_OS}" = "Windows" ]; then
             DATA_SEP=";"
           else
             DATA_SEP=":"
           fi
-          # --no-sync: build from the env created by `uv pip install ".[xrpl]"`
-          # above; do NOT re-resolve the project (which would drag in heavy
-          # optional extras like [voice] -> voice-soundboard[kokoro] ->
-          # onnxruntime and bloat the binary). The binary ships the base game
-          # plus [xrpl] so the Ledger Backpack works in standalone/npx builds;
-          # voice remains pip-install-only via `escape-the-valley[voice]`.
-          #
-          # F-a4d8291c: --add-data bundles the two non-Python files the game
-          # needs at runtime that PyInstaller cannot discover on its own:
-          # tui.tcss (TrailApp.CSS_PATH) and data/event_skeletons.json (~200
-          # of the game's ~260 events -- event_loader.load_json_events()
-          # silently returns [] if this is missing, so an unbundled JSON
-          # ships a binary that starts cleanly and plays a quarter-game).
-          # Issue #28: THIRD_PARTY_NOTICES.txt travels inside the binary beside
-          # tui.tcss and is also attached to the GitHub Release below.
-          uv run --no-sync pyinstaller --onefile --name "${{ env.TOOL_NAME }}" --console \
+          uv run --no-sync pyinstaller --onefile --name "${TOOL_NAME}" --console \
             --exclude-module tkinter \
             --exclude-module _tkinter \
             --exclude-module dbm \
@@ -200,9 +183,9 @@ jobs:
             --add-data "src/escape_the_valley/tui.tcss${DATA_SEP}escape_the_valley" \
             --add-data "THIRD_PARTY_NOTICES.txt${DATA_SEP}escape_the_valley" \
             --add-data "src/escape_the_valley/data/event_skeletons.json${DATA_SEP}escape_the_valley/data" \
-            "${{ env.ENTRYPOINT }}"
+            "${ENTRYPOINT}"
           uv run --no-sync python scripts/gen_third_party_notices.py --release --prune-toc build/escape-the-valley THIRD_PARTY_NOTICES.txt
-          uv run --no-sync pyinstaller --noconfirm --onefile --name "${{ env.TOOL_NAME }}" --console \
+          uv run --no-sync pyinstaller --noconfirm --onefile --name "${TOOL_NAME}" --console \
             --exclude-module tkinter \
             --exclude-module _tkinter \
             --exclude-module dbm \
@@ -215,14 +198,16 @@ jobs:
             --add-data "src/escape_the_valley/tui.tcss${DATA_SEP}escape_the_valley" \
             --add-data "THIRD_PARTY_NOTICES.txt${DATA_SEP}escape_the_valley" \
             --add-data "src/escape_the_valley/data/event_skeletons.json${DATA_SEP}escape_the_valley/data" \
-            "${{ env.ENTRYPOINT }}"
-          OUTNAME="${{ env.TOOL_NAME }}-${VERSION}-${{ matrix.target }}${{ matrix.ext }}"
-          mv "dist/${{ env.TOOL_NAME }}${{ matrix.ext }}" "dist/${OUTNAME}"
-          cp "THIRD_PARTY_NOTICES.txt" "dist/THIRD_PARTY_NOTICES-${{ matrix.target }}.txt"
+            "${ENTRYPOINT}"
+          OUTNAME="${TOOL_NAME}-${VERSION}-${MATRIX_TARGET}${MATRIX_EXT}"
+          mv "dist/${TOOL_NAME}${MATRIX_EXT}" "dist/${OUTNAME}"
+          cp "THIRD_PARTY_NOTICES.txt" "dist/THIRD_PARTY_NOTICES-${MATRIX_TARGET}.txt"
           echo "ASSET_NAME=${OUTNAME}" >> "$GITHUB_ENV"
 
       - name: Verify third-party notices against PyInstaller TOC and check bundle archive
         shell: bash
+        env:
+          MATRIX_TARGET: ${{ matrix.target }}
         run: |
           uv run --no-sync python scripts/gen_third_party_notices.py --verify-pbs-archive
           uv run --no-sync python scripts/gen_third_party_notices.py --verify-toc build/escape-the-valley THIRD_PARTY_NOTICES.txt
@@ -241,7 +226,7 @@ jobs:
               if out != raw or got_sha != want_sha:
                   raise SystemExit(f"{arg} output sha256 {got_sha} != {notices_path} sha256 {want_sha}")
           print(f"[licenses-lf-check] {notices_path} (0 CR bytes, sha256={want_sha[:16]}) matches binary licenses/--licenses byte-for-byte.")
-          ' "dist/$ASSET_NAME" "dist/THIRD_PARTY_NOTICES-${{ matrix.target }}.txt"
+          ' "dist/$ASSET_NAME" "dist/THIRD_PARTY_NOTICES-${MATRIX_TARGET}.txt"
 
       - name: Check glibc floor (Linux)
         if: runner.os == 'Linux'
@@ -249,43 +234,23 @@ jobs:
         run: uv run --no-sync python scripts/check_glibc_floor.py "dist/$ASSET_NAME"
 
       - name: Smoke test binary
-        # F-a6fa29e0: the build succeeding is not the same as the binary
-        # running -- this is precisely why F-a4d8291c's 100%-reproducible
-        # crash shipped undetected through two tagged releases. Runs once per
-        # matrix leg so a platform-specific packaging regression is also
-        # caught. Asserts process startup (--help), the loaded event count
-        # against a FLOOR of 200 (not an exact 260 -- see MIN_EXPECTED_EVENTS
-        # in scripts/smoke_test_binary.py: a floor sits above the
-        # 60-hardcoded-only quarter-game failure mode while not breaking on
-        # ordinary content growth/trimming of the JSON library the way an
-        # exact-equality check would), and (F-03194eb2) that tui.tcss itself
-        # actually loads -- see scripts/smoke_test_binary.py for why a
-        # startup-only check catches neither bundled-file failure mode.
-        #
-        # F-cbe6aac9: read the shell env var directly ($ASSET_NAME, already
-        # exported by $GITHUB_ENV two steps up) -- never re-enter it into a
-        # run: block via ${{ }}. ASSET_NAME traces back to VERSION, derived
-        # from the same unvalidated workflow_dispatch `tag` input REF_NAME_RAW
-        # guards above; template substitution happens before bash parses this
-        # script, so doing that a second time here would silently undo
-        # F-812f18ad's fix.
         shell: bash
         run: uv run --no-sync python scripts/smoke_test_binary.py "dist/$ASSET_NAME"
 
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        if: always()
         with:
           name: binary-${{ matrix.target }}
           path: |
             dist/${{ env.ASSET_NAME }}
             dist/THIRD_PARTY_NOTICES-${{ matrix.target }}.txt
-          if-no-files-found: ignore
+          if-no-files-found: error
 
   smoke-linux:
     needs: build
-    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     timeout-minutes: 10
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
     strategy:
       fail-fast: false
       matrix:
@@ -294,7 +259,7 @@ jobs:
           - ubuntu:24.04
     container: ${{ matrix.container }}
     steps:
-      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
           name: binary-linux-x64
           path: dist
@@ -302,17 +267,16 @@ jobs:
       - name: Smoke test binary in clean container
         shell: bash
         env:
-          REF_NAME_RAW: ${{ github.event.workflow_run.head_branch || github.event.inputs.tag || github.event.release.tag_name || github.ref_name }}
+          MATRIX_CONTAINER: ${{ matrix.container }}
         run: |
-          REF_NAME="$REF_NAME_RAW"
-          VERSION=${REF_NAME#v}
-          ASSET="dist/${{ env.TOOL_NAME }}-${VERSION}-linux-x64"
+          VERSION="${RELEASE_TAG#v}"
+          ASSET="dist/${TOOL_NAME}-${VERSION}-linux-x64"
           chmod +x "$ASSET"
           out="$("$ASSET" --version < /dev/null)"
-          echo "[container-smoke] ${{ matrix.container }} --version: $out"
+          echo "[container-smoke] ${MATRIX_CONTAINER} --version: $out"
           test -n "$out"
           selfcheck_out="$("$ASSET" --selfcheck < /dev/null)"
-          echo "[container-smoke] ${{ matrix.container }} --selfcheck: $selfcheck_out"
+          echo "[container-smoke] ${MATRIX_CONTAINER} --selfcheck: $selfcheck_out"
           case "$selfcheck_out" in
             *"selfcheck ok:"*"textual="*"xrpl="*) ;;
             *)
@@ -321,37 +285,89 @@ jobs:
               ;;
           esac
 
-  release:
+  stage-draft-release:
     needs: [build, smoke-linux]
-    if: startsWith(github.event.workflow_run.head_branch || github.event.inputs.tag || github.event.release.tag_name || github.ref_name, 'v')
-    timeout-minutes: 10
+    if: startsWith(github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name, 'v')
+    timeout-minutes: 15
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      attestations: write
+      id-token: write
     steps:
-      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
-          path: artifacts
+          persist-credentials: false
+
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          path: release-assets
           pattern: binary-*
           merge-multiple: true
 
       - name: Generate checksums
         shell: bash
-        env:
-          # F-812f18ad: same env-indirection fix as the build job's "Build
-          # binary" step -- see the comment there for the full rationale.
-          # This job additionally holds `permissions: contents: write` and
-          # calls softprops/action-gh-release, so an injection here could
-          # tamper with the release or exfiltrate GITHUB_TOKEN.
-          REF_NAME_RAW: ${{ github.event.workflow_run.head_branch || github.event.inputs.tag || github.event.release.tag_name || github.ref_name }}
         run: |
-          REF_NAME="$REF_NAME_RAW"
-          VERSION=${REF_NAME#v}
-          cd artifacts
+          set -euo pipefail
+          VERSION="${RELEASE_TAG#v}"
+          cd release-assets
           sha256sum * > "checksums-${VERSION}.txt"
           cat "checksums-${VERSION}.txt"
 
-      - uses: softprops/action-gh-release@b4309332981a82ec1c5618f44dd2e27cc8bfbfda # v3.0.0
+      - name: Attest staged release assets
+        id: attest
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
-          files: artifacts/*
-          tag_name: ${{ github.event.workflow_run.head_branch || github.event.inputs.tag || github.event.release.tag_name || github.ref_name }}
+          subject-path: release-assets/*
+
+      - name: Stage Sigstore bundle and create or update DRAFT GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUNDLE_PATH: ${{ steps.attest.outputs.bundle-path }}
+        run: |
+          set -euo pipefail
+          VERSION="${RELEASE_TAG#v}"
+          if [ -z "${BUNDLE_PATH}" ] || [ ! -f "${BUNDLE_PATH}" ]; then
+            echo "::error::actions/attest-build-provenance did not emit bundle-path ('${BUNDLE_PATH}')"
+            exit 1
+          fi
+          cp "${BUNDLE_PATH}" "release-assets/${TOOL_NAME}-${VERSION}.sigstore.json"
+          ls -la release-assets
+
+          IS_DRAFT=$(gh release view "${RELEASE_TAG}" --repo "${GITHUB_REPOSITORY}" --json isDraft --jq '.isDraft' 2>/dev/null || echo "none")
+          if [ "${IS_DRAFT}" = "false" ]; then
+            echo "::error::GitHub Release ${RELEASE_TAG} is already published; refusing to mutate an immutable release."
+            exit 1
+          elif [ "${IS_DRAFT}" = "true" ]; then
+            echo "Updating existing draft release ${RELEASE_TAG}..."
+            gh release upload "${RELEASE_TAG}" release-assets/* --repo "${GITHUB_REPOSITORY}" --clobber
+          else
+            NOTES_FILE="$(mktemp)"
+            awk -v hdr="## [${VERSION}]" '
+              index($0, hdr) == 1 {capture=1; next}
+              capture && /^## / {exit}
+              capture {print}
+            ' CHANGELOG.md > "${NOTES_FILE}"
+
+            if [ ! -s "${NOTES_FILE}" ]; then
+              echo "Escape the Valley ${RELEASE_TAG}" > "${NOTES_FILE}"
+              echo "" >> "${NOTES_FILE}"
+              echo "See CHANGELOG.md for details." >> "${NOTES_FILE}"
+            fi
+
+            PRERELEASE_FLAG=""
+            if [[ "${RELEASE_TAG}" == *-* ]]; then
+              PRERELEASE_FLAG="--prerelease"
+            fi
+
+            gh release create "${RELEASE_TAG}" \
+              --repo "${GITHUB_REPOSITORY}" \
+              --draft \
+              --verify-tag \
+              --title "Escape the Valley ${RELEASE_TAG}" \
+              --notes-file "${NOTES_FILE}" \
+              ${PRERELEASE_FLAG:+"$PRERELEASE_FLAG"} \
+              release-assets/*
+            rm -f "${NOTES_FILE}"
+          fi

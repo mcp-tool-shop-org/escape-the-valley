@@ -72,6 +72,7 @@ select = ["E", "F", "W", "I", "N", "UP", "B"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+filterwarnings = ["error"]
 # Windows: pytest's tmp_path bookkeeping maintains a `pytest-current`
 # symlink pointing at the newest numbered temp dir and prunes older session
 # dirs at teardown. That teardown path (_pytest.pathlib.cleanup_dead_symlinks
