@@ -12,6 +12,7 @@
   <img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT License">
   <a href="https://mcp-tool-shop-org.github.io/escape-the-valley/"><img src="https://img.shields.io/badge/Landing_Page-live-blue" alt="Landing Page"></a>
   <a href="https://scorecard.dev/viewer/?uri=github.com/mcp-tool-shop-org/escape-the-valley"><img src="https://api.scorecard.dev/projects/github.com/mcp-tool-shop-org/escape-the-valley/badge" alt="OpenSSF Scorecard"></a>
+  <a href="https://www.bestpractices.dev/projects/17737"><img src="https://www.bestpractices.dev/projects/17737/badge" alt="OpenSSF Best Practices"></a>
 </p>
 
 <p align="center">
