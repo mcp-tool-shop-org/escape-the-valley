@@ -5,7 +5,7 @@ set -euo pipefail
 echo "=== Escape the Valley — Verify ==="
 
 echo "Lint..."
-ruff check src/ tests/ scripts/ agents/
+ruff check src/ tests/ scripts/ agents/ fuzz/
 
 echo "Tests..."
 pytest --tb=short -q

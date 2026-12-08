@@ -14,8 +14,9 @@ The Python `1.3.x` line is in bug-fix-only security and maintenance mode per [do
 If you discover a security issue, please report it privately:
 
 1. **Do not** open a public GitHub issue
-2. Email: 64996768+mcp-tool-shop@users.noreply.github.com
-3. Include: description, reproduction steps, and potential impact
+2. **Preferred:** Open a private report via [GitHub Security Advisories](https://github.com/mcp-tool-shop-org/escape-the-valley/security/advisories/new)
+3. **Email fallback:** `64996768+mcp-tool-shop@users.noreply.github.com`
+4. Include: description, reproduction steps, and potential impact
 
 We will acknowledge reports within 72 hours and aim to resolve confirmed vulnerabilities within 30 days.
 

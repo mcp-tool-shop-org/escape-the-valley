@@ -1,0 +1,39 @@
+# Dependabot config: keep dependency-update-tool visibility across all
+# ecosystems while suppressing routine automated PR spam
+# (`open-pull-requests-limit: 0`; Dependabot security alerts remain active).
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 0
+    commit-message:
+      prefix: "ci"
+
+  # Python project (pyproject.toml + uv.lock at repo root).
+  - package-ecosystem: "pip"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 0
+    commit-message:
+      prefix: "deps"
+
+  # npx binary launcher wrapper package at repo root.
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 0
+    commit-message:
+      prefix: "deps"
+
+  # Astro/Starlight handbook site under /site.
+  - package-ecosystem: "npm"
+    directory: "/site"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 0
+    commit-message:
+      prefix: "deps"
