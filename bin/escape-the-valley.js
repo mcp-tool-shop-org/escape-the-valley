@@ -7,8 +7,8 @@ process.env.MCPTOOLSHOP_LAUNCH_CONFIG = JSON.stringify({
   toolName: "escape-the-valley",
   owner: "mcp-tool-shop-org",
   repo: "escape-the-valley",
-  version: "1.3.5",
-  tag: "v1.3.5",
+  version: "1.3.6",
+  tag: "v1.3.6",
 });
 
 require("@mcptoolshop/npm-launcher/bin/mcptoolshop-launch.js");

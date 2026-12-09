@@ -4,6 +4,14 @@ All notable changes to Escape the Valley are documented here.
 
 ## [Unreleased]
 
+## [1.3.6] - 2026-12-08
+
+### Security & CI
+
+- **OpenSSF Scorecard & Best Practices hardening (#112, #113, #114).** Eliminated `workflow_run` untrusted checkouts and inline template expressions across GitHub Actions workflows, enforced top-level `permissions: {}` with least-privilege job permissions, added `OpenSSF Scorecard` workflow (`scorecard.yml`), `CONTRIBUTING.md`, Private Vulnerability Reporting in `SECURITY.md`, OpenSSF Scorecard and Best Practices badges in `README.md`, and zero-spam `.github/dependabot.yml`.
+- **Supply-chain pinning & immutable release pipeline (#111, #113).** Added `uv.lock`, root `package-lock.json`, `pip-audit` dependency auditing in CI, Node 24 `npm ci --ignore-scripts`, pinned Atlas `1.28.0` check, and converted `release-binaries.yml`, `publish.yml`, and `release.yml` to draft-first Immutable Releases with SLSA build provenance (`.sigstore.json`).
+- **Fuzzing & deterministic corpus regression suite (#113).** Added Atheris fuzz harnesses (`fuzz/`) and deterministic CI corpus coverage (`tests/test_fuzz_corpus.py`) verified under `pytest -W error`.
+
 ## [1.3.5] - 2026-12-02
 
 ### Fixed
